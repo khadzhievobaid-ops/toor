@@ -15,7 +15,8 @@ const SITE = process.env.SITE_URL || 'https://toorgame.ru';
 const BOT_TOKEN = process.env.TELEGRAM_TOKEN || '';
 const BOT_NAME = process.env.TELEGRAM_BOT || 'toor_game_bot';
 const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
-const PUB = path.join(__dirname, 'public');
+const PUB = fs.existsSync(path.join(__dirname, 'public', 'index.html')) ? path.join(__dirname, 'public') : __dirname;
+const FILES = ['index.html', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
 const GUEST_DAYS = 7;
 const AWAY_MS = 15000;          // offline player: bot plays after this
 const SLOW_MS = 90000;          // online player who does not act: one card is played for them
@@ -264,14 +265,15 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.
 function version() {
   try {
     const h = crypto.createHash('sha1');
-    for (const f of fs.readdirSync(PUB).sort()) h.update(f + fs.statSync(path.join(PUB, f)).mtimeMs);
+    for (const f of FILES) { try { h.update(f + fs.readFileSync(path.join(PUB, f)).length + fs.statSync(path.join(PUB, f)).mtimeMs); } catch (e) { /* missing */ } }
     return h.digest('hex').slice(0, 12);
   } catch (e) { return '0'; }
 }
 function serveStatic(req, res, p) {
   if (p === '/') p = '/index.html';
-  const f = path.join(PUB, path.normalize(p).replace(/^(\.\.[/\\])+/, ''));
-  if (!f.startsWith(PUB) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('Not found'); }
+  const name = p.slice(1);
+  const f = path.join(PUB, name);
+  if (!FILES.includes(name) || !fs.existsSync(f)) { res.writeHead(404); return res.end('Not found'); }
   const ext = path.extname(f);
   const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'X-Content-Type-Options': 'nosniff' };
   headers['Cache-Control'] = ext === '.png' ? 'public, max-age=86400' : 'no-cache';
