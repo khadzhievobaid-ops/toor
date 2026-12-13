@@ -1,0 +1,484 @@
+'use strict';
+// TOOR game server: web page, accounts, tables, live updates, chat, Telegram bot.
+// No outside packages: only Node.js (version 20 or newer).
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const G = require('./game');
+
+// ---------- settings ----------
+loadEnv(path.join(__dirname, '.env'));
+const T = require('./texts');
+const PORT = +process.env.PORT || 3000;
+const SITE = process.env.SITE_URL || 'https://toorgame.ru';
+const BOT_TOKEN = process.env.TELEGRAM_TOKEN || '';
+const BOT_NAME = process.env.TELEGRAM_BOT || 'toor_game_bot';
+const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
+const PUB = path.join(__dirname, 'public');
+const GUEST_DAYS = 7;
+const AWAY_MS = 15000;          // offline player: bot plays after this
+const SLOW_MS = 90000;          // online player who does not act: one card is played for them
+const NEXT_ROUND_MS = 3200;
+
+function loadEnv(f) {
+  try {
+    for (const line of fs.readFileSync(f, 'utf8').split('\n')) {
+      const m = line.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/);
+      if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
+    }
+  } catch (e) { /* no .env */ }
+}
+
+// ---------- storage (JSON files, written safely) ----------
+fs.mkdirSync(DATA, { recursive: true });
+function readJson(name, def) {
+  try { return JSON.parse(fs.readFileSync(path.join(DATA, name), 'utf8')); } catch (e) { return def; }
+}
+const timers = {};
+function saveJson(name, obj) {
+  clearTimeout(timers[name]);
+  timers[name] = setTimeout(() => {
+    const f = path.join(DATA, name), tmp = f + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(obj));
+    fs.renameSync(tmp, f);
+  }, 400);
+}
+const db = { users: readJson('users.json', {}), sessions: readJson('sessions.json', {}) };
+const saveUsers = () => saveJson('users.json', db.users);
+const saveSessions = () => saveJson('sessions.json', db.sessions);
+
+// tables: code -> { t: game state, chat: [], subs: Set }
+const tables = new Map();
+for (const [code, x] of Object.entries(readJson('tables.json', {}))) tables.set(code, { t: x.t, chat: x.chat || [], subs: new Set() });
+function saveTables() {
+  const o = {};
+  for (const [code, x] of tables) if (Date.now() - x.t.ts < 3 * 864e5) o[code] = { t: x.t, chat: x.chat.slice(-50) };
+  saveJson('tables.json', o);
+}
+
+// ---------- helpers ----------
+const rid = (n = 16) => crypto.randomBytes(n).toString('hex');
+const sha = s => crypto.createHash('sha256').update(s).digest('hex');
+const now = () => Date.now();
+function hashPass(p) { const salt = rid(8); return salt + ':' + crypto.scryptSync(p, salt, 32).toString('hex'); }
+function checkPass(p, h) {
+  if (!h) return false;
+  const [salt, k] = h.split(':');
+  const a = crypto.scryptSync(p, salt, 32), b = Buffer.from(k, 'hex');
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+const cleanName = s => String(s || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 16);
+function cleanContact(s) {
+  s = String(s || '').trim().toLowerCase();
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) && s.length <= 80) return { kind: 'email', value: s };
+  const d = s.replace(/[\s\-()]/g, '');
+  if (/^\+?\d{9,15}$/.test(d)) return { kind: 'phone', value: d.startsWith('+') ? d : '+' + d };
+  return null;
+}
+function findByContact(value) { return Object.values(db.users).find(u => u.contact && u.contact.value === value); }
+function guestDaysLeft(u) { return Math.max(0, GUEST_DAYS - Math.floor((now() - u.createdAt) / 864e5)); }
+function mustRegister(u) { return !u.verified && now() - u.createdAt > GUEST_DAYS * 864e5; }
+function publicUser(u) {
+  return { id: u.id, name: u.name, verified: !!u.verified, guest: !u.contact, contact: u.contact ? u.contact.value : null,
+    telegram: !!u.tg, coins: u.coins || 0, guestDaysLeft: guestDaysLeft(u), mustRegister: mustRegister(u),
+    stats: u.stats || { games: 0, wins: 0 } };
+}
+
+// rate limit per key
+const hits = new Map();
+function limited(key, per, ms) {
+  const t = now(), a = (hits.get(key) || []).filter(x => t - x < ms);
+  a.push(t); hits.set(key, a);
+  return a.length > per;
+}
+setInterval(() => { for (const [k, a] of hits) if (!a.length || now() - a.at(-1) > 600000) hits.delete(k); }, 600000);
+
+// ---------- sessions (cookie) ----------
+function cookies(req) {
+  const o = {};
+  for (const p of (req.headers.cookie || '').split(';')) { const i = p.indexOf('='); if (i > 0) o[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim()); }
+  return o;
+}
+function userOf(req) {
+  const tok = cookies(req).toor_s;
+  if (!tok) return null;
+  const s = db.sessions[sha(tok)];
+  return s ? db.users[s.uid] || null : null;
+}
+function startSession(res, u) {
+  const tok = rid(24);
+  db.sessions[sha(tok)] = { uid: u.id, at: now() };
+  saveSessions();
+  const secure = SITE.startsWith('https') ? '; Secure' : '';
+  res.setHeader('Set-Cookie', `toor_s=${tok}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000${secure}`);
+}
+function endSession(req, res) {
+  const tok = cookies(req).toor_s;
+  if (tok) { delete db.sessions[sha(tok)]; saveSessions(); }
+  res.setHeader('Set-Cookie', 'toor_s=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0');
+}
+function newUser(name) {
+  const u = { id: 'u' + rid(8), name: cleanName(name) || 'Player', createdAt: now(), verified: false, coins: 0, stats: { games: 0, wins: 0 } };
+  db.users[u.id] = u; saveUsers();
+  return u;
+}
+
+// ---------- Telegram links (confirm account / sign in) ----------
+// code -> { kind:'confirm'|'login', uid?, at, approvedUid? }
+const tgCodes = new Map();
+function tgCode(kind, uid) {
+  const c = rid(10);
+  tgCodes.set(c, { kind, uid, at: now() });
+  return c;
+}
+setInterval(() => { for (const [c, x] of tgCodes) if (now() - x.at > 30 * 60000) tgCodes.delete(c); }, 60000);
+// one-time web sign-in links sent by the bot: code -> uid
+const webLinks = new Map();
+
+// ---------- tables ----------
+function code4() {
+  for (let k = 0; k < 200; k++) {
+    const c = String(crypto.randomInt(10000)).padStart(4, '0');
+    const x = tables.get(c);
+    if (!x || x.t.phase === 'over' || now() - x.t.ts > 12 * 3600e3) return c;
+  }
+  return String(crypto.randomInt(100000, 999999));
+}
+const seatOf = (t, uid) => t.seats.findIndex(x => x && x.uid === uid);
+const online = (x, uid) => [...x.subs].some(s => s.uid === uid);
+
+function send(res, event, data) { res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); }
+function broadcast(x) {
+  for (const s of x.subs) {
+    const seat = seatOf(x.t, s.uid);
+    const v = G.viewFor(x.t, seat);
+    v.online = x.t.seats.map(z => !!(z && !z.bot && online(x, z.uid)));
+    send(s.res, 'state', v);
+  }
+}
+function changed(x, actorBefore) {
+  const t = x.t;
+  t.v++; t.ts = now();
+  const a = G.actor(t);
+  t.turnAt = now();
+  if (t.phase === 'over' && !t.paid) payOut(t);
+  broadcast(x); saveTables();
+}
+function payOut(t) {
+  t.paid = true;
+  const order = [0, 1, 2, 3].sort((a, b) => t.totals[a] - t.totals[b]);
+  const place = i => 1 + [0, 1, 2, 3].filter(j => t.totals[j] < t.totals[i]).length;
+  const prize = { 1: 30, 2: 20, 3: 10 };
+  for (const i of order) {
+    const s = t.seats[i]; if (!s || s.bot) continue;
+    const u = db.users[s.uid]; if (!u) continue;
+    u.stats = u.stats || { games: 0, wins: 0 };
+    u.stats.games++; if (place(i) === 1) u.stats.wins++;
+    u.coins = (u.coins || 0) + (prize[place(i)] || 0);
+  }
+  saveUsers();
+}
+
+function act(x, u, a) {
+  const t = x.t, me = seatOf(t, u.id), before = G.actor(t);
+  const isHost = t.host === u.id;
+  switch (a.type) {
+    case 'sit': {
+      const i = +a.seat;
+      if (t.phase !== 'lobby' || me >= 0 || !(i >= 0 && i < 4) || t.seats[i]) return 'Seat not free';
+      t.seats[i] = { uid: u.id, name: u.name };
+      break;
+    }
+    case 'bot': {
+      const i = +a.seat;
+      if (t.phase !== 'lobby' || !isHost || !(i >= 0 && i < 4) || t.seats[i]) return 'Not allowed';
+      t.seats[i] = { uid: 'bot' + i, name: 'Bot ' + (i + 1), bot: true };
+      break;
+    }
+    case 'leave': {
+      const i = +a.seat, s = t.seats[i];
+      if (t.phase !== 'lobby' || !s || !(s.uid === u.id || (s.bot && isHost))) return 'Not allowed';
+      t.seats[i] = null;
+      break;
+    }
+    case 'start':
+      if (t.phase !== 'lobby' || !t.seats.every(Boolean) || (me < 0 && !isHost)) return 'Need 4 players';
+      G.resetGame(t); t.paid = false; G.startRound(t);
+      break;
+    case 'next':
+      if (t.phase !== 'roundEnd' || (me < 0 && !isHost)) return 'Not allowed';
+      G.startRound(t);
+      break;
+    case 'again':
+      if (t.phase !== 'over' || (me < 0 && !isHost)) return 'Not allowed';
+      G.resetGame(t); t.paid = false; G.startRound(t);
+      break;
+    case 'play':
+      if (me < 0 || !G.play(t, me, String(a.card))) return 'Not your turn or card not allowed';
+      break;
+    case 'swap':
+      if (me < 0 || !t.swap || t.swap.to !== me || !G.doSwap(t, String(a.card))) return 'Not allowed';
+      break;
+    default: return 'Unknown action';
+  }
+  if (me >= 0 && t.seats[me] && t.seats[me].away) t.seats[me].away = false;
+  changed(x, before);
+  return null;
+}
+
+// Bots, away players, slow players, next round: checked often.
+setInterval(() => {
+  for (const x of tables.values()) {
+    const t = x.t;
+    if (t.phase === 'roundEnd' && now() - t.turnAt > NEXT_ROUND_MS) { const b = G.actor(t); G.startRound(t); changed(x, b); continue; }
+    const a = G.actor(t); if (a < 0) continue;
+    const s = t.seats[a]; if (!s) continue;
+    const wait = now() - t.turnAt;
+    let auto = false;
+    if (s.bot || s.away) auto = wait > (t.trick.length === 0 && t.last ? 1700 : 900);
+    else if (!online(x, s.uid) && wait > AWAY_MS) { s.away = true; auto = true; }
+    else if (wait > SLOW_MS) auto = true;
+    if (!auto) continue;
+    const b = G.actor(t);
+    if (t.phase === 'swap') G.doSwap(t, G.botSwapPick(t));
+    else G.play(t, a, G.botPick(t, a));
+    changed(x, b);
+  }
+}, 250);
+
+// ---------- HTTP ----------
+function json(res, code, obj) {
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(obj));
+}
+function body(req) {
+  return new Promise((ok, bad) => {
+    let s = '';
+    req.on('data', d => { s += d; if (s.length > 20000) { bad(new Error('too big')); req.destroy(); } });
+    req.on('end', () => { try { ok(s ? JSON.parse(s) : {}); } catch (e) { bad(e); } });
+  });
+}
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png',
+  '.webmanifest': 'application/manifest+json', '.css': 'text/css', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
+function version() {
+  try {
+    const h = crypto.createHash('sha1');
+    for (const f of fs.readdirSync(PUB).sort()) h.update(f + fs.statSync(path.join(PUB, f)).mtimeMs);
+    return h.digest('hex').slice(0, 12);
+  } catch (e) { return '0'; }
+}
+function serveStatic(req, res, p) {
+  if (p === '/') p = '/index.html';
+  const f = path.join(PUB, path.normalize(p).replace(/^(\.\.[/\\])+/, ''));
+  if (!f.startsWith(PUB) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('Not found'); }
+  const ext = path.extname(f);
+  const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'X-Content-Type-Options': 'nosniff' };
+  headers['Cache-Control'] = ext === '.png' ? 'public, max-age=86400' : 'no-cache';
+  if (ext === '.html') {
+    const html = fs.readFileSync(f, 'utf8').replace('__APP_VER__', version()).replace('__BOT__', BOT_NAME);
+    res.writeHead(200, headers); return res.end(html);
+  }
+  res.writeHead(200, headers); fs.createReadStream(f).pipe(res);
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://x');
+  const p = url.pathname;
+  const ip = req.headers['x-forwarded-for'] ? String(req.headers['x-forwarded-for']).split(',')[0].trim() : req.socket.remoteAddress;
+  try {
+    if (p === '/version.json') return json(res, 200, { v: version() });
+    if (!p.startsWith('/api/')) return serveStatic(req, res, p);
+    if (req.method === 'POST' && !String(req.headers['content-type'] || '').includes('application/json')) return json(res, 415, { error: 'JSON only' });
+    if (limited('ip:' + ip, 120, 10000)) return json(res, 429, { error: 'Too many requests, wait a moment' });
+    const u = userOf(req);
+
+    // --- accounts ---
+    if (p === '/api/me') return json(res, 200, { user: u ? publicUser(u) : null, bot: BOT_NAME, guestDays: GUEST_DAYS });
+    if (p === '/api/guest' && req.method === 'POST') {
+      const b = await body(req);
+      if (limited('guest:' + ip, 10, 3600e3)) return json(res, 429, { error: 'Too many new players from this network' });
+      const nu = u || newUser(b.name);
+      if (u && b.name) { u.name = cleanName(b.name) || u.name; saveUsers(); }
+      if (!u) startSession(res, nu);
+      return json(res, 200, { user: publicUser(nu) });
+    }
+    if (p === '/api/name' && req.method === 'POST') {
+      if (!u) return json(res, 401, { error: 'Sign in first' });
+      const b = await body(req); const n = cleanName(b.name);
+      if (!n) return json(res, 400, { error: 'Type a name' });
+      u.name = n; saveUsers();
+      return json(res, 200, { user: publicUser(u) });
+    }
+    if (p === '/api/register' && req.method === 'POST') {
+      const b = await body(req);
+      const c = cleanContact(b.contact);
+      if (!c) return json(res, 400, { error: 'Type a valid email or phone number' });
+      if (String(b.password || '').length < 6) return json(res, 400, { error: 'Password: at least 6 characters' });
+      const other = findByContact(c.value);
+      if (other && (!u || other.id !== u.id)) return json(res, 409, { error: 'This email or phone is already registered. Sign in instead.' });
+      const me = u || newUser(b.name);
+      if (b.name) me.name = cleanName(b.name) || me.name;
+      me.contact = c; me.pass = hashPass(String(b.password)); saveUsers();
+      if (!u) startSession(res, me);
+      const code = tgCode('confirm', me.id);
+      return json(res, 200, { user: publicUser(me), telegram: `https://t.me/${BOT_NAME}?start=c_${code}` });
+    }
+    if (p === '/api/confirm-link' && req.method === 'POST') {
+      if (!u || !u.contact) return json(res, 400, { error: 'Register first' });
+      return json(res, 200, { telegram: `https://t.me/${BOT_NAME}?start=c_${tgCode('confirm', u.id)}` });
+    }
+    if (p === '/api/login' && req.method === 'POST') {
+      const b = await body(req);
+      if (limited('login:' + ip, 10, 600000)) return json(res, 429, { error: 'Too many tries. Wait 10 minutes.' });
+      const c = cleanContact(b.contact);
+      const x = c && findByContact(c.value);
+      if (!x || !checkPass(String(b.password || ''), x.pass)) return json(res, 401, { error: 'Wrong email/phone or password' });
+      startSession(res, x);
+      return json(res, 200, { user: publicUser(x) });
+    }
+    if (p === '/api/login-telegram' && req.method === 'POST') {
+      const code = tgCode('login');
+      return json(res, 200, { code, telegram: `https://t.me/${BOT_NAME}?start=l_${code}` });
+    }
+    if (p === '/api/login-telegram/check' && req.method === 'POST') {
+      const b = await body(req); const x = tgCodes.get(String(b.code || ''));
+      if (!x || x.kind !== 'login') return json(res, 404, { error: 'Link expired. Try again.' });
+      if (!x.approvedUid) return json(res, 200, { waiting: true });
+      tgCodes.delete(String(b.code));
+      const nu = db.users[x.approvedUid];
+      startSession(res, nu);
+      return json(res, 200, { user: publicUser(nu) });
+    }
+    if (p === '/api/weblink' && req.method === 'POST') {
+      const b = await body(req); const uid = webLinks.get(String(b.code || ''));
+      if (!uid || !db.users[uid]) return json(res, 404, { error: 'This sign-in link is used or expired. Ask the bot for a new one with /code.' });
+      webLinks.delete(String(b.code));
+      startSession(res, db.users[uid]);
+      return json(res, 200, { user: publicUser(db.users[uid]) });
+    }
+    if (p === '/api/logout' && req.method === 'POST') { endSession(req, res); return json(res, 200, { ok: true }); }
+
+    // --- tables ---
+    if (!u) return json(res, 401, { error: 'Sign in first' });
+    if (p === '/api/table' && req.method === 'POST') {
+      if (mustRegister(u)) return json(res, 403, { error: 'register' });
+      if (limited('table:' + u.id, 20, 3600e3)) return json(res, 429, { error: 'Too many tables. Wait a little.' });
+      const code = code4();
+      const t = G.newTable(code, u.id);
+      t.seats[0] = { uid: u.id, name: u.name };
+      tables.set(code, { t, chat: [], subs: new Set() });
+      saveTables();
+      return json(res, 200, { code });
+    }
+    const m0 = p.match(/^\/api\/table\/(\d{4,6})$/);
+    if (m0) return tables.has(m0[1]) ? json(res, 200, { ok: true }) : json(res, 404, { error: `No table with code ${m0[1]}` });
+    const m = p.match(/^\/api\/table\/(\d{4,6})\/(stream|act|chat)$/);
+    if (m) {
+      const x = tables.get(m[1]);
+      if (!x) return json(res, 404, { error: `No table with code ${m[1]}` });
+      if (m[2] === 'stream') {
+        res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no', Connection: 'keep-alive' });
+        res.write('retry: 2000\n\n');
+        const sub = { res, uid: u.id };
+        x.subs.add(sub);
+        const seat = seatOf(x.t, u.id);
+        if (seat >= 0 && x.t.seats[seat].away) { x.t.seats[seat].away = false; }
+        for (const c of x.chat.slice(-50)) if (!c.to || c.to === u.id || c.u === u.id) send(res, 'chat', c);
+        broadcast(x);
+        const ping = setInterval(() => res.write(': ping\n\n'), 25000);
+        req.on('close', () => { clearInterval(ping); x.subs.delete(sub); broadcast(x); });
+        return;
+      }
+      const b = await body(req);
+      if (m[2] === 'act') {
+        if (mustRegister(u) && b.type !== 'leave') return json(res, 403, { error: 'register' });
+        if (limited('act:' + u.id, 30, 5000)) return json(res, 429, { error: 'Slow down' });
+        const err = act(x, u, b);
+        return err ? json(res, 400, { error: err }) : json(res, 200, { ok: true });
+      }
+      if (m[2] === 'chat') {
+        const text = String(b.text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 120);
+        if (!text) return json(res, 400, { error: 'Empty message' });
+        if (limited('chat:' + u.id, 6, 8000)) return json(res, 429, { error: 'Too many messages, wait a moment' });
+        const to = b.to && x.t.seats.some(s => s && s.uid === b.to) ? String(b.to) : null;
+        const c = { u: u.id, n: u.name, t: text, ts: now(), to };
+        x.chat.push(c); if (x.chat.length > 200) x.chat.splice(0, x.chat.length - 200);
+        for (const s of x.subs) if (!to || s.uid === to || s.uid === u.id) send(s.res, 'chat', c);
+        saveTables();
+        return json(res, 200, { ok: true });
+      }
+    }
+    return json(res, 404, { error: 'Not found' });
+  } catch (e) {
+    console.error(e);
+    if (!res.headersSent) json(res, 500, { error: 'Server error' });
+  }
+});
+server.listen(PORT, '127.0.0.1', () => console.log(`TOOR server on port ${PORT}`));
+
+// ---------- Telegram bot (long polling) ----------
+async function tg(method, params) {
+  const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(params || {}) });
+  return r.json();
+}
+const playButton = lang => ({ inline_keyboard: [[{ text: T.t(lang, 'playBtn'), url: SITE }]] });
+async function onMessage(msg) {
+  const chat = msg.chat.id, from = msg.from || {}, lang = T.lang(from.language_code);
+  const text = String(msg.text || '').trim();
+  const [cmd, arg] = text.split(/\s+/);
+  const reply = (key, extra = {}) => tg('sendMessage', { chat_id: chat, text: T.t(lang, key, extra), parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: playButton(lang) });
+  const linked = () => Object.values(db.users).find(u => u.tg && u.tg.id === from.id);
+
+  if (cmd === '/start' && arg && arg.startsWith('c_')) {
+    const x = tgCodes.get(arg.slice(2));
+    if (!x || x.kind !== 'confirm' || !db.users[x.uid]) return reply('expired');
+    const old = linked(); if (old && old.id !== x.uid) delete old.tg;
+    const u = db.users[x.uid];
+    u.tg = { id: from.id, username: from.username || '' }; u.verified = true; saveUsers();
+    tgCodes.delete(arg.slice(2));
+    return reply('confirmed', { name: u.name });
+  }
+  if (cmd === '/start' && arg && arg.startsWith('l_')) {
+    const x = tgCodes.get(arg.slice(2));
+    if (!x || x.kind !== 'login') return reply('expired');
+    const u = linked();
+    if (!u) return reply('noAccount');
+    x.approvedUid = u.id;
+    return reply('loginOk', { name: u.name });
+  }
+  if (cmd === '/code') {
+    const u = linked();
+    if (!u) return reply('noAccount');
+    const c = rid(12); webLinks.set(c, u.id); setTimeout(() => webLinks.delete(c), 15 * 60000);
+    return tg('sendMessage', { chat_id: chat, text: T.t(lang, 'codeLink', { name: u.name }), parse_mode: 'HTML',
+      reply_markup: { inline_keyboard: [[{ text: T.t(lang, 'signInBtn'), url: `${SITE}/?signin=${c}` }]] } });
+  }
+  if (cmd === '/rules') return reply('rules');
+  if (cmd === '/install') return reply('install');
+  if (cmd === '/help') return reply('help');
+  if (cmd === '/play') return reply('play');
+  return reply('welcome', { name: from.first_name || '' });
+}
+async function poll() {
+  if (!BOT_TOKEN) { console.log('No TELEGRAM_TOKEN: bot is off'); return; }
+  let offset = readJson('tg.json', { offset: 0 }).offset;
+  for (;;) {
+    try {
+      const r = await tg('getUpdates', { offset, timeout: 50, allowed_updates: ['message'] });
+      if (r.ok) for (const up of r.result) {
+        offset = up.update_id + 1; saveJson('tg.json', { offset });
+        if (up.message) onMessage(up.message).catch(e => console.error('bot', e.message));
+      } else { console.error('telegram', r.description); await new Promise(s => setTimeout(s, 5000)); }
+    } catch (e) { console.error('telegram poll', e.message); await new Promise(s => setTimeout(s, 5000)); }
+  }
+}
+poll();
+
+// clean old sessions of deleted users, old tables
+setInterval(() => {
+  for (const [k, s] of Object.entries(db.sessions)) if (!db.users[s.uid]) delete db.sessions[k];
+  for (const [c, x] of tables) if (!x.subs.size && now() - x.t.ts > 3 * 864e5) tables.delete(c);
+}, 3600e3);
+process.on('SIGTERM', () => { saveTables(); setTimeout(() => process.exit(0), 600); });
