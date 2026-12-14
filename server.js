@@ -80,8 +80,8 @@ function cleanContact(s) {
 function findByContact(value) { return Object.values(db.users).find(u => u.contact && u.contact.value === value); }
 function guestDaysLeft(u) { return Math.max(0, GUEST_DAYS - Math.floor((now() - u.createdAt) / 864e5)); }
 function mustRegister(u) { return !u.verified && now() - u.createdAt > GUEST_DAYS * 864e5; }
-function publicUser(u) {
-  return { id: u.id, name: u.name, verified: !!u.verified, guest: !u.contact, contact: u.contact ? u.contact.value : null,
+function newNum() { const used = new Set(Object.values(db.users).map(x => x.num)); for (let k = 0; k < 500; k++) { const n = crypto.randomInt(1000, 10000); if (!used.has(n)) return n; } let n = 10000; while (used.has(n)) n++; return n; } function publicUser(u) { if (!u.num) { u.num = newNum(); saveUsers(); }
+  return { id: u.id, num: u.num, name: u.name, verified: !!u.verified, guest: !u.contact, contact: u.contact ? u.contact.value : null,
     telegram: !!u.tg, coins: u.coins || 0, guestDaysLeft: guestDaysLeft(u), mustRegister: mustRegister(u),
     stats: u.stats || { games: 0, wins: 0 } };
 }
