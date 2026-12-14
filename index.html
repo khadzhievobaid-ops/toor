@@ -532,7 +532,7 @@ function showConfirm(link){
   modal(`<h2>Confirm in Telegram</h2><p>Tap the button, then press <b>Start</b> in the TOOR bot. Come back here after.</p>
   <a class="btn" id="tgl" target="_blank" rel="noopener">Open Telegram</a><button class="ghost" id="done">I confirmed</button><p class="msg" id="cmsg"></p>`);
   $('tgl').href=link;
-  $('done').addEventListener('click',async()=>{await refreshMe();if(USER&&USER.verified){closeModal()}else $('cmsg').textContent='Not confirmed yet. Press Start in the bot, then try again.'});
+  $('done').addEventListener('click',async()=>{await refreshMe();if(USER&&USER.verified){closeModal()}else $('cmsg').textContent='Not confirmed yet. Press Start in the bot, then try again.'}); const iv=setInterval(async()=>{if(!document.getElementById('done')){clearInterval(iv);return} try{await refreshMe();if(USER&&USER.verified){clearInterval(iv);closeModal()}}catch(e){}},2500);
 }
 function openLogin(){
   modal(`<h2>Sign in</h2><form id="logf"><input id="lc" placeholder="Email or phone number" autocomplete="username"><input id="lp" type="password" placeholder="Password" autocomplete="current-password"><button>Sign in</button></form>
