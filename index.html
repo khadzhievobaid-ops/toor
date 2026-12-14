@@ -116,7 +116,7 @@ button.sm{min-height:36px;padding:0 12px;font-size:14px}
 .p1{right:8%;top:50%;transform:translateY(-50%)}
 .p3{left:8%;top:50%;transform:translateY(-50%)}
 #note{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.55);padding:6px 14px;border-radius:999px;font-size:14px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-#note:empty{display:none}
+#note:empty{display:none}#status:empty,#bar:empty{display:none}body.ingame #game{padding-top:16px}#tl,#tr{z-index:7!important}#tl .tmsg{display:block;min-height:0;border:0;color:#fff;font-size:13px;padding:4px 10px;border-radius:12px;text-align:left;white-space:normal;line-height:1.3}#tl button,#tr button{min-height:32px;padding:0 14px;font-size:13px;border-radius:999px}#tr .ghost{color:#fff;border-color:rgba(255,255,255,.55);background:rgba(0,0,0,.25)}.pd .win{color:#ffd23f;font-weight:800;font-size:15px;margin-top:2px}@media(max-width:600px){#podium{padding-top:62px!important;justify-content:flex-start!important}#podium h3{font-size:22px!important}#tl .tmsg{font-size:11px;padding:3px 8px}#tl button,#tr button{min-height:26px;padding:0 9px;font-size:11px}}#wait{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;width:min(46%,380px);background:rgba(0,0,0,.35);border-radius:16px;padding:16px 18px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}#wait[hidden]{display:none}#wait p{margin:0;font-size:16px;font-weight:600;line-height:1.35;color:#fff}#wait button{min-width:160px}@media(max-width:600px){#wait{width:70%;top:30%;padding:8px 10px;gap:6px;border-radius:12px}#wait p{font-size:12px}#wait button{min-height:34px;min-width:120px;font-size:14px}}
 #podium{position:absolute;inset:29px;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(5,25,15,.96);border-radius:20px;padding:12px}
 #podium:empty{display:none}
 #podium h3{margin:0;font-size:26px;color:#ffd23f}
@@ -161,11 +161,11 @@ button.sm{min-height:36px;padding:0 12px;font-size:14px}
 </style>
 <section id="game" hidden>
   <p id="status"></p>
-  <div id="bar"></div>
+  <div id="bar"></div><div id="msgs" aria-live="polite"></div>
   <div id="table"><div id="tl"></div><div id="tr"></div><div id="rails"></div><div id="rsum"></div>
     <div class="seat s2" id="seat2"></div>
     <div class="seat s3" id="seat3"></div>
-    <div id="center"><div id="note"></div></div>
+    <div id="center"><div id="note"></div></div><div id="wait" hidden></div>
     <div id="podium"></div>
     <div class="seat s1" id="seat1"></div>
     <div class="seat s0" id="seat0"></div>
@@ -192,7 +192,7 @@ tr.live td{color:#a86b00;font-weight:700}
 </style>
 <style>
 #chat{max-width:1100px;margin:0 auto 18px;padding:0 16px}
-#chat h2{font-size:24px;margin:8px 0 10px}
+#chat h2{display:none}#game #msgs{height:96px;margin:0 0 12px;font-size:15px}#game #msgs p{font-size:15px}#game #msgs .em{font-size:22px}#chat{margin-top:-6px}@media(max-width:600px){#game #msgs{height:72px;font-size:13px;padding:6px 10px}#game #msgs p{font-size:13px}}
 #msgs{background:#fff;box-shadow:0 1px 4px rgba(22,48,31,.12);font-size:17px;border-radius:12px;padding:10px 12px;height:180px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
 #msgs p{margin:0;font-size:17px;overflow-wrap:anywhere}
 #off .msg{color:#1f6b3d}#msgs b{color:#1f7a43}
@@ -213,7 +213,7 @@ tr.live td{color:#a86b00;font-weight:700}
 </style>
 <section id="chat" hidden>
   <h2>Chat</h2>
-  <div id="msgs" aria-live="polite"></div>
+  
   <div class="to" id="to" aria-label="Send to"></div>
   <div class="emo" id="emo"></div>
   <form id="cf"><input id="ct" maxlength="120" placeholder="Write a message" autocomplete="off"><button>Send</button></form>
@@ -335,13 +335,13 @@ function render(){
       if(S.phase==='lobby'&&S.host===me)h+=`<button class="sit ghost" data-bot="${i}">Add bot</button>`;
     }else{
       const you=i===my?' (you)':'';
-      const lastP=S.history.length?S.history[S.history.length-1].p[i]:0;const info=(rel===0&&(S.phase==='play'||S.phase==='swap'))?'':S.phase==='lobby'?'ready':S.phase==='over'?`Total ${S.totals[i]}`:S.phase==='roundEnd'?`This round ${lastP}`:`This round ${S.taken[i]}`;
+      const lastP=S.history.length?S.history[S.history.length-1].p[i]:0;const PL=S.phase==='play'||S.phase==='swap'||S.phase==='roundEnd';const tv=S.phase==='roundEnd'?lastP:S.taken[i];const info=(rel===0&&PL)?'':S.phase==='lobby'?'ready':S.phase==='over'?`Total ${S.totals[i]}`:S.phase==='roundEnd'?`This round ${lastP}`:`This round ${S.taken[i]}`;
       const st=`${x.away?'<br>away · bot plays':(!x.bot&&S.phase!=='lobby'&&!(S.online&&S.online[i])?'<br>offline':'')}`;
-      if(rel!==0&&(S.phase==='play'||S.phase==='swap')){const k=S.hands[i].length;const sp=k>1?Math.min(6,66/(k-1)):0;
-        const nm=x.name||'Player';let hu=0;for(const ch of String(x.uid||nm))hu=(hu*31+ch.charCodeAt(0))%360;const av=`<span class="av" style="background:hsl(${hu},55%,42%)">${x.bot&&FACES[nm]?FACES[nm]:x.bot?'🤖':esc(nm.trim().charAt(0).toUpperCase())}</span>`;h=`<div class="opp o${rel}"><div class="tag pl${turn?' turn':''}">${av}<b>${esc(nm)}</b>${st}</div><span class="ptb mine${S.taken[i]?' has':''}" title="Points this round">${S.taken[i]}</span><div class="fw r${rel}${rel%2?' side':''}"><div class="fan">${Array.from({length:k},(_,j)=>`<i style="--a:${((j-(k-1)/2)*sp).toFixed(1)}deg"></i>`).join('')}<span class="ptb${S.taken[i]?' has':''}">${S.taken[i]}</span></div></div></div>`;}else h=`<div class="tag${turn?' turn':''}"><b>${esc(x.name||'Player')}${x.bot?' 🤖':''}${you}</b>${esc(info)}${st}</div>`;
+      if(rel!==0&&PL){const k=S.phase==='roundEnd'?0:(S.hands[i]||[]).length;const sp=k>1?Math.min(6,66/(k-1)):0;
+        const nm=x.name||'Player';let hu=0;for(const ch of String(x.uid||nm))hu=(hu*31+ch.charCodeAt(0))%360;const av=`<span class="av" style="background:hsl(${hu},55%,42%)">${x.bot&&FACES[nm]?FACES[nm]:x.bot?'🤖':esc(nm.trim().charAt(0).toUpperCase())}</span>`;h=`<div class="opp o${rel}"><div class="tag pl${turn?' turn':''}">${av}<b>${esc(nm)}</b>${st}</div><span class="ptb mine${tv?' has':''}" title="Points this round">${tv}</span><div class="fw r${rel}${rel%2?' side':''}"><div class="fan">${Array.from({length:k},(_,j)=>`<i style="--a:${((j-(k-1)/2)*sp).toFixed(1)}deg"></i>`).join('')}<span class="ptb${tv?' has':''}">${tv}</span></div></div></div>`;}else h=`<div class="tag${turn?' turn':''}"><b>${esc(x.name||'Player')}${x.bot?' 🤖':''}${you}</b>${esc(info)}${st}</div>`;
       if(S.phase==='lobby'&&(i===my||(x.bot&&S.host===me)))h+=`<button class="sit ghost" data-leave="${i}">${i===my?'Stand up':'Remove'}</button>`;
     }
-    if(rel===0&&my>=0&&(S.phase==='play'||S.phase==='swap')){
+    if(rel===0&&my>=0&&S.phase==='roundEnd'&&S.history.length){const v=S.history[S.history.length-1].p[my];h+=`<span class="ptb mine${v?' has':''}">${v}</span>`} if(rel===0&&my>=0&&(S.phase==='play'||S.phase==='swap')){
       const act=S.phase==='play'?S.turn===my:S.swap&&S.swap.to===my;
       h+=`<span class="ptb mine${S.taken[my]?' has':''}" title="Your points this round">${S.taken[my]}</span>`;const chk=act&&S.phase==='play';const oks=S.hands[my].map(c=>!chk||legal(S,my,c));h+=`<div id="hand" class="${act?'my':''}" data-k="${S.hands[my].join(',')}|${act?1:0}|${oks.map(o=>o?1:0).join('')}|${chk?1:0}">${(()=>{
         return S.hands[my].map((c,k)=>cardHTML(c,true).replace('class="card',oks[k]?(chk?'class="card up':'class="card'):'class="card no')).join('')})()}</div><span class="cnt mycnt">${S.hands[my].length} card${S.hands[my].length===1?'':'s'} left</span>`;
@@ -373,7 +373,7 @@ function render(){
     let html='',loser='';
     for(const i of order){const p=place(i);
       const x=S.seats[i]||{},nm=x.name||'Player';let hu=0;for(const ch of String(x.uid||nm))hu=(hu*31+ch.charCodeAt(0))%360;const av=`<span class="av pav" style="background:hsl(${hu},55%,42%)">${x.bot&&FACES[nm]?FACES[nm]:x.bot?'🤖':esc(nm.trim().charAt(0).toUpperCase())}</span>`;
-      if(p<=3){const[m1,m2,sz]=meta[p];html+=`<div class="pd r${p}"><b>${esc(nm)}</b>${cup(m1,m2,sz)}${av}<span class="sc">${S.totals[i]}</span></div>`}
+      if(p<=3){const[m1,m2,sz]=meta[p];html+=`<div class="pd r${p}"><b>${esc(nm)}</b>${cup(m1,m2,sz)}${av}<span class="sc">${S.totals[i]}</span>${p===1?'<span class="win">🏆 Winner</span>':''}</div>`}
       else loser+=`<div class="pd r4"><b>${esc(nm)}</b><svg class="cap" width="40" height="40" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 50 52H14z" fill="#8a9099"/><path d="M22 30h20M18 42h28" stroke="#c9ced6" stroke-width="4"/><circle cx="32" cy="6" r="5" fill="#c9ced6"/><rect x="8" y="50" width="48" height="8" rx="4" fill="#5c636b"/></svg>${av}<span class="sc">${S.totals[i]}</span></div>`}
     $('podium').innerHTML='<h3>Game over</h3><div class="pods">'+html+'</div>'+(loser?'<div class="pods">'+loser+'</div>':'');
   }else $('podium').innerHTML='';
@@ -390,8 +390,8 @@ function render(){
   // status + bar
   let st='',bar='';
   if(S.phase==='lobby'){
-    st=filled<4?`Waiting for players: ${filled} of 4. Send the code ${S.code} to your friends.`:'All 4 seats are taken. Ready to start!';
-    if(my>=0||S.host===me)bar=`<button id="go" ${filled<4?'disabled':''}>Start game</button>`;
+    st=filled<4?`Waiting for players: ${filled} of 4. Send the code ${S.code} to your friends or add bots.`:'All 4 seats are taken. Ready to start!';
+    
   }else if(S.phase==='swap'){
     const f=S.swap.from,t=S.swap.to;
     st=`Q♠ was the only spade of ${nameOf(f)}, so it goes to ${nameOf(t)} (most spades). `+(t===my?`Choose any card to give ${nameOf(f)}.`:`${nameOf(t)} is choosing a card to give back…`);
@@ -400,15 +400,15 @@ function render(){
   }else if(S.phase==='roundEnd'){
     {const r=S.history[S.history.length-1];st=`Round ${S.round} finished. `+(r.m>=0?`BIG WIN! ${nameOf(r.m)} took all 30: −30 for them, +30 for everyone else. `:'')+r.p.map((t,i)=>`${nameOf(i)} ${t}${r.b[i]?' (zero bonus!)':''}`).join(' · ');}
     st+=` · Round ${S.round+1} starts in a few seconds…`;
-    if(my>=0||S.host===me)bar=`<button id="next">Start now</button>`;
+    if(my>=0||S.host===me)bar=`<button class="sm" id="next">Start now</button>`;
   }else{
     const mn=Math.min(...S.totals);const w=[0,1,2,3].filter(i=>S.totals[i]===mn).map(nameOf).join(' & ');
     st=`Game over! ${w} wins with ${mn} points.`;
-    if(my>=0||S.host===me)bar=`<button id="again">New game</button>`;
+    if(my>=0||S.host===me)bar=`<button class="sm" id="again">New game</button>`;
   }
-  if(my<0&&S.phase!=='lobby')st='Watching. '+st;
-  bar+=`<button class="ghost" id="leaveT">Leave table</button>`;
-  const inPlay=S.phase==='play'||S.phase==='swap';$('tl').innerHTML=S.phase==='lobby'?'':`<span class="chip">Round <b>${Math.min(S.round||1,13)}</b> of 13</span>`;$('tr').innerHTML=`<span class="chip">Table code <b>${esc(S.code)}</b></span>`;{const bc=(r,i)=>{const v=r.p[i];if(r.m>=0)return v<0?'cg':'cb';if(v<=0||r.b[i])return 'cg';const pos=[...new Set(r.p.filter(x=>x>0))].sort((a,b)=>b-a);const pal=pos.length>=4?['cr','co','ca','cy']:['cr','co','cy'];return pal[Math.min(pos.indexOf(v),pal.length-1)]};const live=S.phase==='play'||S.phase==='swap';{const el=$('rsum'),rk=S.phase==='roundEnd'&&S.history.length?'r'+S.history.length:'';if(el.dataset.k!==rk){el.dataset.k=rk;const r=S.history[S.history.length-1];const P={0:[0,1],1:[1,0],2:[0,-1],3:[-1,0]};el.innerHTML=rk?[0,1,2,3].filter(i=>S.seats[i]).map(i=>{const q=(i-base+4)%4,d=window.innerWidth<600?52:80;return `<b class="${bc(r,i)}" style="--x:${P[q][0]*d}px;--y:${P[q][1]*d*.8}px">${r.p[i]>0&&r.m>=0?'+':''}${r.p[i]}</b>`}).join(''):''}}$('rails').innerHTML=S.phase==='lobby'?'':[0,1,2,3].filter(i=>S.seats[i]).map(i=>{const q=(i-base+4)%4;return `<div class="rail q${q}">${Array.from({length:13},(_,k)=>{const r=S.history[k];const cl=r?bc(r,i):(live&&k===S.round-1?'now':'');const sv=r&&(S.phase==='over'||r.m>=0||r.p[i]<0||r.b[i]);return `<i class="${cl}${sv?' v':''}">${r?(sv?(r.p[i]>0&&r.m>=0?'+':'')+r.p[i]:''):k+1}</i>`}).join('')}${S.phase==='over'?`<i class="v tot">${S.totals[i]}</i>`:''}</div>`}).join('');}if(inPlay)bar+=`<span class="tmsg" id="tmsg">${esc(st)}</span>`;$('status').textContent=inPlay?'':st;$('bar').innerHTML=bar;
+  
+
+  const inPlay=S.phase==='play'||S.phase==='swap';$('tl').innerHTML=S.phase==='lobby'?'':`<span class="chip">Round <b>${Math.min(S.round||1,13)}</b> of 13</span>`+(inPlay?`<span class="chip tmsg" id="tmsg">${esc(st)}</span>`:'')+bar;$('tr').innerHTML=`<span class="chip">Table code <b>${esc(S.code)}</b></span><button class="sm ghost" id="leaveT">Leave table</button>`;{const bc=(r,i)=>{const v=r.p[i];if(r.m>=0)return v<0?'cg':'cb';if(v<=0||r.b[i])return 'cg';const pos=[...new Set(r.p.filter(x=>x>0))].sort((a,b)=>b-a);const pal=pos.length>=4?['cr','co','ca','cy']:['cr','co','cy'];return pal[Math.min(pos.indexOf(v),pal.length-1)]};const live=S.phase==='play'||S.phase==='swap';{const el=$('rsum'),rk=S.phase==='roundEnd'&&S.history.length?'r'+S.history.length:'';if(el.dataset.k!==rk){el.dataset.k=rk;const r=S.history[S.history.length-1];const P={0:[0,1],1:[1,0],2:[0,-1],3:[-1,0]};el.innerHTML=rk?[0,1,2,3].filter(i=>S.seats[i]).map(i=>{const q=(i-base+4)%4,d=window.innerWidth<600?52:80;return `<b class="${bc(r,i)}" style="--x:${P[q][0]*d}px;--y:${P[q][1]*d*.8}px">${r.p[i]>0&&r.m>=0?'+':''}${r.p[i]}</b>`}).join(''):''}}$('rails').innerHTML=S.phase==='lobby'?'':[0,1,2,3].filter(i=>S.seats[i]).map(i=>{const q=(i-base+4)%4;return `<div class="rail q${q}">${Array.from({length:13},(_,k)=>{const r=S.history[k];const cl=r?bc(r,i):(live&&k===S.round-1?'now':'');const sv=r&&(S.phase==='over'||r.m>=0||r.p[i]<0||r.b[i]);return `<i class="${cl}${sv?' v':''}">${r?(sv?(r.p[i]>0&&r.m>=0?'+':'')+r.p[i]:''):k+1}</i>`}).join('')}${S.phase==='over'?`<i class="v tot">${S.totals[i]}</i>`:''}</div>`}).join('');}$('status').textContent='';{const w=$('wait');w.hidden=S.phase!=='lobby';w.innerHTML=S.phase!=='lobby'?'':`<p>${esc(st)}</p>`+(my>=0||S.host===me?`<button id="go" ${filled<4?'disabled':''}>Start game</button>`:'')}$('bar').innerHTML='';
   // scoreboard
   $('sh').innerHTML=`<tr><th>Round</th>${[0,1,2,3].map(i=>`<th>${esc(nameOf(i))}</th>`).join('')}</tr>`;
   const lastK=S.history.length-1,over=S.phase==='over';
