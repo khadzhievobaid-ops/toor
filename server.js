@@ -422,7 +422,7 @@ server.listen(PORT, '127.0.0.1', () => console.log(`TOOR server on port ${PORT}`
 // ---------- Telegram bot (long polling) ----------
 async function tg(method, params) {
   const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(params || {}) });
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(params || {}), signal: AbortSignal.timeout(method === 'getUpdates' ? 65000 : 20000) });
   return r.json();
 }
 const playButton = lang => ({ inline_keyboard: [[{ text: T.t(lang, 'playBtn'), url: SITE }]] });
