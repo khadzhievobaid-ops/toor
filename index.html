@@ -290,7 +290,7 @@ function legal(n,seat,c){
   if(c==='JC'&&n.tricks.every(t=>t===0)&&(!n.trick.length||suit(n.trick[0].c)==='C')&&h.filter(x=>suit(x)==='C').length>=2)return false;
   if(!n.trick.length)return true;
   const led=suit(n.trick[0].c);
-  return suit(c)===led||!h.some(x=>suit(x)===led);
+  if(suit(c)!==led&&h.some(x=>suit(x)===led))return false;if(led==='C'&&suit(c)!=='C'&&n.tricks.every(t=>t===0)&&pts(c)>0&&h.some(x=>pts(x)===0))return false;return true;
 }
 let turnKey='',turnAt=Date.now();
 function updTurn(){
@@ -496,7 +496,7 @@ function playCard(c){
   const my=mySeat();if(!S||my<0)return;
   if(S.phase==='swap'){if(S.swap&&S.swap.to===my&&c!=='QS')act({type:'swap',card:c});return}
   if(S.phase!=='play'||S.turn!==my)return;
-  if(!legal(S,my,c)){flash(c==='JC'&&S.tricks.every(t=>t===0)&&(!S.trick.length||suit(S.trick[0].c)==='C')?'J♣ is blocked in the first clubs trick while you have other clubs.':`You must play a ${SYM[suit(S.trick[0].c)]} — you have one.`);return}
+  if(!legal(S,my,c)){flash(c==='JC'&&S.tricks.every(t=>t===0)&&(!S.trick.length||suit(S.trick[0].c)==='C')?'J♣ is blocked in the first clubs trick while you have other clubs.':(suit(S.trick[0].c)==='C'&&S.tricks.every(t=>t===0)&&pts(c)>0)?'Point cards (♥, 10♦, Q♠) are blocked in the first clubs trick.':`You must play a ${SYM[suit(S.trick[0].c)]} — you have one.`);return}
   act({type:'play',card:c});
 }
 
