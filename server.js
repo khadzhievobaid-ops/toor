@@ -20,7 +20,7 @@ const FILES = ['index.html', 'manifest.webmanifest', 'apple-touch-icon.png', 'ic
 const GUEST_DAYS = 7;
 const AWAY_MS = 15000;          // offline player: bot plays after this
 const SLOW_MS = 90000;          // online player who does not act: one card is played for them
-const NEXT_ROUND_MS = 3200;
+const NEXT_ROUND_MS = 5000;
 
 function loadEnv(f) {
   try {
