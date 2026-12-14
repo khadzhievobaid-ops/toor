@@ -104,7 +104,7 @@ button.sm{min-height:36px;padding:0 12px;font-size:14px}
 .fw{display:flex;align-items:center;justify-content:center;width:170px;height:96px}
 .fw.side{width:96px;height:170px}
 .fan{position:relative;width:170px;height:96px;flex:none}
-.fw.r1 .fan{--r:-90deg;transform:translateX(-24px) rotate(-90deg)}.fw.r3 .fan{--r:90deg;transform:translateX(24px) rotate(90deg)}.fw.r2 .fan{--r:180deg;transform:rotate(180deg)}.fw{position:relative}.fan .ptb{position:absolute;left:50%;top:60px;transform:translate(-50%,-50%) rotate(calc(-1 * var(--r,0deg)));display:grid;place-items:center;width:42px;height:42px;padding:0;border-radius:50%;background:#fff;color:#1f6b3a;font:800 21px Rubik,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.4);z-index:2}.fan .ptb.has,.ptb.mine.has{color:#c62828}.ptb.mine{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#fff;color:#1f6b3a;font:800 21px Rubik,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.4)}.opp{display:flex;align-items:center;gap:10px}.opp.o3{flex-direction:row}.opp.o1{flex-direction:row-reverse}.opp.o2{flex-direction:column}.av svg{width:100%;height:100%;display:block}.av{overflow:hidden;display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;font:800 20px Rubik,sans-serif;color:#fff;border:2px solid rgba(255,255,255,.85);margin:0 auto 4px;box-shadow:0 2px 6px rgba(0,0,0,.3)}.tag.pl{display:flex;flex-direction:column;align-items:center;min-width:76px}@media(max-width:600px){.opp.o1,.opp.o3{flex-direction:column;gap:4px}.av{width:32px;height:32px;font-size:15px}.tag.pl{min-width:0}.fan .ptb{width:40px;height:40px;font-size:22px}.fw.r1 .fan{transform:translateX(-16px) rotate(-90deg)}.fw.r3 .fan{transform:translateX(16px) rotate(90deg)}}.mycnt{margin-top:6px}
+.fw.r1 .fan{--r:-90deg;transform:translateX(-24px) rotate(-90deg)}.fw.r3 .fan{--r:90deg;transform:translateX(24px) rotate(90deg)}.fw.r2 .fan{--r:180deg;transform:rotate(180deg)}.fw{position:relative}.fan .ptb{position:absolute;left:50%;top:96px;transform:translate(-50%,-50%) rotate(calc(-1 * var(--r,0deg)));display:grid;place-items:center;width:42px;height:42px;padding:0;border-radius:50%;background:#fff;color:#1f6b3a;font:800 21px Rubik,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.4);z-index:2}.fan .ptb.has,.ptb.mine.has{color:#c62828}.ptb.mine{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#fff;color:#1f6b3a;font:800 21px Rubik,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.4)}.opp{display:flex;align-items:center;gap:10px}.opp.o3{flex-direction:row}.opp.o1{flex-direction:row-reverse}.opp.o2{flex-direction:column;gap:22px}.av svg{width:100%;height:100%;display:block}.av{overflow:hidden;display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;font:800 20px Rubik,sans-serif;color:#fff;border:2px solid rgba(255,255,255,.85);margin:0 auto 4px;box-shadow:0 2px 6px rgba(0,0,0,.3)}.tag.pl{display:flex;flex-direction:column;align-items:center;min-width:76px}@media(max-width:600px){.opp.o1,.opp.o3{flex-direction:column;gap:4px}.av{width:32px;height:32px;font-size:15px}.tag.pl{min-width:0}.fan .ptb{width:40px;height:40px;font-size:22px}.fw.r1 .fan{transform:rotate(-90deg)}.fw.r3 .fan{transform:rotate(90deg)}}.mycnt{margin-top:6px}
 .fan i{position:absolute;left:50%;top:14px;width:38px;height:56px;margin-left:-19px;border-radius:5px;border:2px solid #fff;background:repeating-linear-gradient(45deg,#9d1c2c 0 4px,#c2283b 4px 8px);box-shadow:0 1px 3px rgba(0,0,0,.35);transform-origin:50% 260%;transform:rotate(var(--a))}
 .cnt{font-size:12px;background:rgba(0,0,0,.45);border-radius:999px;padding:1px 8px;margin-top:2px}
 @media(max-width:600px){.fw{width:110px;height:62px}.fw.side{width:62px;height:110px}.fan{scale:.62}}
@@ -152,7 +152,7 @@ button.sm{min-height:36px;padding:0 12px;font-size:14px}
 #hand .card{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .sit{min-height:40px;font-size:14px;padding:0 12px}
 #bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;margin:14px 0}
-#status{font-weight:500;text-align:center;font-size:18px;margin:12px 0 0}
+#status{font-weight:500;text-align:center;font-size:18px;margin:12px 0 0}#tl,#tr{position:absolute;top:20px;z-index:3;display:flex;flex-direction:column;gap:6px;max-width:26%}#tl{left:22px;align-items:flex-start}#tr{right:22px;align-items:flex-end;text-align:right}#tl .chip,#tr .chip{background:rgba(0,0,0,.35);font-weight:600}.tmsg{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:10px;background:transparent;color:var(--ink);border:2px solid color-mix(in srgb,var(--ink) 40%,transparent);font-weight:700;font-size:15px;box-sizing:border-box}#bar #leaveT,#bar .tmsg{width:240px;font-size:15px}@media(max-width:600px){#tl,#tr{top:12px;max-width:30%}#tl{left:14px}#tr{right:14px}#tl .chip,#tr .chip{font-size:11px;padding:3px 8px}.tmsg{padding:0 6px}#bar #leaveT,#bar .tmsg{width:172px;font-size:12px;padding:0 6px}}
 @media(max-width:600px){
   #table{padding:14px;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr)}
   .card{--w:46px}#hand .card{--w:56px}
@@ -162,7 +162,7 @@ button.sm{min-height:36px;padding:0 12px;font-size:14px}
 <section id="game" hidden>
   <p id="status"></p>
   <div id="bar"></div>
-  <div id="table">
+  <div id="table"><div id="tl"></div><div id="tr"></div>
     <div class="seat s2" id="seat2"></div>
     <div class="seat s3" id="seat3"></div>
     <div id="center"><div id="note"></div></div>
@@ -281,7 +281,7 @@ async function act(a){
   try{await api('/api/table/'+S.code+'/act',a)}
   catch(e){if(e.message==='register'){openRegister(true)}else flash(e.message)}
 }
-function flash(t){$('status').textContent=t}
+function flash(t){const m=$('tmsg');if(m)m.textContent=t;else $('status').textContent=t}
 const mySeat=()=>S?S.seats.findIndex(x=>x&&x.uid===me):-1;
 const nameOf=i=>{const x=S.seats[i];return x?(x.name||'Player'):'Empty'};
 
@@ -322,7 +322,7 @@ setInterval(checkVer,60000);document.addEventListener('visibilitychange',()=>{if
 function render(){
   if(!S)return;
   $('lobby').hidden=true;$('game').hidden=false;$('score').hidden=false;$('chat').hidden=false;
-  $('codebox').innerHTML=`<span class="chip">Table code <b>${esc(S.code)}</b></span>`;
+  $('codebox').innerHTML='';
   const my=mySeat(),base=my<0?0:my;
   const filled=S.seats.filter(Boolean).length;
   for(let i=0;i<4;i++){
@@ -394,9 +394,9 @@ function render(){
     if(my>=0||S.host===me)bar=`<button id="go" ${filled<4?'disabled':''}>Start game</button>`;
   }else if(S.phase==='swap'){
     const f=S.swap.from,t=S.swap.to;
-    st=`Round ${S.round} of 13 · Q♠ was the only spade of ${nameOf(f)}, so it goes to ${nameOf(t)} (most spades). `+(t===my?`Choose any card to give ${nameOf(f)}.`:`${nameOf(t)} is choosing a card to give back…`);
+    st=`Q♠ was the only spade of ${nameOf(f)}, so it goes to ${nameOf(t)} (most spades). `+(t===my?`Choose any card to give ${nameOf(f)}.`:`${nameOf(t)} is choosing a card to give back…`);
   }else if(S.phase==='play'){
-    st=`Round ${S.round} of 13 · `+(S.turn===my?(S.trick.length&&S.hands[my].some(x=>suit(x)===suit(S.trick[0].c))?`Your turn: play a ${SYM[suit(S.trick[0].c)]}`:'Your turn: play any card'):`${nameOf(S.turn)} is playing…`);
+    st=(S.turn===my?(S.trick.length&&S.hands[my].some(x=>suit(x)===suit(S.trick[0].c))?`Your turn: play a ${SYM[suit(S.trick[0].c)]}`:'Your turn: play any card'):`${nameOf(S.turn)} is playing…`);
   }else if(S.phase==='roundEnd'){
     {const r=S.history[S.history.length-1];st=`Round ${S.round} finished. `+(r.m>=0?`BIG WIN! ${nameOf(r.m)} took all 30: −30 for them, +30 for everyone else. `:'')+r.p.map((t,i)=>`${nameOf(i)} ${t}${r.b[i]?' (zero bonus!)':''}`).join(' · ');}
     st+=` · Round ${S.round+1} starts in a few seconds…`;
@@ -408,7 +408,7 @@ function render(){
   }
   if(my<0&&S.phase!=='lobby')st='Watching. '+st;
   bar+=`<button class="ghost" id="leaveT">Leave table</button>`;
-  $('status').textContent=st;$('bar').innerHTML=bar;
+  const inPlay=S.phase==='play'||S.phase==='swap';$('tl').innerHTML=S.phase==='lobby'?'':`<span class="chip">Round <b>${Math.min(S.round||1,13)}</b> of 13</span>`;$('tr').innerHTML=`<span class="chip">Table code <b>${esc(S.code)}</b></span>`;if(inPlay)bar+=`<span class="tmsg" id="tmsg">${esc(st)}</span>`;$('status').textContent=inPlay?'':st;$('bar').innerHTML=bar;
   // scoreboard
   $('sh').innerHTML=`<tr><th>Round</th>${[0,1,2,3].map(i=>`<th>${esc(nameOf(i))}</th>`).join('')}</tr>`;
   const lastK=S.history.length-1,over=S.phase==='over';
