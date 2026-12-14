@@ -41,17 +41,17 @@ h1 span{color:#e3a400}
 .pts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px;max-width:460px}
 .pts .chip{text-align:center;white-space:nowrap}
 .chip{background:#1f6b3d;color:#fff;border-radius:999px;padding:4px 12px;font-size:14px}
-.chip b{color:var(--acc)}
+.chip b{color:var(--acc)}.pts .chip{background:#d3efdc;color:#1f6b3d;font-weight:600}.pts .chip b{color:#c62828}@media(max-width:600px){.pts{gap:6px}.pts .chip{font-size:12px;padding:4px 4px}}
 </style>
 <div class="wrap">
 <header>
   <div>
     <h1>T<span>OO</span>R</h1>
-    <p class="sub">4 players · 13 rounds · fewest points wins</p>
+    
   </div>
   <div id="codebox"></div>
 </header>
-<div class="pts">
+<div class="pts"><span class="chip">4 players</span><span class="chip">13 rounds</span><span class="chip">Fewest points wins</span>
   <span class="chip">Each ♥ <b>1</b></span>
   <span class="chip">10♦ <b>3</b></span>
   <span class="chip">J♣ <b>5</b></span>
