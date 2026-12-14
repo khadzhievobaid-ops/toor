@@ -194,7 +194,7 @@ function act(x, u, a) {
     case 'bot': {
       const i = +a.seat;
       if (t.phase !== 'lobby' || !isHost || !(i >= 0 && i < 4) || t.seats[i]) return 'Not allowed';
-      t.seats[i] = { uid: 'bot' + i, name: 'Bot ' + (i + 1), bot: true };
+      t.seats[i] = { uid: 'bot' + i, name: ['Dima', 'Mike', 'Alex'].find(b => !t.seats.some(z => z && z.bot && z.name === b)) || 'Bot', bot: true };
       break;
     }
     case 'leave': {
