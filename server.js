@@ -181,7 +181,7 @@ function payOut(t) {
   saveUsers();
 }
 
-function act(x, u, a) {
+const EMOJI_COST = 20, STICKER_COST = 50; const CHAT_EMOJI = ['😂','🤣','😍','🥰','😘','😎','🤩','😭','😡','🤔','🙏','👍','👏','🔥','🎉']; const CHAT_STICKERS = ['tea','cheers','cold','coffee','drink','gg','gift','love','luck','cake','win','hurry','rose']; function act(x, u, a) {
   const t = x.t, me = seatOf(t, u.id), before = G.actor(t);
   const isHost = t.host === u.id;
   switch (a.type) {
@@ -403,12 +403,12 @@ const server = http.createServer(async (req, res) => {
         const text = String(b.text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 120);
         if (!text) return json(res, 400, { error: 'Empty message' });
         if (limited('chat:' + u.id, 6, 8000)) return json(res, 429, { error: 'Too many messages, wait a moment' });
-        const to = b.to && x.t.seats.some(s => s && s.uid === b.to) ? String(b.to) : null;
+        const to = b.to && x.t.seats.some(s => s && s.uid === b.to) ? String(b.to) : null; const sk = /^\[s:([a-z]+)\]$/.exec(text); const cost = CHAT_EMOJI.includes(text) ? EMOJI_COST : sk && CHAT_STICKERS.includes(sk[1]) ? STICKER_COST : 0; if (cost) { if ((u.coins || 0) < cost) return json(res, 402, { error: `Not enough coins: this costs ${cost} 🪙. Win games to earn coins.`, coins: u.coins || 0 }); u.coins -= cost; saveUsers(); }
         const c = { u: u.id, n: u.name, t: text, ts: now(), to };
         x.chat.push(c); if (x.chat.length > 200) x.chat.splice(0, x.chat.length - 200);
         for (const s of x.subs) if (!to || s.uid === to || s.uid === u.id) send(s.res, 'chat', c);
         saveTables();
-        return json(res, 200, { ok: true });
+        return json(res, 200, { ok: true, coins: u.coins || 0 });
       }
     }
     return json(res, 404, { error: 'Not found' });
