@@ -83,7 +83,7 @@ function legal(n, seat, c) {
       h.filter(x => suit(x) === 'C').length >= 2) return false;
   if (!n.trick.length) return true;
   const led = suit(n.trick[0].c);
-  return suit(c) === led || !h.some(x => suit(x) === led);
+  if (suit(c) !== led && h.some(x => suit(x) === led)) return false; if (led === 'C' && suit(c) !== 'C' && n.tricks.every(t => t === 0) && pts(c) > 0 && h.some(x => pts(x) === 0)) return false; return true;
 }
 
 function scoreRound(n) {
