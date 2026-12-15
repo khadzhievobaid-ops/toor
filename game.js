@@ -40,8 +40,8 @@ function setLead(n) {
   let lead;
   if (n.round === 1) {
     const h2 = [0, 1, 2, 3].find(i => n.hands[i].includes('2C'));
-    n.reveal = { s: h2 };
-    lead = (h2 + 1) % 4;
+    // 2C holder leads, any card
+    lead = h2;
   } else {
     let mx = -Infinity, who = 0;
     n.totals.forEach((t, i) => { if (t > mx) { mx = t; who = i; } });
