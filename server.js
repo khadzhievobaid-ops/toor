@@ -16,7 +16,7 @@ const BOT_TOKEN = process.env.TELEGRAM_TOKEN || '';
 const BOT_NAME = process.env.TELEGRAM_BOT || 'toor_game_bot';
 const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
 const PUB = fs.existsSync(path.join(__dirname, 'public', 'index.html')) ? path.join(__dirname, 'public') : __dirname;
-const FILES = ['index.html', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
+const FILES = ['index.html', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.jpg', 'icon-192.jpg', 'icon-512.jpg', 'round-preview.jpg'];
 const GUEST_DAYS = 7;
 const AWAY_MS = 15000;          // offline player: bot plays after this
 const SLOW_MS = 90000;          // online player who does not act: one card is played for them
@@ -260,7 +260,7 @@ function body(req) {
     req.on('end', () => { try { ok(s ? JSON.parse(s) : {}); } catch (e) { bad(e); } });
   });
 }
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png',
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg',
   '.webmanifest': 'application/manifest+json', '.css': 'text/css', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
 function version() {
   try {
@@ -276,7 +276,7 @@ function serveStatic(req, res, p) {
   if (!FILES.includes(name) || !fs.existsSync(f)) { res.writeHead(404); return res.end('Not found'); }
   const ext = path.extname(f);
   const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'X-Content-Type-Options': 'nosniff' };
-  headers['Cache-Control'] = ext === '.png' ? 'public, max-age=86400' : 'no-cache';
+  headers['Cache-Control'] = (ext === '.png' || ext === '.jpg') ? 'public, max-age=86400' : 'no-cache';
   if (ext === '.html') {
     const html = fs.readFileSync(f, 'utf8').replace('__APP_VER__', version()).replace('__BOT__', BOT_NAME);
     res.writeHead(200, headers); return res.end(html);
