@@ -44,7 +44,7 @@ function setLead(n) {
     lead = h2;
   } else {
     let mx = -Infinity, who = 0;
-    n.totals.forEach((t, i) => { if (t > mx) { mx = t; who = i; } });
+    const last = n.history[n.history.length - 1]; if (last && last.m >= 0) who = last.m; else if (last) last.p.forEach((t, i) => { if (t > mx) { mx = t; who = i; } }); /* previous round's most points */
     lead = (who + 1) % 4;
   }
   n.turn = lead;
