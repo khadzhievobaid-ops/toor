@@ -289,7 +289,7 @@ const server = http.createServer(async (req, res) => {
   const p = url.pathname;
   const ip = req.headers['x-forwarded-for'] ? String(req.headers['x-forwarded-for']).split(',')[0].trim() : req.socket.remoteAddress;
   try {
-    if (p === '/version.json') return json(res, 200, { v: version() }); if (p === '/tg/' + TG_SECRET && req.method === 'POST') return tgWebhook(req, res);
+    if (p === '/version.json') return json(res, 200, { v: version() }); if (p === '/robots.txt') { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end(['User-agent: *', 'Allow: /', 'Disallow: /api/', 'Sitemap: ' + SITE + '/sitemap.xml', ''].join(String.fromCharCode(10))); } if (p === '/sitemap.xml') { res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8' }); return res.end('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' + SITE + '/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url></urlset>'); } if (p === '/tg/' + TG_SECRET && req.method === 'POST') return tgWebhook(req, res);
     if (!p.startsWith('/api/')) return serveStatic(req, res, p);
     if (req.method === 'POST' && !String(req.headers['content-type'] || '').includes('application/json')) return json(res, 415, { error: 'JSON only' });
     if (limited('ip:' + ip, 120, 10000)) return json(res, 429, { error: 'Too many requests, wait a moment' });
