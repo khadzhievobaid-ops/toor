@@ -81,7 +81,7 @@ function findByContact(value) { return Object.values(db.users).find(u => u.conta
 function guestDaysLeft(u) { return Math.max(0, GUEST_DAYS - Math.floor((now() - u.createdAt) / 864e5)); }
 function mustRegister(u) { return !u.verified && now() - u.createdAt > GUEST_DAYS * 864e5; }
 function newNum() { const used = new Set(Object.values(db.users).map(x => x.num)); for (let k = 0; k < 500; k++) { const n = crypto.randomInt(1000, 10000); if (!used.has(n)) return n; } let n = 10000; while (used.has(n)) n++; return n; } function publicUser(u) { if (!u.num) { u.num = newNum(); saveUsers(); }
-  return { id: u.id, num: u.num, name: u.name, verified: !!u.verified, guest: !u.contact, contact: u.contact ? u.contact.value : null,
+  return { id: u.id, num: u.num, name: u.name, verified: !!u.verified, guest: !u.contact, contact: u.contact ? (u.contact.kind === 'telegram' ? 'Telegram' + (u.tg && u.tg.username ? ' @' + u.tg.username : '') : u.contact.value) : null,
     telegram: !!u.tg, coins: u.coins || 0, guestDaysLeft: guestDaysLeft(u), mustRegister: mustRegister(u),
     stats: u.stats || { games: 0, wins: 0 } };
 }
@@ -134,6 +134,12 @@ function tgCode(kind, uid) {
   return c;
 }
 setInterval(() => { for (const [c, x] of tgCodes) if (now() - x.at > 30 * 60000) tgCodes.delete(c); }, 60000);
+// 6-digit sign-in codes sent by the bot: digits -> { uid, at }
+const digitCodes = new Map();
+function digitCode(uid) { for (const [k, v] of digitCodes) if (v.uid === uid) digitCodes.delete(k); let d; do { d = String(crypto.randomInt(100000, 1000000)); } while (digitCodes.has(d)); digitCodes.set(d, { uid, at: now() }); return d; }
+setInterval(() => { for (const [k, v] of digitCodes) if (now() - v.at > 10 * 60000) digitCodes.delete(k); }, 60000);
+// Telegram-only account: same TOOR id as the one who started the bot
+function tgAccount(from, guestUid) { const g = guestUid && db.users[guestUid]; const u = g && !g.contact && !g.tg ? g : newUser(from.first_name || from.username || 'Player'); u.tg = { id: from.id, username: from.username || '', lang: T.lang(from.language_code) }; if (!u.contact) u.contact = { kind: 'telegram', value: 'tg:' + from.id }; u.verified = true; saveUsers(); return u; }
 // one-time web sign-in links sent by the bot: code -> uid
 const webLinks = new Map();
 
@@ -301,7 +307,7 @@ const server = http.createServer(async (req, res) => {
       const b = await body(req);
       if (limited('guest:' + ip, 10, 3600e3)) return json(res, 429, { error: 'Too many new players from this network' });
       const nu = u || newUser(b.name);
-      if (u && b.name) { u.name = cleanName(b.name) || u.name; saveUsers(); }
+      if (u && b.name && !u.contact) { u.name = cleanName(b.name) || u.name; saveUsers(); }
       if (!u) startSession(res, nu);
       return json(res, 200, { user: publicUser(nu) });
     }
@@ -333,14 +339,15 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/login' && req.method === 'POST') {
       const b = await body(req);
       if (limited('login:' + ip, 10, 600000)) return json(res, 429, { error: 'Too many tries. Wait 10 minutes.' });
-      const c = cleanContact(b.contact);
-      const x = c && findByContact(c.value);
-      if (!x || !checkPass(String(b.password || ''), x.pass)) return json(res, 401, { error: 'Wrong email/phone or password' });
+      const num = b.num != null ? String(b.num).replace(/\D/g, '') : '';
+      const c = num ? null : cleanContact(b.contact);
+      const x = num ? Object.values(db.users).find(v => String(v.num) === num) : c && findByContact(c.value);
+      if (!x || !x.pass || !checkPass(String(b.password || ''), x.pass)) return json(res, 401, { error: num ? 'Wrong code or password' : 'Wrong email/phone or password' });
       startSession(res, x);
       return json(res, 200, { user: publicUser(x) });
     }
     if (p === '/api/login-telegram' && req.method === 'POST') {
-      const code = tgCode('login');
+      const code = tgCode('login', u && !u.contact && !u.tg ? u.id : undefined);
       return json(res, 200, { code, telegram: `https://t.me/${BOT_NAME}?start=l_${code}` });
     }
     if (p === '/api/login-telegram/check' && req.method === 'POST') {
@@ -358,6 +365,15 @@ const server = http.createServer(async (req, res) => {
       webLinks.delete(String(b.code));
       startSession(res, db.users[uid]);
       return json(res, 200, { user: publicUser(db.users[uid]) });
+    }
+    if (p === '/api/login-code' && req.method === 'POST') {
+      const b = await body(req); const d = String(b.code || '').replace(/\D/g, '');
+      if (limited('lc:' + ip, 10, 600000)) return json(res, 429, { error: 'Too many tries. Wait 10 minutes.' });
+      const x = digitCodes.get(d);
+      if (!x || now() - x.at > 10 * 60000 || !db.users[x.uid]) return json(res, 401, { error: 'Wrong or expired code' });
+      digitCodes.delete(d);
+      startSession(res, db.users[x.uid]);
+      return json(res, 200, { user: publicUser(db.users[x.uid]) });
     }
     if (p === '/api/logout' && req.method === 'POST') { endSession(req, res); return json(res, 200, { ok: true }); }
 
@@ -445,17 +461,13 @@ const tgDocIds = {}; async function tgDoc(chat, f) { if (tgDocIds[f]) return tg(
   if (cmd === '/start' && arg && arg.startsWith('l_')) {
     const x = tgCodes.get(arg.slice(2));
     if (!x || x.kind !== 'login') return reply('expired');
-    const u = linked();
-    if (!u) return reply('noAccount');
+    const u = linked() || tgAccount(from, x.uid);
     x.approvedUid = u.id;
-    return reply('loginOk', { name: u.name });
+    return reply('loginOkDigits', { name: u.name, code: digitCode(u.id) });
   }
   if (cmd === '/code') {
-    const u = linked();
-    if (!u) return reply('noAccount');
-    const c = rid(12); webLinks.set(c, u.id); setTimeout(() => webLinks.delete(c), 15 * 60000);
-    return tg('sendMessage', { chat_id: chat, text: T.t(lang, 'codeLink', { name: u.name }), parse_mode: 'HTML',
-      reply_markup: { inline_keyboard: [[{ text: T.t(lang, 'signInBtn'), url: `${SITE}/?signin=${c}` }]] } });
+    const u = linked() || tgAccount(from);
+    return tg('sendMessage', { chat_id: chat, text: T.t(lang, 'digits', { name: u.name, num: u.num || (publicUser(u), u.num), code: digitCode(u.id) }), parse_mode: 'HTML', reply_markup: playButton(lang) });
   }
   if (cmd === '/rules') { const ru = lang === 'ru'; await tg('sendMessage', { chat_id: chat, text: T.t(lang, 'rules'), parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: playButton(lang) }); const d = await tgDoc(chat, ru ? 'TOOR-Rules-ru.pdf' : 'TOOR-Rules-en.pdf'); if (d) return d; return tg('sendMessage', { chat_id: chat, text: T.t(lang, 'rulesBtn'), reply_markup: { inline_keyboard: [[{ text: T.t(lang, 'rulesBtn'), url: SITE + (ru ? '/rules-ru.html' : '/rules-en.html') }]] } }); }
   if (cmd === '/install') return reply('install');
