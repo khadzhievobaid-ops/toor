@@ -44,7 +44,7 @@ function setLead(n) {
     lead = h2;
   } else {
     let mx = -Infinity, who = 0;
-    const last = n.history[n.history.length - 1]; if (last && last.m >= 0) who = last.m; else if (last) last.p.forEach((t, i) => { if (t > mx) { mx = t; who = i; } }); /* previous round's most points */
+    const last = n.history[n.history.length - 1]; if (last && last.m >= 0) who = last.m; else if (last) { last.p.forEach((t, i) => { if (t > mx) { mx = t; who = i; } }); if (last.q >= 0 && last.p[last.q] === mx) who = last.q; } /* previous round's most points */
     lead = (who + 1) % 4;
   }
   n.turn = lead;
@@ -93,13 +93,13 @@ function scoreRound(n) {
   if (moon >= 0) {
     for (let i = 0; i < 4; i++) p[i] = i === moon ? -30 : 30;
     n.zeros = [0, 0, 0, 0];
-    return { p, b, m: moon };
+    return { p, b, m: moon, q };
   }
   for (let i = 0; i < 4; i++) {
     if (p[i] === 0) { n.zeros[i] += 1; if (n.zeros[i] % 3 === 0) { p[i] = -10 * (n.zeros[i] / 3); b[i] = 1; } }
     else n.zeros[i] = 0;
   }
-  return { p, b, m: -1 };
+  return { p, b, m: -1, q };
 }
 
 // Returns true if the card was played.
