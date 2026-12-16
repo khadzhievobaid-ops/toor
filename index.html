@@ -225,7 +225,7 @@ tr.live td{color:#a86b00;font-weight:700}
   <details id="how"><summary>Rules used</summary>
   <ul>
     <li>4 players, each alone. 13 cards each.</li>
-    <li>First trick of every round: if it is started with clubs, J♣ is blocked while you have other clubs (if J♣ is your only club, you can play it). Players with no clubs cannot play point cards (♥, 10♦, Q♠) in that trick, unless they only have point cards. If it starts with another suit and you don't have that suit, you can play J♣.</li>
+    <li>First trick of every round: if it is started with clubs, J♣ is blocked while you have other clubs (if J♣ is your only club, you can play it). The player who starts the trick may lead J♣. Players with no clubs cannot play point cards (♥, 10♦, Q♠) in that trick, unless they only have point cards. If it starts with another suit and you don't have that suit, you can play J♣.</li>
     <li>You must play the same suit as the first card if you have it. If you don't, play any card. The highest card of the first card's suit takes the 4 cards.</li>
     <li>Turns go to the right. The trick winner plays first next.</li>
     <li>Round 1: whoever holds 2♣ starts and can play any card. Later rounds: the player to the right of whoever took the most points in the previous round starts. On a tie, the player to the right of the tied player who took Q♠ starts.</li>
@@ -287,7 +287,7 @@ const nameOf=i=>{const x=S.seats[i];return x?(x.name||'Player'):'Empty'};
 
 const FACES={Dima:`<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#4a90d9"/><path d="M10 64c2-13 11-19 22-19s20 6 22 19z" fill="#2e4d7a"/><rect x="27" y="38" width="10" height="9" rx="3" fill="#e8b48c"/><ellipse cx="32" cy="29" rx="14" ry="16" fill="#f1c39b"/><path d="M18 30c0 12 6 18 14 18s14-6 14-18c-3 6-8 7-14 7s-11-1-14-7z" fill="#6b3e1f"/><path d="M16 22c1-9 8-14 16-14s15 5 16 14l-3 2H19z" fill="#c62828"/><rect x="14" y="21" width="36" height="5" rx="2.5" fill="#a11d1d"/><ellipse cx="26" cy="29" rx="2.2" ry="2.6" fill="#222"/><ellipse cx="38" cy="29" rx="2.2" ry="2.6" fill="#222"/><path d="M27 38q5 4 10 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`,Mike:`<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#f2a93b"/><path d="M10 64c2-13 11-19 22-19s20 6 22 19z" fill="#2f7d4f"/><rect x="27" y="38" width="10" height="9" rx="3" fill="#c98a5e"/><ellipse cx="32" cy="30" rx="14" ry="16" fill="#d9a074"/><path d="M17 26c0-11 7-17 15-17s16 6 15 17c-2-5-6-8-9-8-3 3-9 4-15 3-3 1-5 3-6 5z" fill="#2b1d14"/><circle cx="25.5" cy="30" r="5.5" fill="#fff" fill-opacity=".35" stroke="#222" stroke-width="2"/><circle cx="38.5" cy="30" r="5.5" fill="#fff" fill-opacity=".35" stroke="#222" stroke-width="2"/><path d="M31 30h2" stroke="#222" stroke-width="2"/><circle cx="25.5" cy="30" r="1.8" fill="#222"/><circle cx="38.5" cy="30" r="1.8" fill="#222"/><path d="M26 39q6 5 12 0" stroke="#7a3b22" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`,Alex:`<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#8e5bd6"/><path d="M10 64c2-13 11-19 22-19s20 6 22 19z" fill="#d84a7a"/><rect x="27" y="38" width="10" height="9" rx="3" fill="#f0c9a8"/><ellipse cx="32" cy="30" rx="14" ry="16" fill="#f7d7bb"/><g fill="#e0a31c"><circle cx="20" cy="18" r="6"/><circle cx="28" cy="13" r="6"/><circle cx="37" cy="13" r="6"/><circle cx="45" cy="18" r="6"/><circle cx="17" cy="26" r="5"/><circle cx="47" cy="26" r="5"/></g><path d="M23 27q3-3 6 0M35 27q3-3 6 0" stroke="#222" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="22" cy="34" r="2.5" fill="#f28b8b" opacity=".7"/><circle cx="42" cy="34" r="2.5" fill="#f28b8b" opacity=".7"/><path d="M26 37q6 6 12 0z" fill="#8a2b2b"/></svg>`};function legal(n,seat,c){
   const h=n.hands[seat];if(!h.includes(c))return false;
-  if(c==='JC'&&n.tricks.every(t=>t===0)&&(!n.trick.length||suit(n.trick[0].c)==='C')&&h.filter(x=>suit(x)==='C').length>=2)return false;
+  if(c==='JC'&&n.tricks.every(t=>t===0)&&n.trick.length&&suit(n.trick[0].c)==='C'&&h.filter(x=>suit(x)==='C').length>=2)return false;
   if(!n.trick.length)return true;
   const led=suit(n.trick[0].c);
   if(suit(c)!==led&&h.some(x=>suit(x)===led))return false;if(led==='C'&&suit(c)!=='C'&&n.tricks.every(t=>t===0)&&pts(c)>0&&h.some(x=>pts(x)===0))return false;return true;
@@ -496,7 +496,7 @@ function playCard(c){
   const my=mySeat();if(!S||my<0)return;
   if(S.phase==='swap'){if(S.swap&&S.swap.to===my&&c!=='QS')act({type:'swap',card:c});return}
   if(S.phase!=='play'||S.turn!==my)return;
-  if(!legal(S,my,c)){flash(c==='JC'&&S.tricks.every(t=>t===0)&&(!S.trick.length||suit(S.trick[0].c)==='C')?'J♣ is blocked in the first clubs trick while you have other clubs.':(suit(S.trick[0].c)==='C'&&S.tricks.every(t=>t===0)&&pts(c)>0)?'Point cards (♥, 10♦, Q♠) are blocked in the first clubs trick.':`You must play a ${SYM[suit(S.trick[0].c)]} — you have one.`);return}
+  if(!legal(S,my,c)){flash(c==='JC'&&S.tricks.every(t=>t===0)&&S.trick.length&&suit(S.trick[0].c)==='C'?'J♣ is blocked in the first clubs trick while you have other clubs.':(suit(S.trick[0].c)==='C'&&S.tricks.every(t=>t===0)&&pts(c)>0)?'Point cards (♥, 10♦, Q♠) are blocked in the first clubs trick.':`You must play a ${SYM[suit(S.trick[0].c)]} — you have one.`);return}
   act({type:'play',card:c});
 }
 
