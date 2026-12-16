@@ -426,7 +426,7 @@ async function tg(method, params) { if (tgCapture) { tgCaptured = { method, ...(
   return r.json();
 }
 const playButton = lang => ({ inline_keyboard: [[{ text: T.t(lang, 'playBtn'), url: SITE }]] });
-async function onMessage(msg) {
+const tgDocIds = {}; async function tgDoc(chat, f) { if (tgDocIds[f]) return tg('sendDocument', { chat_id: chat, document: tgDocIds[f] }); let buf; try { buf = fs.readFileSync(path.join(PUB, f)); } catch (e) { return null; } for (const base of [TG_RELAY, 'https://api.telegram.org']) { try { const fd = new FormData(); fd.append('chat_id', String(chat)); fd.append('document', new Blob([buf], { type: 'application/pdf' }), f); const r = await fetch(`${base}/bot${BOT_TOKEN}/sendDocument`, { method: 'POST', body: fd, signal: AbortSignal.timeout(30000) }); const j = await r.json(); if (j.ok) { tgDocIds[f] = j.result.document.file_id; return j; } } catch (e) { /* try the next way */ } } return null; } async function onMessage(msg) {
   const chat = msg.chat.id, from = msg.from || {}, lang = T.lang(from.language_code);
   const text = String(msg.text || '').trim();
   const [cmd, arg] = text.split(/\s+/);
@@ -457,7 +457,7 @@ async function onMessage(msg) {
     return tg('sendMessage', { chat_id: chat, text: T.t(lang, 'codeLink', { name: u.name }), parse_mode: 'HTML',
       reply_markup: { inline_keyboard: [[{ text: T.t(lang, 'signInBtn'), url: `${SITE}/?signin=${c}` }]] } });
   }
-  if (cmd === '/rules') return tg('sendMessage', { chat_id: chat, text: T.t(lang, 'rules'), parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: { inline_keyboard: [[{ text: T.t(lang, 'rulesBtn'), url: SITE + (lang === 'ru' ? '/rules-ru.html' : '/rules-en.html') }], [{ text: T.t(lang, 'playBtn'), url: SITE }]] } });
+  if (cmd === '/rules') { const ru = lang === 'ru'; await tg('sendMessage', { chat_id: chat, text: T.t(lang, 'rules'), parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: playButton(lang) }); const d = await tgDoc(chat, ru ? 'TOOR-Rules-ru.pdf' : 'TOOR-Rules-en.pdf'); if (d) return d; return tg('sendMessage', { chat_id: chat, text: T.t(lang, 'rulesBtn'), reply_markup: { inline_keyboard: [[{ text: T.t(lang, 'rulesBtn'), url: SITE + (ru ? '/rules-ru.html' : '/rules-en.html') }]] } }); }
   if (cmd === '/install') return reply('install');
   if (cmd === '/help') return reply('help');
   if (cmd === '/play') return reply('play');
