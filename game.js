@@ -79,7 +79,7 @@ function doSwap(n, c) {
 function legal(n, seat, c) {
   const h = n.hands[seat];
   if (!h || !h.includes(c)) return false;
-  if (c === 'JC' && n.tricks.every(t => t === 0) && (!n.trick.length || suit(n.trick[0].c) === 'C') &&
+  if (c === 'JC' && n.tricks.every(t => t === 0) && n.trick.length && suit(n.trick[0].c) === 'C' &&
       h.filter(x => suit(x) === 'C').length >= 2) return false;
   if (!n.trick.length) return true;
   const led = suit(n.trick[0].c);
