@@ -234,7 +234,7 @@ tr.live td{color:#a86b00;font-weight:700}
     <li>BIG WIN: if you end the round with all 30 points, you get −30 and everyone else gets +30. A player who takes only 1 point gives it to the Q♠ taker, so it does not stop a big win. If one other player takes 2 or more points, there is no big win.</li>
     <li>Zero bonus: 3 rounds in a row with 0 points = −10 on the 3rd one. Keep the zeros going: 6 in a row = −20, 9 = −30, 12 = −40. Any round with points starts the count again.</li>
     <li>Only the last round shows numbers. Older rounds show colors: red = most, orange = 2nd, yellow = 3rd, green = 0. If all 4 have different points: red, orange, amber, yellow. Same points = same color. Totals are shown at the end.</li>
-    <li>13 rounds. Fewest points wins.</li>
+    <li>13 rounds. Fewest points wins.</li><li>Draw: if the final scores are two pairs (like 45 · 45 · 150 · 150), there is no winner: 2 gold cups (🪙 30) and 2 silver cups (🪙 20).</li>
   </ul></details>
 </section>
 
@@ -370,12 +370,12 @@ function render(){
     const place=i=>1+[0,1,2,3].filter(j=>S.totals[j]<S.totals[i]).length;
     const cup=(col,dark,sz)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 64 64" aria-hidden="true"><path d="M18 8h28v14a14 14 0 0 1-28 0z" fill="${col}"/><path d="M18 12H9a9 9 0 0 0 11 13M46 12h9a9 9 0 0 1-11 13" fill="none" stroke="${col}" stroke-width="4"/><rect x="29" y="35" width="6" height="10" fill="${dark}"/><rect x="20" y="45" width="24" height="7" rx="2" fill="${col}"/><rect x="16" y="52" width="32" height="6" rx="2" fill="${dark}"/><path d="M24 12h4v12a8 8 0 0 1-4-6z" fill="#fff" opacity=".35"/></svg>`;
     const meta={1:['#f5c518','#b8860b',56],2:['#c9ced6','#8a9099',44],3:['#cd7f32','#8b5a2b',36]};
-    let html='',loser='';
+    let html='',loser='';const so=[...S.totals].sort((a,b)=>a-b),dr=so[0]===so[1]&&so[2]===so[3]&&so[1]<so[2];let ks=0;if(dr)meta[3]=meta[2];
     for(const i of order){const p=place(i);
       const x=S.seats[i]||{},nm=x.name||'Player';let hu=0;for(const ch of String(x.uid||nm))hu=(hu*31+ch.charCodeAt(0))%360;const av=`<span class="av pav" style="background:hsl(${hu},55%,42%)">${x.bot&&FACES[nm]?FACES[nm]:x.bot?'🤖':esc(nm.trim().charAt(0).toUpperCase())}</span>`;
-      if(p<=3){const[m1,m2,sz]=meta[p];html+=`<div class="pd r${p}"><b>${esc(nm)}</b>${cup(m1,m2,sz)}${av}<span class="sc">${S.totals[i]}</span>${p===1?'<span class="win">🏆 Winner</span>':''}</div>`}
+      if(p<=3){const[m1,m2,sz]=meta[p];html+=`<div class="pd r${dr&&p===3?2:p}"${dr&&p===3?` style="order:${ks++?4:1}"`:''}><b>${esc(nm)}</b>${cup(m1,m2,sz)}${av}<span class="sc">${S.totals[i]}</span>${p===1&&!dr?'<span class="win">🏆 Winner</span>':''}</div>`}
       else loser+=`<div class="pd r4"><b>${esc(nm)}</b><svg class="cap" width="40" height="40" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 50 52H14z" fill="#8a9099"/><path d="M22 30h20M18 42h28" stroke="#c9ced6" stroke-width="4"/><circle cx="32" cy="6" r="5" fill="#c9ced6"/><rect x="8" y="50" width="48" height="8" rx="4" fill="#5c636b"/></svg>${av}<span class="sc">${S.totals[i]}</span></div>`}
-    $('podium').innerHTML='<h3>Game over</h3><div class="pods">'+html+'</div>'+(loser?'<div class="pods">'+loser+'</div>':'');
+    $('podium').innerHTML=(dr?'<h3>🤝 Draw</h3><div class="loser">No winner, no loser</div>':'<h3>Game over</h3>')+'<div class="pods">'+html+'</div>'+(loser?'<div class="pods">'+loser+'</div>':'');
   }else $('podium').innerHTML='';
   clearTimeout(flyTimer);
   if(fly){
