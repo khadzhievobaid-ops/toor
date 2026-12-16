@@ -16,7 +16,7 @@ const BOT_TOKEN = process.env.TELEGRAM_TOKEN || '';
 const BOT_NAME = process.env.TELEGRAM_BOT || 'toor_game_bot';
 const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
 const PUB = fs.existsSync(path.join(__dirname, 'public', 'index.html')) ? path.join(__dirname, 'public') : __dirname;
-const FILES = ['index.html', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.jpg', 'icon-192.jpg', 'icon-512.jpg', 'round-preview.jpg'];
+const FILES = ['index.html', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.jpg', 'icon-192.jpg', 'icon-512.jpg', 'round-preview.jpg', 'rules-en.html', 'rules-ru.html'];
 const GUEST_DAYS = 7;
 const AWAY_MS = 15000;          // offline player: bot plays after this
 const SLOW_MS = 90000;          // online player who does not act: one card is played for them
@@ -457,7 +457,7 @@ async function onMessage(msg) {
     return tg('sendMessage', { chat_id: chat, text: T.t(lang, 'codeLink', { name: u.name }), parse_mode: 'HTML',
       reply_markup: { inline_keyboard: [[{ text: T.t(lang, 'signInBtn'), url: `${SITE}/?signin=${c}` }]] } });
   }
-  if (cmd === '/rules') return reply('rules');
+  if (cmd === '/rules') return tg('sendMessage', { chat_id: chat, text: T.t(lang, 'rules'), parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: { inline_keyboard: [[{ text: T.t(lang, 'rulesBtn'), url: SITE + (lang === 'ru' ? '/rules-ru.html' : '/rules-en.html') }], [{ text: T.t(lang, 'playBtn'), url: SITE }]] } });
   if (cmd === '/install') return reply('install');
   if (cmd === '/help') return reply('help');
   if (cmd === '/play') return reply('play');
