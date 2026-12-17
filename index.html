@@ -740,7 +740,7 @@ body.t2.ingame #podium:empty{display:none}
  #podium .gbt{flex-direction:row;margin-top:2px;width:100%}
  #podium .gbtn{padding:6px 16px;font-size:14px;flex:1}
 }
-</style><style id="rs16">.hgm{padding:0 12px 14px}.hgr{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;background:#f3f4f6;border:0;border-radius:12px;padding:8px 10px;margin:0 0 8px;font:inherit;color:#111;text-align:left;cursor:pointer}.hgi{width:44px;display:flex;justify-content:center;flex:none}.hgt{flex:1;min-width:0;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hgt b{font-size:20px;margin-right:6px}.hgt small{display:block;color:#6b7078;font-size:12px}.hgr .ar{color:#9aa0a8;font-size:22px}.rsw{padding:6px 12px 16px}.rsi{width:100%;border-radius:12px;display:block;margin-bottom:10px}</style>
+</style><style id="rs16">.hgm{padding:0 12px 14px}.hgr{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;background:#f3f4f6;border:0;border-radius:12px;padding:8px 10px;margin:0 0 8px;font:inherit;color:#111;text-align:left;cursor:pointer}.hgi{width:44px;display:flex;justify-content:center;flex:none}.hgt{flex:1;min-width:0;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hgt b{font-size:20px;margin-right:6px}.hgt small{display:block;color:#6b7078;font-size:12px}.hgr .ar{color:#9aa0a8;font-size:22px}.rsw{padding:6px 12px 16px}.rsi{width:100%;border-radius:12px;display:block;margin-bottom:10px}.fbb.alt{background:#fff;color:#1b7a4a;border:2px solid #1b7a4a;margin-top:8px}</style>
 <script>(function(){
 const CS={g:'#2ecc5f',y:'#ffd640',o:'#ff7a18',r:'#e23040',k:'#111'};
 const MED={'1':['#f5c518','#b8860b'],'2':['#c9ced6','#8a9099'],'3':['#cd7f32','#8b5a2b']};
@@ -774,8 +774,10 @@ async function draw(rec){
 async function share(rec){const c=await draw(rec);c.toBlob(async function(b){const f=new File([b],'TOOR-result.png',{type:'image/png'});
  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'TOOR'});return}catch(e){if(e&&e.name==='AbortError')return}}
  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='TOOR-result.png';document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},500)},'image/png')}
-function openResult(rec){modal('<div class="xs"><div class="xhd"><b>🏁 Game result</b></div><div class="rsw"><p class="lbm">Preparing the picture…</p></div></div>');document.getElementById('mbody').classList.add('xbody');
- draw(rec).then(function(c){const w=document.querySelector('.rsw');if(!w)return;w.innerHTML='<img class="rsi" src="'+c.toDataURL('image/png')+'" alt="TOOR result"><button type="button" class="fbb" id="rsSave">📥 Save image</button>';document.getElementById('rsSave').onclick=function(){share(rec)}})}
+function openResult(rec,fromHist){window.__rsBack=!!fromHist;modal('<div class="xs"><div class="xhd"><b>🏁 Game result</b></div><div class="rsw"><p class="lbm">Preparing the picture…</p></div></div>');document.getElementById('mbody').classList.add('xbody');
+ draw(rec).then(function(c){const w=document.querySelector('.rsw');if(!w)return;w.innerHTML='<img class="rsi" src="'+c.toDataURL('image/png')+'" alt="TOOR result"><button type="button" class="fbb" id="rsSave">📥 Save image</button>'+(fromHist?'<button type="button" class="fbb alt" data-rsback="1">Back</button>':'');document.getElementById('rsSave').onclick=function(){share(rec)}})}
+function rsBack(){window.__rsBack=false;const b=document.querySelector('[data-hm="profile"]');if(b){b.click();return}const x=document.getElementById('mclose');if(x)x.click()}
+document.addEventListener('click',function(e){if(window.__rsBack&&e.target&&e.target.closest&&e.target.closest('#mclose,[data-rsback]')){e.stopPropagation();e.preventDefault();rsBack()}},true);
 function renderHist(h){const gs=window.__hg||[],f=window.__hf||'';
  document.querySelectorAll('.pcups [data-hf]').forEach(function(b){b.classList.toggle('on',b.dataset.hf===f)});
  const rows=[];gs.forEach(function(g,k){const P=g.players,me=P[g.me]||P[0];if(f&&me.medal!==f)return;rows.push([g,k])});
@@ -788,7 +790,7 @@ new MutationObserver(function(){const h=document.getElementById('hgm');if(h&&!h.
 document.addEventListener('click',function(e){const t=e.target&&e.target.closest?e.target:null;if(!t)return;
  if(t.closest('[data-shot]')){e.preventDefault();if(window.__lastRes)share(window.__lastRes);return}
  const hf=t.closest('.pcups [data-hf]');if(hf){const h=document.getElementById('hgm');window.__hf=(window.__hf===hf.dataset.hf)?'':hf.dataset.hf;if(h)renderHist(h);return}
- const r=t.closest('.hgr');if(r&&window.__hg){const g=window.__hg[+r.dataset.hg];if(g)openResult(g)}});
+ const r=t.closest('.hgr');if(r&&window.__hg){const g=window.__hg[+r.dataset.hg];if(g)openResult(g,true)}});
 window.toorResult={draw:draw,share:share,open:openResult};
 })()</script>
 <script>(function(){const host=document.getElementById('podium');if(!host||matchMedia('(prefers-reduced-motion:reduce)').matches)return;let raf=0,cv=null,ctx,W=0,H=0,petals=[],parts=[],last=0,nextFw=0;const PC=['#ff9ec4','#8fd6ff','#ffd640','#ff7a18','#ffffff','#9dffb8','#f48fb1'],FP=[['#ff9ec4','#ffd1e1','#ffffff'],['#8fd6ff','#d6f1ff','#ffffff'],['#ffb36b','#ffe0c2','#ffffff'],['#ffffff','#e9f7ee','#c9f5d9']];
