@@ -43,8 +43,7 @@ function setLead(n) {
     // 2C holder leads, any card
     lead = h2;
   } else {
-    let mx = -Infinity, who = 0;
-    const last = n.history[n.history.length - 1]; if (last && last.m >= 0) who = last.m; else if (last) { last.p.forEach((t, i) => { if (t > mx) { mx = t; who = i; } }); if (last.q >= 0 && last.p[last.q] === mx) who = last.q; } /* previous round's most points */
+    const last = n.history[n.history.length - 1]; let who = 0; if (last) who = last.q >= 0 ? last.q : (last.m >= 0 ? last.m : 0); /* right of whoever took Q♠ in the previous round */
     lead = (who + 1) % 4;
   }
   n.turn = lead;

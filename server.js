@@ -178,15 +178,18 @@ const COIN = { start: 150, finish: 5, finishGames: 20, firstOfDay: 20, first: 20
 const dayKey = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10); // Moscow day
 function payOut(t) {
   t.paid = true; t.pay = [0, 0, 0, 0];
-  const place = i => 1 + [0, 1, 2, 3].filter(j => t.totals[j] < t.totals[i]).length;
-  const so = [...t.totals].sort((a, b) => a - b); const draw = so[0] === so[1] && so[2] === so[3] && so[1] < so[2];
+  // final tie-break: ties at the lowest total are decided by the Round 13 score (lowest wins); equal scores share
+  const T = t.totals, L = ((t.history || [])[(t.history || []).length - 1] || { p: [0, 0, 0, 0] }).p, mn = Math.min(...T);
+  const WIN = [0, 1, 2, 3].map(i => T[i] === mn && L[i] === Math.min(...[0, 1, 2, 3].filter(j => T[j] === mn).map(j => L[j])));
+  const pl = [0, 1, 2, 3].map(i => 1 + [0, 1, 2, 3].filter(j => T[j] < T[i] || (T[j] === mn && T[i] === mn && L[j] < L[i])).length);
+  const place = i => pl[i]; const draw = [...pl].sort().join() === '1,1,3,3';
   const mul = t.seats.some(s => s && s.bot) ? COIN.botMul : 1; // games with bots pay 25%
   const today = dayKey();
   for (const i of [0, 1, 2, 3]) {
     const s = t.seats[i]; if (!s || s.bot) continue;
     const u = db.users[s.uid]; if (!u) continue;
     u.stats = u.stats || { games: 0, wins: 0 };
-    u.stats.games++; if (place(i) === 1 && !draw) u.stats.wins++;
+    u.stats.games++; if (WIN[i]) u.stats.wins++;
     if (s.away) continue; // left the game early: no coins
     if (u.coinDay !== today) { u.coinDay = today; u.coinGames = 0; }
     let c = 0;
