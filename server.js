@@ -120,7 +120,7 @@ function endSession(req, res) {
   res.setHeader('Set-Cookie', 'toor_s=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0');
 }
 function newUser(name) {
-  const u = { id: 'u' + rid(8), name: cleanName(name) || 'Player', createdAt: now(), verified: false, coins: 0, stats: { games: 0, wins: 0 } };
+  const u = { id: 'u' + rid(8), name: cleanName(name) || 'Player', createdAt: now(), verified: false, coins: COIN.start, stats: { games: 0, wins: 0 } };
   db.users[u.id] = u; saveUsers();
   return u;
 }
@@ -172,19 +172,34 @@ function changed(x, actorBefore) {
   if (t.phase === 'over' && !t.paid) payOut(t);
   broadcast(x); saveTables();
 }
+// ---- coin rules (4 players per table) ----
+const COIN = { start: 150, finish: 5, finishGames: 20, firstOfDay: 20, first: 20, second: 10, zero10: 5, bigWin: 50, botMul: 0.25 };
+const dayKey = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10); // Moscow day
 function payOut(t) {
-  t.paid = true;
-  const order = [0, 1, 2, 3].sort((a, b) => t.totals[a] - t.totals[b]);
+  t.paid = true; t.pay = [0, 0, 0, 0];
   const place = i => 1 + [0, 1, 2, 3].filter(j => t.totals[j] < t.totals[i]).length;
-  const prize = { 1: 30, 2: 20, 3: 10 }; const so = [...t.totals].sort((a, b) => a - b); const draw = so[0] === so[1] && so[2] === so[3] && so[1] < so[2]; if (draw) prize[3] = 20;
-  t.pay = [0, 0, 0, 0];
-  for (const i of order) {
+  const so = [...t.totals].sort((a, b) => a - b); const draw = so[0] === so[1] && so[2] === so[3] && so[1] < so[2];
+  const mul = t.seats.some(s => s && s.bot) ? COIN.botMul : 1; // games with bots pay 25%
+  const today = dayKey();
+  for (const i of [0, 1, 2, 3]) {
     const s = t.seats[i]; if (!s || s.bot) continue;
     const u = db.users[s.uid]; if (!u) continue;
     u.stats = u.stats || { games: 0, wins: 0 };
     u.stats.games++; if (place(i) === 1 && !draw) u.stats.wins++;
-    u.coins = (u.coins || 0) + (prize[place(i)] || 0);
-    t.pay[i] = prize[place(i)] || 0;
+    if (s.away) continue; // left the game early: no coins
+    if (u.coinDay !== today) { u.coinDay = today; u.coinGames = 0; }
+    let c = 0;
+    if (u.coinGames < COIN.finishGames) c += COIN.finish;
+    if (u.coinGames === 0) c += COIN.firstOfDay;
+    u.coinGames++;
+    const p = place(i);
+    if (p === 1) c += COIN.first; else if (p === 2 || (draw && p === 3)) c += COIN.second;
+    for (const r of (t.history || [])) {
+      if (r.m >= 0) { if (r.p[i] < 0) c += COIN.bigWin; }
+      else if (r.b && r.b[i] && r.p[i] === -10) c += COIN.zero10;
+    }
+    c = Math.round(c * mul);
+    u.coins = (u.coins || 0) + c; t.pay[i] = c;
   }
   saveUsers();
 }
