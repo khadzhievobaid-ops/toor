@@ -507,6 +507,7 @@ const tgDocIds = {}; async function tgDoc(chat, f) { if (tgDocIds[f]) return tg(
     return tg('sendMessage', { chat_id: chat, text: T.t(lang, 'digits', { name: u.name, num: u.num || (publicUser(u), u.num), code: digitCode(u.id) }), parse_mode: 'HTML', reply_markup: playButton(lang) });
   }
   if (cmd === '/rules') { const ru = lang === 'ru'; await tg('sendMessage', { chat_id: chat, text: T.t(lang, 'rules'), parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: playButton(lang) }); const d = await tgDoc(chat, ru ? 'TOOR-Rules-ru.pdf' : 'TOOR-Rules-en.pdf'); if (d) return d; return tg('sendMessage', { chat_id: chat, text: T.t(lang, 'rulesBtn'), reply_markup: { inline_keyboard: [[{ text: T.t(lang, 'rulesBtn'), url: SITE + (ru ? '/rules-ru.html' : '/rules-en.html') }]] } }); }
+  if (cmd === '/strategy') { const sl = lang === 'ru' ? 'ru' : 'en'; for (const k of [1, 2, 3]) await tg('sendMessage', { chat_id: chat, text: T.t(sl, 'strategy' + k), parse_mode: 'HTML', disable_web_page_preview: true }); return tg('sendMessage', { chat_id: chat, text: T.t(sl, 'strategy4'), parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: playButton(lang) }); }
   if (cmd === '/install') return reply('install');
   if (cmd === '/help') return reply('help');
   if (cmd === '/play') return reply('play');
