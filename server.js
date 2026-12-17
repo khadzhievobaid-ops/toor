@@ -336,6 +336,11 @@ const server = http.createServer(async (req, res) => {
       u.name = n; saveUsers();
       return json(res, 200, { user: publicUser(u) });
     }
+    if (p === '/api/top') {
+      const list = Object.values(db.users).filter(x => x.stats && x.stats.games > 0).map(x => ({ id: x.id, name: x.name, games: x.stats.games, wins: x.stats.wins || 0 })).sort((a, b) => b.wins - a.wins || a.games - b.games);
+      const mi = u ? list.findIndex(x => x.id === u.id) : -1;
+      return json(res, 200, { top: list.slice(0, 20).map((x, i) => ({ rank: i + 1, name: x.name, games: x.games, wins: x.wins, me: !!u && x.id === u.id })), me: mi >= 0 ? { rank: mi + 1, games: list[mi].games, wins: list[mi].wins } : null, total: list.length });
+    }
     if (p === '/api/buy-deck' && req.method === 'POST') {
       if (!u) return json(res, 401, { error: 'Sign in first' });
       if (!u.contact) return json(res, 403, { error: 'Register first' });
