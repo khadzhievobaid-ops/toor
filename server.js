@@ -287,7 +287,7 @@ setInterval(() => {
     const s = t.seats[a]; if (!s) continue;
     const wait = now() - t.turnAt;
     let auto = false;
-    if (s.bot || s.away) auto = wait > (t.trick.length === 0 && t.last ? 1700 : 900);
+    if (s.bot || s.away) auto = wait > (t.trick.length === 0 && t.last ? (t.last.plays && t.last.plays.some(p => p.c === 'QS' || p.c === 'JC' || p.c === '10D') ? 2800 : 1700) : 900);
     else if (!online(x, s.uid) && wait > AWAY_MS) { s.away = true; auto = true; }
     else if (wait > SLOW_MS) auto = true;
     if (!auto) continue;
