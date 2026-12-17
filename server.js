@@ -177,12 +177,14 @@ function payOut(t) {
   const order = [0, 1, 2, 3].sort((a, b) => t.totals[a] - t.totals[b]);
   const place = i => 1 + [0, 1, 2, 3].filter(j => t.totals[j] < t.totals[i]).length;
   const prize = { 1: 30, 2: 20, 3: 10 }; const so = [...t.totals].sort((a, b) => a - b); const draw = so[0] === so[1] && so[2] === so[3] && so[1] < so[2]; if (draw) prize[3] = 20;
+  t.pay = [0, 0, 0, 0];
   for (const i of order) {
     const s = t.seats[i]; if (!s || s.bot) continue;
     const u = db.users[s.uid]; if (!u) continue;
     u.stats = u.stats || { games: 0, wins: 0 };
     u.stats.games++; if (place(i) === 1 && !draw) u.stats.wins++;
     u.coins = (u.coins || 0) + (prize[place(i)] || 0);
+    t.pay[i] = prize[place(i)] || 0;
   }
   saveUsers();
 }
