@@ -265,9 +265,15 @@ const EMOJI_COST = 20, STICKER_COST = 50; const CHAT_EMOJI = ['😂','🤣','�
       if (t.phase !== 'over' || (me < 0 && !isHost)) return 'Not allowed';
       G.resetGame(t); t.paid = false; G.startRound(t);
       break;
-    case 'play':
+    case 'play': {
       if (me < 0 || !G.play(t, me, String(a.card))) return 'Not your turn or card not allowed';
+      const pw = Math.max(0, Math.min(1, +a.pw || 0));
+      if (pw >= 0.15) {
+        if (!Array.isArray(t.slamUsed)) t.slamUsed = [0, 0, 0, 0];
+        if (t.slamUsed[me] < 3) { t.slamUsed[me]++; t.slamN = (t.slamN || 0) + 1; t.slam = { s: me, c: String(a.card), v: Math.round(pw * 100) / 100, n: t.slamN, ts: Date.now() }; }
+      }
       break;
+    }
     case 'swap':
       if (me < 0 || !t.swap || t.swap.to !== me || !G.doSwap(t, String(a.card))) return 'Not allowed';
       break;

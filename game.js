@@ -51,7 +51,7 @@ function setLead(n) {
 
 function startRound(n) {
   n.round += 1; n.hands = deal(); n.trick = []; n.taken = [0, 0, 0, 0]; n.tricks = [0, 0, 0, 0];
-  n.last = null; n.qs = -1; n.reveal = null; n.swap = null; n.phase = 'play';
+  n.last = null; n.qs = -1; n.reveal = null; n.swap = null; n.phase = 'play'; n.slamUsed = [0, 0, 0, 0]; n.slam = null;
   const h = [0, 1, 2, 3].find(i => n.hands[i].includes('QS'));
   const sp = i => n.hands[i].filter(c => suit(c) === 'S').length;
   if (sp(h) === 1) {
