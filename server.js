@@ -182,14 +182,14 @@ function payOut(t) {
   const T = t.totals, L = ((t.history || [])[(t.history || []).length - 1] || { p: [0, 0, 0, 0] }).p, mn = Math.min(...T);
   const WIN = [0, 1, 2, 3].map(i => T[i] === mn && L[i] === Math.min(...[0, 1, 2, 3].filter(j => T[j] === mn).map(j => L[j])));
   const pl = [0, 1, 2, 3].map(i => 1 + [0, 1, 2, 3].filter(j => T[j] < T[i] || (T[j] === mn && T[i] === mn && L[j] < L[i])).length);
-  const place = i => pl[i]; const draw = [...pl].sort().join() === '1,1,3,3';
+  const mx = Math.max(...T), LOSE = [0, 1, 2, 3].map(i => T[i] === mx && L[i] === Math.max(...[0, 1, 2, 3].filter(j => T[j] === mx).map(j => L[j]))); const place = i => pl[i]; const draw = [...pl].sort().join() === '1,1,3,3';
   const mul = t.seats.some(s => s && s.bot) ? COIN.botMul : 1; // games with bots pay 25%
   const today = dayKey();
   for (const i of [0, 1, 2, 3]) {
     const s = t.seats[i]; if (!s || s.bot) continue;
     const u = db.users[s.uid]; if (!u) continue;
     u.stats = u.stats || { games: 0, wins: 0 };
-    u.stats.games++; if (WIN[i]) u.stats.wins++;
+    u.stats.games++; if (WIN[i]) u.stats.wins++; else if (LOSE[i]) u.stats.cp = (u.stats.cp || 0) + 1; else if (pl[i] === 2) u.stats.s2 = (u.stats.s2 || 0) + 1; else if (pl[i] === 3) u.stats.s3 = (u.stats.s3 || 0) + 1;
     if (s.away) continue; // left the game early: no coins
     if (u.coinDay !== today) { u.coinDay = today; u.coinGames = 0; }
     let c = 0;
@@ -347,9 +347,9 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { user: publicUser(u) });
     }
     if (p === '/api/top') {
-      const list = Object.values(db.users).filter(x => x.stats && x.stats.games > 0).map(x => ({ id: x.id, name: x.name, games: x.stats.games, wins: x.stats.wins || 0 })).sort((a, b) => b.wins - a.wins || a.games - b.games);
+      const list = Object.values(db.users).filter(x => x.stats && x.stats.games > 0).map(x => ({ id: x.id, name: x.name, games: x.stats.games, wins: x.stats.wins || 0, s2: x.stats.s2 || 0, s3: x.stats.s3 || 0, cp: x.stats.cp || 0 })).sort((a, b) => b.wins - a.wins || a.games - b.games);
       const mi = u ? list.findIndex(x => x.id === u.id) : -1;
-      return json(res, 200, { top: list.slice(0, 20).map((x, i) => ({ rank: i + 1, name: x.name, games: x.games, wins: x.wins, me: !!u && x.id === u.id })), me: mi >= 0 ? { rank: mi + 1, games: list[mi].games, wins: list[mi].wins } : null, total: list.length });
+      return json(res, 200, { top: list.slice(0, 20).map((x, i) => ({ rank: i + 1, name: x.name, games: x.games, wins: x.wins, s2: x.s2, s3: x.s3, cp: x.cp, me: !!u && x.id === u.id })), me: mi >= 0 ? { rank: mi + 1, games: list[mi].games, wins: list[mi].wins, s2: list[mi].s2, s3: list[mi].s3, cp: list[mi].cp } : null, total: list.length });
     }
     if (p === '/api/buy-deck' && req.method === 'POST') {
       if (!u) return json(res, 401, { error: 'Sign in first' });
