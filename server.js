@@ -178,6 +178,26 @@ function changed(x, actorBefore) {
 const DECK_PRICE = { '06': 500, '08': 800 };
 const COIN = { start: 150, finish: 5, finishGames: 20, firstOfDay: 20, first: 20, second: 10, zero10: 5, bigWin: 50, botMul: 0.25 };
 const dayKey = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10); // Moscow day
+// ---- finished-game records for registered players (kept for good, one small file per player) ----
+const gameFile = uid => path.join(DATA, 'games', String(uid).replace(/[^\w-]/g, '') + '.jsonl');
+function saveGameRecords(t, T, WIN, LOSE, pl) {
+  try {
+    const players = [0, 1, 2, 3].map(i => { const s = t.seats[i] || {}; return { name: s.name || 'Player', bot: !!s.bot, total: T[i], win: !!WIN[i], medal: (LOSE[i] && !WIN[i]) ? 'c' : String(Math.min(pl[i], 3)) }; });
+    const h = (t.history || []).map(r => ({ p: r.p, m: r.m, b: r.b }));
+    const bots = t.seats.some(s => s && s.bot);
+    fs.mkdirSync(path.join(DATA, 'games'), { recursive: true });
+    for (const i of [0, 1, 2, 3]) {
+      const s = t.seats[i]; if (!s || s.bot) continue;
+      const u = db.users[s.uid]; if (!u || !u.contact) continue; // registered players only
+      fs.appendFileSync(gameFile(u.id), JSON.stringify({ t: Date.now(), me: i, bots, pay: (t.pay && t.pay[i]) || 0, players, h }) + '\n');
+    }
+  } catch (e) { console.error('game record', e.message); }
+}
+function readGames(uid, max) {
+  let txt = ''; try { txt = fs.readFileSync(gameFile(uid), 'utf8'); } catch (e) { return []; }
+  const out = []; for (const ln of txt.split('\n')) { if (!ln) continue; try { out.push(JSON.parse(ln)); } catch (e) { } }
+  return out.reverse().slice(0, max);
+}
 function payOut(t) {
   t.paid = true; t.pay = [0, 0, 0, 0];
   // final tie-break: ties at the lowest total are decided by the Round 13 score (lowest wins); equal scores share
@@ -208,6 +228,7 @@ function payOut(t) {
     u.coins = (u.coins || 0) + c; t.pay[i] = c;
   }
   saveUsers();
+  saveGameRecords(t, T, WIN, LOSE, pl);
 }
 
 const EMOJI_COST = 20, STICKER_COST = 50; const CHAT_EMOJI = ['😂','🤣','😍','🥰','😘','😎','🤩','😭','😡','🤔','🙏','👍','👏','🔥','🎉']; const CHAT_STICKERS = ['tea','cheers','cold','coffee','drink','gg','gift','love','luck','cake','win','hurry','rose']; function act(x, u, a) {
@@ -334,6 +355,7 @@ const server = http.createServer(async (req, res) => {
       if (!u) startSession(res, nu);
       return json(res, 200, { user: publicUser(nu) });
     }
+    if (p === '/api/games') { if (!u) return json(res, 401, { error: 'Sign in first' }); return json(res, 200, { games: readGames(u.id, 100) }); }
     if (p === '/api/feedback' && req.method === 'POST') {
       const b = await body(req); const tx = String(b.text || '').trim();
       if (tx.length < 2) return json(res, 400, { error: 'Empty message' });
