@@ -332,6 +332,13 @@ const server = http.createServer(async (req, res) => {
       if (!u) startSession(res, nu);
       return json(res, 200, { user: publicUser(nu) });
     }
+    if (p === '/api/feedback' && req.method === 'POST') {
+      const b = await body(req); const tx = String(b.text || '').trim();
+      if (tx.length < 2) return json(res, 400, { error: 'Empty message' });
+      if (!fbOk(u ? u.id : ip)) return json(res, 429, { error: 'Slow down' });
+      fbSend('site', u ? u.name + (u.num ? ' #' + u.num : '') : 'guest (' + String(ip).slice(0, 40) + ')', tx);
+      return json(res, 200, { ok: true });
+    }
     if (p === '/api/name' && req.method === 'POST') {
       if (!u) return json(res, 401, { error: 'Sign in first' });
       const b = await body(req); const n = cleanName(b.name);
@@ -478,6 +485,7 @@ async function tg(method, params) { if (tgCapture) { tgCaptured = { method, ...(
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(params || {}), signal: AbortSignal.timeout(method === 'getUpdates' ? 65000 : 20000) });
   return r.json();
 }
+const FB_OWNER = process.env.FEEDBACK_TG || '1895629970'; const fbLast = new Map(); const fbEsc = x => String(x).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); function fbOk(key) { const t = Date.now(), a = (fbLast.get(key) || []).filter(x => t - x < 3600000); if (a.length && t - a[a.length - 1] < 15000) return false; if (a.length >= 8) return false; a.push(t); fbLast.set(key, a); if (fbLast.size > 5000) fbLast.delete(fbLast.keys().next().value); return true; } function fbSend(src, who, text) { text = String(text || '').replace(/\s+\n/g, '\n').trim().slice(0, 1500); if (!text) return false; try { fs.appendFileSync(path.join(DATA, 'feedback.jsonl'), JSON.stringify({ t: new Date().toISOString(), src, who, text }) + '\n'); } catch (e) { } tgRetry('sendMessage', { chat_id: FB_OWNER, parse_mode: 'HTML', text: '💬 <b>Feedback</b> · ' + fbEsc(src) + '\n👤 ' + fbEsc(who) + '\n\n' + fbEsc(text) }).catch(e => console.error('feedback', e.message)); return true; } const fbPending = new Map();
 const playButton = lang => ({ inline_keyboard: [[{ text: T.t(lang, 'playBtn'), url: SITE }]] });
 const tgDocIds = {}; async function tgDoc(chat, f) { if (tgDocIds[f]) return tg('sendDocument', { chat_id: chat, document: tgDocIds[f] }); let buf; try { buf = fs.readFileSync(path.join(PUB, f)); } catch (e) { return null; } for (const base of [TG_RELAY, 'https://api.telegram.org']) { try { const fd = new FormData(); fd.append('chat_id', String(chat)); fd.append('document', new Blob([buf], { type: 'application/pdf' }), f); const r = await fetch(`${base}/bot${BOT_TOKEN}/sendDocument`, { method: 'POST', body: fd, signal: AbortSignal.timeout(30000) }); const j = await r.json(); if (j.ok) { tgDocIds[f] = j.result.document.file_id; return j; } } catch (e) { /* try the next way */ } } return null; } async function onMessage(msg) {
   const chat = msg.chat.id, from = msg.from || {}, lang = T.lang(from.language_code);
@@ -486,6 +494,8 @@ const tgDocIds = {}; async function tgDoc(chat, f) { if (tgDocIds[f]) return tg(
   const reply = (key, extra = {}) => tg('sendMessage', { chat_id: chat, text: T.t(lang, key, extra), parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: playButton(lang) });
   const linked = () => Object.values(db.users).find(u => u.tg && u.tg.id === from.id);
 
+  { const pd = fbPending.get(chat); if (pd && Date.now() - pd < 600000 && text && !text.startsWith('/')) { fbPending.delete(chat); const lu = linked(); if (!fbOk('tg' + chat)) return tg('sendMessage', { chat_id: chat, text: T.t(lang, 'fbThanks'), parse_mode: 'HTML' }); fbSend('bot', (from.first_name || '') + (from.username ? ' @' + from.username : '') + (lu ? ' · #' + (lu.num || '') : ''), text); return tg('sendMessage', { chat_id: chat, text: T.t(lang, 'fbThanks'), parse_mode: 'HTML', reply_markup: playButton(lang) }); } }
+  if (cmd === '/feedback') { const rest = text.replace(/^\/feedback(@\w+)?\s*/i, ''); if (rest) { const lu = linked(); if (fbOk('tg' + chat)) fbSend('bot', (from.first_name || '') + (from.username ? ' @' + from.username : '') + (lu ? ' · #' + (lu.num || '') : ''), rest); return tg('sendMessage', { chat_id: chat, text: T.t(lang, 'fbThanks'), parse_mode: 'HTML', reply_markup: playButton(lang) }); } fbPending.set(chat, Date.now()); return tg('sendMessage', { chat_id: chat, text: T.t(lang, 'fbAsk'), parse_mode: 'HTML' }); }
   if (cmd === '/start' && arg && arg.startsWith('c_')) {
     const x = tgCodes.get(arg.slice(2));
     if (!x || x.kind !== 'confirm' || !db.users[x.uid]) return reply('expired');
