@@ -51,8 +51,6 @@ const saveSessions = () => saveJson('sessions.json', db.sessions);
 // one-time rating reset (2026-12-18): the old rating held only test players. A backup of users.json is kept; accounts, coins and decks stay.
 try { const flag = path.join(DATA, 'rating-reset-1.done'); if (!fs.existsSync(flag)) { try { fs.copyFileSync(path.join(DATA, 'users.json'), path.join(DATA, 'users.before-rating-reset.json')); } catch (e) { } for (const u of Object.values(db.users)) u.stats = { games: 0, wins: 0 }; fs.writeFileSync(path.join(DATA, 'users.json'), JSON.stringify(db.users)); fs.writeFileSync(flag, new Date().toISOString()); } } catch (e) { console.error('rating reset failed', e.message); }
 
-// one-time test gift (2026-12-18): 10000 coins to the owner's account #1708, only once. Remove this block in the next update.
-try { const gf = path.join(DATA, 'test-coins-1.done'); if (!fs.existsSync(gf)) { const o = Object.values(db.users).find(u => u && u.num === 1708 && u.contact); if (o) { o.coins = (o.coins || 0) + 10000; fs.writeFileSync(path.join(DATA, 'users.json'), JSON.stringify(db.users)); fs.writeFileSync(gf, new Date().toISOString()); console.log('test coins granted to #1708'); } } } catch (e) { console.error('test gift failed', e.message); }
 
 // tables: code -> { t: game state, chat: [], subs: Set }
 const tables = new Map();
@@ -524,7 +522,7 @@ const tgDocIds = {}; async function tgDoc(chat, f) { if (tgDocIds[f]) return tg(
   const chat = msg.chat.id, from = msg.from || {}, lang = T.lang(from.language_code);
   const text = String(msg.text || '').trim();
   const [cmd, arg] = text.split(/\s+/);
-  const reply = (key, extra = {}) => tg('sendMessage', { chat_id: chat, text: T.t(lang, key, extra), parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: playButton(lang) });
+  const reply = (key, extra = {}) => tg('sendMessage', { chat_id: chat, text: T.t(lang, key, extra), parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: (key === 'welcome' || key === 'help') ? { inline_keyboard: [[{ text: T.t(lang, 'playBtn'), url: SITE }], [{ text: T.t(lang, 'chanBtn'), url: 'https://t.me/toor_game' }]] } : playButton(lang) });
   const linked = () => Object.values(db.users).find(u => u.tg && u.tg.id === from.id);
 
   { const pd = fbPending.get(chat); if (pd && Date.now() - pd < 600000 && text && !text.startsWith('/')) { fbPending.delete(chat); const lu = linked(); if (!fbOk('tg' + chat)) return tg('sendMessage', { chat_id: chat, text: T.t(lang, 'fbThanks'), parse_mode: 'HTML' }); fbSend('bot', (from.first_name || '') + (from.username ? ' @' + from.username : '') + (lu ? ' · #' + (lu.num || '') : ''), text); return tg('sendMessage', { chat_id: chat, text: T.t(lang, 'fbThanks'), parse_mode: 'HTML', reply_markup: playButton(lang) }); } }

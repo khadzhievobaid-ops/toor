@@ -6,6 +6,7 @@ const SITE = process.env.SITE_URL || 'https://toorgame.ru';
 const L = {
   en: {
     playBtn: '▶️ Play TOOR',
+    chanBtn: '📢 Join our channel',
     signInBtn: '🔑 Sign in to TOOR',
     welcome: 'Hi {name}! 🃏 <b>TOOR</b> is a card game for 4 players.\n\nTap <b>Play TOOR</b> to open the game.\n\n/rules – how to play\n/strategy – how to win\n/feedback – send feedback\n/install – add TOOR to your home screen\n/code – sign in on a new phone\n/help – help',
     play: '🃏 Open the game: ' + SITE,
@@ -28,6 +29,7 @@ const L = {
   },
   ru: {
     playBtn: '▶️ Играть в TOOR',
+    chanBtn: '📢 Наш канал',
     signInBtn: '🔑 Войти в TOOR',
     welcome: 'Привет, {name}! 🃏 <b>TOOR</b> — карточная игра для 4 игроков.\n\nНажмите <b>Играть в TOOR</b>, чтобы открыть игру.\n\n/rules – правила\n/strategy – как выиграть\n/feedback – написать нам\n/install – добавить TOOR на главный экран\n/code – вход на новом телефоне\n/help – помощь',
     play: '🃏 Открыть игру: ' + SITE,
