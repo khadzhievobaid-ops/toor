@@ -164,6 +164,7 @@ function broadcast(x) {
     const seat = seatOf(x.t, s.uid);
     const v = G.viewFor(x.t, seat);
     v.online = x.t.seats.map(z => !!(z && !z.bot && online(x, z.uid)));
+    v.avs = x.t.seats.map(z => { const w = z && !z.bot ? db.users[z.uid] : null; return w && w.av && w.num ? w.num + '.' + w.av : ''; });
     send(s.res, 'state', v);
   }
 }
