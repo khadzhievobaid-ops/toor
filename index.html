@@ -934,4 +934,17 @@ body.t2.ingame.td-r .tag.pl .av{border-color:#d4a84a!important}
 body.t2.ingame.td-r .tag.pl.turn b{box-shadow:inset 0 0 0 2px #f0c24a,0 0 0 3px #f0c24a,0 0 22px rgba(240,194,74,.75)}
 body.t2.ingame.td-r .tag.pl.turn .av{box-shadow:0 0 0 3px #f0c24a,0 0 26px rgba(240,194,74,.85)}
 </style>
+<style id="mfix1">@media (max-width:700px) and (orientation:portrait){#modal{background:#17592f!important}}</style>
+<style id="gcz">.tgc{display:inline-block!important;width:1.08em!important;height:1.08em!important;vertical-align:-.17em;border-radius:0!important;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.35' cy='.3' r='.9'%3E%3Cstop offset='0' stop-color='%23fff0a8'/%3E%3Cstop offset='.45' stop-color='%23f2c230'/%3E%3Cstop offset='1' stop-color='%23c98d14'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='12' cy='12' r='11' fill='%23a96a0c'/%3E%3Ccircle cx='12' cy='12' r='9.6' fill='url(%23g)'/%3E%3Ccircle cx='12' cy='12' r='6.7' fill='none' stroke='%23d4991a' stroke-width='1.2'/%3E%3Cpath d='M9 9.1h6M12 9.1v6.5' stroke='%23a96a0c' stroke-width='1.9' stroke-linecap='round' fill='none'/%3E%3C/svg%3E") center/contain no-repeat!important}</style>
+<script id="gcj">(function(){var G='\u{1FA99}',busy=0;function fix(root){try{var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:function(n){return n.nodeValue.indexOf(G)>-1&&!/^(SCRIPT|STYLE|TEXTAREA|OPTION|TITLE)$/.test(n.parentNode.nodeName)?1:2}}),a=[],n;while(n=w.nextNode())a.push(n);a.forEach(function(t){var p=t.nodeValue.split(G),f=document.createDocumentFragment();p.forEach(function(x,i){if(i){var e=document.createElement('span');e.className='tgc';e.setAttribute('aria-hidden','true');f.appendChild(e)}if(x)f.appendChild(document.createTextNode(x))});t.parentNode.replaceChild(f,t)})}catch(e){}}
+function run(){if(busy)return;busy=1;setTimeout(function(){fix(document.body);busy=0},30)}
+new MutationObserver(run).observe(document.body,{childList:true,subtree:true,characterData:true});fix(document.body)})();</script>
+<style id="fxs">.mbox:has(#mbody.xbody) #mbody.xbody{overflow:hidden!important;display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+#mbody.xbody>.xs,#mbody.xbody>.xp{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+#mbody.xbody>.xs>*,#mbody.xbody>.xp>*{flex:0 0 auto}
+#mbody.xbody>.xp>.pbody,#mbody.xbody>.xs>.insb,#mbody.xbody>.xs>.xmid{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#mbody.xbody>.xp>.pbody{padding-bottom:6px}</style>
+<script id="fxj">(function(){function fx(){var m=document.getElementById('mbody');if(!m||!m.classList.contains('xbody'))return;var x=m.firstElementChild;if(!x||!x.classList.contains('xs')||x.getAttribute('data-fx'))return;x.setAttribute('data-fx','1');if(x.querySelector(':scope>.insb'))return;var w=document.createElement('div');w.className='xmid';var k=[].slice.call(x.children).filter(function(c){return !c.classList.contains('xhd')});if(!k.length)return;k.forEach(function(c){w.appendChild(c)});x.appendChild(w)}
+function top(){var b=document.querySelector('#mbody.xbody>.xs>.insb');if(b&&!b.__ob){b.__ob=1;new MutationObserver(function(){b.scrollTop=0}).observe(b,{childList:true})}}
+var md=document.getElementById('modal');if(!md)return;new MutationObserver(function(){fx();top()}).observe(md,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});fx();top()})();</script>
 </html>
