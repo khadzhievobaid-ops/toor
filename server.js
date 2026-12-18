@@ -175,7 +175,7 @@ function changed(x, actorBefore) {
   broadcast(x); saveTables();
 }
 // ---- coin rules (4 players per table) ----
-const DECK_PRICE = { '06': 500, '08': 800 };
+const DECK_PRICE = { '06': 500, '08': 800, 'tw': 500, 'ta': 800, 'tb': 700, 'tn': 1000, 'tr': 650 };
 const COIN = { start: 150, finish: 5, finishGames: 20, firstOfDay: 20, first: 20, second: 10, zero10: 5, bigWin: 50, botMul: 0.25 };
 const dayKey = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10); // Moscow day
 // ---- finished-game records for registered players (kept for good, one small file per player) ----
