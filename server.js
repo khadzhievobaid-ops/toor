@@ -85,7 +85,7 @@ function guestDaysLeft(u) { return Math.max(0, GUEST_DAYS - Math.floor((now() - 
 function mustRegister(u) { return !u.verified && now() - u.createdAt > GUEST_DAYS * 864e5; }
 function newNum() { const used = new Set(Object.values(db.users).map(x => x.num)); for (let k = 0; k < 500; k++) { const n = crypto.randomInt(1000, 10000); if (!used.has(n)) return n; } let n = 10000; while (used.has(n)) n++; return n; } function publicUser(u) { if (!u.num) { u.num = newNum(); saveUsers(); }
   return { id: u.id, num: u.num, name: u.name, verified: !!u.verified, guest: !u.contact, contact: u.contact ? (u.contact.kind === 'telegram' ? 'Telegram' + (u.tg && u.tg.username ? ' @' + u.tg.username : '') : u.contact.value) : null,
-    telegram: !!u.tg, av: u.av || 0, coins: u.coins || 0, guestDaysLeft: guestDaysLeft(u), mustRegister: mustRegister(u),
+    telegram: !!u.tg, av: u.av || 0, frq: (u.fr && Array.isArray(u.fr.i)) ? u.fr.i.length : 0, coins: u.coins || 0, guestDaysLeft: guestDaysLeft(u), mustRegister: mustRegister(u),
     decks: Array.isArray(u.decks) ? u.decks : [], stats: u.stats || { games: 0, wins: 0 } };
 }
 
@@ -164,6 +164,7 @@ function broadcast(x) {
     const seat = seatOf(x.t, s.uid);
     const v = G.viewFor(x.t, seat);
     v.online = x.t.seats.map(z => !!(z && !z.bot && online(x, z.uid)));
+    v.nums = x.t.seats.map(z => { const w = z && !z.bot ? db.users[z.uid] : null; return w && w.num ? w.num : 0; });
     v.avs = x.t.seats.map(z => { const w = z && !z.bot ? db.users[z.uid] : null; return w && w.av && w.num ? w.num + '.' + w.av : ''; });
     send(s.res, 'state', v);
   }
@@ -306,6 +307,29 @@ setInterval(() => {
   }
 }, 250);
 
+
+// ---------- friends ----------
+const seenAt = new Map();
+const FRMAX = 50;
+function FR(u) { if (!u.fr) u.fr = { f: [], i: [], o: [], b: [] }; for (const k of ['f', 'i', 'o', 'b']) if (!Array.isArray(u.fr[k])) u.fr[k] = []; return u.fr; }
+const without = (a, id) => { const k = a.indexOf(id); if (k >= 0) a.splice(k, 1); };
+function isOnline(id) {
+  if (now() - (seenAt.get(id) || 0) < 120000) return true;
+  for (const x of tables.values()) for (const sb of x.subs) if (sb.uid === id) return true;
+  return false;
+}
+function byNum(n) { n = parseInt(n, 10); return n ? Object.values(db.users).find(y => y.num === n) || null : null; }
+function relOf(u, t) {
+  if (u.id === t.id) return 'me';
+  const a = FR(u);
+  if (a.f.includes(t.id)) return 'friend';
+  if (a.b.includes(t.id)) return 'blocked';
+  if (a.i.includes(t.id)) return 'in';
+  if (a.o.includes(t.id)) return 'out';
+  return 'none';
+}
+const cardOf = x => ({ num: x.num, name: x.name, av: x.av || 0 });
+
 // ---------- HTTP ----------
 function json(res, code, obj) {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -352,6 +376,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && !String(req.headers['content-type'] || '').includes('application/json')) return json(res, 415, { error: 'JSON only' });
     if (limited('ip:' + ip, 120, 10000)) return json(res, 429, { error: 'Too many requests, wait a moment' });
     const u = userOf(req);
+    if (u) seenAt.set(u.id, now());
 
     // --- accounts ---
     if (p === '/api/me') return json(res, 200, { user: u ? publicUser(u) : null, bot: BOT_NAME, guestDays: GUEST_DAYS });
@@ -390,6 +415,45 @@ const server = http.createServer(async (req, res) => {
       if (buf.length < 500 || buf.length > 80000 || buf[0] !== 0xFF || buf[1] !== 0xD8 || buf[2] !== 0xFF || buf[buf.length - 2] !== 0xFF || buf[buf.length - 1] !== 0xD9) return json(res, 400, { error: 'Bad photo' });
       fs.writeFileSync(f, buf); u.av = Date.now(); saveUsers();
       return json(res, 200, { user: publicUser(u) });
+    }
+    if (p.startsWith('/api/player/') && req.method === 'GET') {
+      const t = byNum(p.slice(12)); if (!t) return json(res, 404, { error: 'No such player' });
+      return json(res, 200, { player: cardOf(t), rel: u ? relOf(u, t) : 'none', canAdd: !!(u && u.contact) });
+    }
+    if (p === '/api/friends' && req.method === 'GET') {
+      if (!u) return json(res, 401, { error: 'Sign in first' });
+      const a = FR(u); const L = ids => ids.map(id => db.users[id]).filter(Boolean);
+      return json(res, 200, {
+        friends: L(a.f).map(x => ({ ...cardOf(x), online: isOnline(x.id) })).sort((p1, p2) => (p2.online - p1.online) || String(p1.name).localeCompare(String(p2.name))),
+        incoming: L(a.i).map(cardOf), outgoing: L(a.o).map(cardOf), blocked: L(a.b).map(cardOf)
+      });
+    }
+    if (p === '/api/friend' && req.method === 'POST') {
+      if (!u) return json(res, 401, { error: 'Sign in first' });
+      if (!u.contact) return json(res, 403, { error: 'Register first to add friends' });
+      const b = await body(req); const t = byNum(b.num); const op = String(b.op || '');
+      if (!t || t.id === u.id) return json(res, 404, { error: 'No player with this code' });
+      if (limited('fr:' + u.id, 40, 3600e3)) return json(res, 429, { error: 'Too many requests, try later' });
+      const A = FR(u), B = FR(t);
+      const link = () => { without(A.i, t.id); without(A.o, t.id); without(B.i, u.id); without(B.o, u.id); if (!A.f.includes(t.id)) A.f.push(t.id); if (!B.f.includes(u.id)) B.f.push(u.id); };
+      const clear = () => { for (const k of ['f', 'i', 'o']) { without(A[k], t.id); without(B[k], u.id); } };
+      if (op === 'add') {
+        if (A.b.includes(t.id) || B.b.includes(u.id) || !t.contact) return json(res, 400, { error: 'Cannot send a request to this player' });
+        if (A.f.includes(t.id) || A.o.includes(t.id)) { /* already */ }
+        else if (A.i.includes(t.id)) { if (A.f.length >= FRMAX || B.f.length >= FRMAX) return json(res, 400, { error: 'Friends list is full (50)' }); link(); }
+        else { if (A.f.length >= FRMAX) return json(res, 400, { error: 'Friends list is full (50)' }); if (A.o.length >= 50 || B.i.length >= 50) return json(res, 400, { error: 'Too many pending requests' }); A.o.push(t.id); B.i.push(u.id); }
+      } else if (op === 'accept') {
+        if (!A.i.includes(t.id)) return json(res, 400, { error: 'No request from this player' });
+        if (A.f.length >= FRMAX || B.f.length >= FRMAX) return json(res, 400, { error: 'Friends list is full (50)' });
+        link();
+      } else if (op === 'decline') { without(A.i, t.id); without(B.o, u.id); }
+      else if (op === 'cancel') { without(A.o, t.id); without(B.i, u.id); }
+      else if (op === 'remove') { without(A.f, t.id); without(B.f, u.id); }
+      else if (op === 'block') { clear(); if (!A.b.includes(t.id)) A.b.push(t.id); }
+      else if (op === 'unblock') { without(A.b, t.id); }
+      else return json(res, 400, { error: 'Bad action' });
+      saveUsers();
+      return json(res, 200, { rel: relOf(u, t), user: publicUser(u) });
     }
     if (p === '/api/name' && req.method === 'POST') {
       if (!u) return json(res, 401, { error: 'Sign in first' });
