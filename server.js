@@ -85,7 +85,7 @@ function guestDaysLeft(u) { return Math.max(0, GUEST_DAYS - Math.floor((now() - 
 function mustRegister(u) { return !u.verified && now() - u.createdAt > GUEST_DAYS * 864e5; }
 function newNum() { const used = new Set(Object.values(db.users).map(x => x.num)); for (let k = 0; k < 500; k++) { const n = crypto.randomInt(1000, 10000); if (!used.has(n)) return n; } let n = 10000; while (used.has(n)) n++; return n; } function publicUser(u) { if (!u.num) { u.num = newNum(); saveUsers(); }
   return { id: u.id, num: u.num, name: u.name, verified: !!u.verified, guest: !u.contact, contact: u.contact ? (u.contact.kind === 'telegram' ? 'Telegram' + (u.tg && u.tg.username ? ' @' + u.tg.username : '') : u.contact.value) : null,
-    telegram: !!u.tg, av: u.av || 0, frq: (u.fr && Array.isArray(u.fr.i)) ? u.fr.i.length : 0, coins: u.coins || 0, guestDaysLeft: guestDaysLeft(u), mustRegister: mustRegister(u),
+    telegram: !!u.tg, hasPw: !!u.pass, canMail: !!(mailOn() && u.contact && u.contact.kind === 'email'), av: u.av || 0, frq: (u.fr && Array.isArray(u.fr.i)) ? u.fr.i.length : 0, coins: u.coins || 0, guestDaysLeft: guestDaysLeft(u), mustRegister: mustRegister(u),
     decks: Array.isArray(u.decks) ? u.decks : [], stats: u.stats || { games: 0, wins: 0 } };
 }
 
@@ -333,6 +333,41 @@ function relOf(u, t) {
   return 'none';
 }
 const cardOf = x => ({ num: x.num, name: x.name, av: x.av || 0, ok: !!x.verified });
+// ---------- email codes (own mailbox over SMTP, port 465 with TLS; no outside packages) ----------
+// Settings live in .env on the server: SMTP_HOST, SMTP_PORT (465), SMTP_USER, SMTP_PASS, SMTP_FROM (optional)
+const tlsLib = require('tls');
+const MAIL = { host: process.env.SMTP_HOST || '', port: +process.env.SMTP_PORT || 465, user: process.env.SMTP_USER || '', pass: process.env.SMTP_PASS || '', from: process.env.SMTP_FROM || process.env.SMTP_USER || '' };
+const mailOn = () => !!(MAIL.host && MAIL.user && MAIL.pass);
+function sendMail(to, subject, text) {
+  return new Promise((resolve, reject) => {
+    if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(to)) return reject(new Error('bad address'));
+    const b64 = x => Buffer.from(x, 'utf8').toString('base64');
+    const addr = (MAIL.from.match(/<([^>]+)>/) || [null, MAIL.from])[1].trim();
+    const fromHdr = /</.test(MAIL.from) ? MAIL.from : 'TOOR <' + addr + '>';
+    const msg = ['From: ' + fromHdr, 'To: <' + to + '>', 'Subject: =?UTF-8?B?' + b64(subject) + '?=', 'Date: ' + new Date().toUTCString(), 'Message-ID: <' + crypto.randomBytes(12).toString('hex') + '@' + (addr.split('@')[1] || 'toorgame.ru') + '>', 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=utf-8', 'Content-Transfer-Encoding: base64', '', (b64(text).match(/.{1,76}/g) || []).join('\r\n'), '.'].join('\r\n');
+    const steps = [[220, 'EHLO toorgame.ru'], [250, 'AUTH LOGIN'], [334, b64(MAIL.user)], [334, b64(MAIL.pass)], [235, 'MAIL FROM:<' + addr + '>'], [250, 'RCPT TO:<' + to + '>'], [250, 'DATA'], [354, msg], [250, 'QUIT']];
+    const sock = tlsLib.connect({ host: MAIL.host, port: MAIL.port, servername: MAIL.host, rejectUnauthorized: process.env.SMTP_TLS_REJECT !== '0' });
+    let buf = '', i = 0, done = false;
+    const end = (err) => { if (done) return; done = true; try { sock.destroy(); } catch (e) { /* closed */ } err ? reject(err instanceof Error ? err : new Error(String(err))) : resolve(); };
+    sock.setTimeout(20000, () => end('SMTP timeout'));
+    sock.on('error', end);
+    sock.on('close', () => end(i >= steps.length ? null : 'SMTP closed early'));
+    sock.on('data', d => {
+      buf += d.toString('utf8');
+      const lines = buf.split('\r\n'); const last = lines[lines.length - 2];
+      if (!buf.endsWith('\r\n') || !last || !/^\d{3} /.test(last)) return; // wait for the full reply
+      const code = +last.slice(0, 3); buf = '';
+      if (i >= steps.length) return;
+      if (code !== steps[i][0]) return end('SMTP ' + code + ' at step ' + i);
+      const cmd = steps[i][1]; i++;
+      sock.write(cmd + '\r\n');
+      if (i >= steps.length) setTimeout(() => end(null), 300);
+    });
+  });
+}
+const emailCodes = new Map(); const pwCodes = new Map();
+const maskMail = e => { const [n, d] = String(e).split('@'); return (n.slice(0, 2) + '***@' + d); };
+
 
 // ---------- HTTP ----------
 function json(res, code, obj) {
@@ -530,6 +565,59 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/confirm-link' && req.method === 'POST') {
       if (!u || !u.contact) return json(res, 400, { error: 'Register first' });
       return json(res, 200, { telegram: `https://t.me/${BOT_NAME}?start=c_${tgCode('confirm', u.id)}` });
+    }
+    if (p === '/api/email/send' && req.method === 'POST') {
+      if (!u || !u.contact || u.contact.kind !== 'email') return json(res, 400, { error: 'Register with an email first' });
+      if (u.verified) return json(res, 400, { error: 'Already confirmed' });
+      if (!mailOn()) return json(res, 503, { error: 'Email codes are not available yet' });
+      if (limited('mail:' + u.id, 3, 3600e3) || limited('mailip:' + ip, 60, 3600e3)) return json(res, 429, { error: 'Too many codes. Try later.' });
+      const code = String(crypto.randomInt(100000, 1000000));
+      emailCodes.set(u.id, { code, at: now(), tries: 0 });
+      try { await sendMail(u.contact.value, 'TOOR: ' + code + ' — your confirmation code / код подтверждения', 'TOOR — ' + code + '\n\nEnter this code in the game to confirm your account. It works for 10 minutes.\nВведите этот код в игре, чтобы подтвердить аккаунт. Код действует 10 минут.\n\nIf this was not you, ignore this email. / Если это были не вы, просто проигнорируйте письмо.\n\ntoorgame.ru'); }
+      catch (e) { console.error('mail failed:', e.message); emailCodes.delete(u.id); return json(res, 502, { error: 'Could not send the email. Try later.' }); }
+      return json(res, 200, { ok: true, to: maskMail(u.contact.value) });
+    }
+    if (p === '/api/pw/change' && req.method === 'POST') {
+      if (!u || !u.pass) return json(res, 400, { error: 'This account has no password' });
+      if (limited('pwc:' + u.id, 10, 3600e3)) return json(res, 429, { error: 'Too many tries. Wait a little.' });
+      const b = await body(req, 500);
+      if (!checkPass(String(b.old || ''), u.pass)) return json(res, 400, { error: 'Wrong current password' });
+      const pw = String(b.password || ''); if (pw.length < 6 || pw.length > 100) return json(res, 400, { error: 'Password: at least 6 characters' });
+      u.pass = hashPass(pw); saveUsers();
+      return json(res, 200, { ok: true });
+    }
+    if (p === '/api/pw/send' && req.method === 'POST') {
+      const b = await body(req, 300); const x = byNum(String(b.num || '').replace(/\D/g, ''));
+      if (!mailOn()) return json(res, 503, { error: 'Email codes are not available yet' });
+      if (limited('pwip:' + ip, 60, 3600e3)) return json(res, 429, { error: 'Too many codes. Try later.' });
+      if (x && x.contact && x.contact.kind === 'email' && !limited('pw:' + x.id, 3, 3600e3)) {
+        const code = String(crypto.randomInt(100000, 1000000));
+        pwCodes.set(x.id, { code, at: now(), tries: 0 });
+        try { await sendMail(x.contact.value, 'TOOR: ' + code + ' — password reset / сброс пароля', 'TOOR — ' + code + '\n\nEnter this code in the game to set a new password. It works for 10 minutes.\nВведите этот код в игре, чтобы задать новый пароль. Код действует 10 минут.\n\nIf this was not you, ignore this email: your password stays the same. / Если это были не вы, проигнорируйте письмо: пароль не изменится.\n\ntoorgame.ru'); }
+        catch (e) { console.error('mail failed:', e.message); pwCodes.delete(x.id); }
+      }
+      return json(res, 200, { ok: true }); // same answer for every ID: nobody can probe which IDs exist
+    }
+    if (p === '/api/pw/reset' && req.method === 'POST') {
+      if (limited('pwchk:' + ip, 300, 3600e3)) return json(res, 429, { error: 'Too many tries. Wait a little.' });
+      const b = await body(req, 500); const x = byNum(String(b.num || '').replace(/\D/g, '')); const rec = x && pwCodes.get(x.id);
+      if (!rec || now() - rec.at > 600000) return json(res, 400, { error: 'The code expired. Send a new one.' });
+      if (++rec.tries > 5) { pwCodes.delete(x.id); return json(res, 400, { error: 'Too many wrong tries. Send a new code.' }); }
+      if (String(b.code || '').trim() !== rec.code) return json(res, 400, { error: 'Wrong code' });
+      const pw = String(b.password || ''); if (pw.length < 6 || pw.length > 100) return json(res, 400, { error: 'Password: at least 6 characters' });
+      pwCodes.delete(x.id); x.pass = hashPass(pw); x.verified = true; saveUsers();
+      startSession(res, x);
+      return json(res, 200, { user: publicUser(x) });
+    }
+    if (p === '/api/email/check' && req.method === 'POST') {
+      if (!u || !u.contact || u.contact.kind !== 'email') return json(res, 400, { error: 'Register with an email first' });
+      if (limited('mailchk:' + ip, 300, 3600e3)) return json(res, 429, { error: 'Too many tries. Wait a little.' });
+      const b = await body(req, 300); const rec = emailCodes.get(u.id);
+      if (!rec || now() - rec.at > 600000) return json(res, 400, { error: 'The code expired. Send a new one.' });
+      if (++rec.tries > 5) { emailCodes.delete(u.id); return json(res, 400, { error: 'Too many wrong tries. Send a new code.' }); }
+      if (String(b.code || '').trim() !== rec.code) return json(res, 400, { error: 'Wrong code' });
+      emailCodes.delete(u.id); u.verified = true; saveUsers();
+      return json(res, 200, { user: publicUser(u) });
     }
     if (p === '/api/login' && req.method === 'POST') {
       const b = await body(req);
