@@ -591,7 +591,7 @@ const server = http.createServer(async (req, res) => {
       const x = tables.get(m[1]);
       if (!x) return json(res, 404, { error: `No table with code ${m[1]}` });
       if (m[2] === 'stream') {
-        res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no', Connection: 'keep-alive' });
+        res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store, no-transform', 'Content-Encoding': 'identity', 'X-Accel-Buffering': 'no', Connection: 'keep-alive' });
         res.write('retry: 2000\n\n');
         const sub = { res, uid: u.id };
         x.subs.add(sub);
