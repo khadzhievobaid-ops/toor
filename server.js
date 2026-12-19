@@ -310,6 +310,9 @@ setInterval(() => {
 
 // ---------- friends ----------
 const seenAt = new Map();
+const invites = new Map();
+const gifts = new Map();
+const popGifts = id => { const a = gifts.get(id) || []; gifts.delete(id); return a; };
 const FRMAX = 50;
 function FR(u) { if (!u.fr) u.fr = { f: [], i: [], o: [], b: [] }; for (const k of ['f', 'i', 'o', 'b']) if (!Array.isArray(u.fr[k])) u.fr[k] = []; return u.fr; }
 const without = (a, id) => { const k = a.indexOf(id); if (k >= 0) a.splice(k, 1); };
@@ -329,7 +332,7 @@ function relOf(u, t) {
   if (a.o.includes(t.id)) return 'out';
   return 'none';
 }
-const cardOf = x => ({ num: x.num, name: x.name, av: x.av || 0 });
+const cardOf = x => ({ num: x.num, name: x.name, av: x.av || 0, ok: !!x.verified });
 
 // ---------- HTTP ----------
 function json(res, code, obj) {
@@ -380,7 +383,7 @@ const server = http.createServer(async (req, res) => {
     if (u) seenAt.set(u.id, now());
 
     // --- accounts ---
-    if (p === '/api/me') return json(res, 200, { user: u ? publicUser(u) : null, bot: BOT_NAME, guestDays: GUEST_DAYS });
+    if (p === '/api/me') return json(res, 200, { gift: u ? popGifts(u.id) : [], inv: u ? (invites.get(u.id) || []).filter(i => now() - i.at < 600000 && tables.has(i.code)).map(i => ({ name: i.name, num: i.num, code: i.code })) : [], user: u ? publicUser(u) : null, bot: BOT_NAME, guestDays: GUEST_DAYS });
     if (p === '/api/guest' && req.method === 'POST') {
       const b = await body(req);
       if (limited('guest:' + ip, 10, 3600e3)) return json(res, 429, { error: 'Too many new players from this network' });
@@ -429,6 +432,37 @@ const server = http.createServer(async (req, res) => {
         incoming: L(a.i).map(cardOf), outgoing: L(a.o).map(cardOf), blocked: L(a.b).map(cardOf)
       });
     }
+    if (p === '/api/gift' && req.method === 'POST') {
+      if (!u || !u.verified) return json(res, 403, { error: 'Confirm your account to send coins' });
+      if (limited('gift:' + u.id, 20, 3600e3)) return json(res, 429, { error: 'Too many transfers. Wait a little.' });
+      const b = await body(req, 1000); const t = byNum(b.num); const amt = Math.floor(Number(b.amount));
+      if (!t || relOf(u, t) !== 'friend') return json(res, 400, { error: 'You can send coins only to friends' });
+      if (!t.verified) return json(res, 400, { error: 'This player has not confirmed the account yet' });
+      if (!(amt >= 1)) return json(res, 400, { error: 'Enter the number of coins' });
+      if ((u.coins || 0) < amt) return json(res, 400, { error: 'Not enough coins' });
+      u.coins -= amt; t.coins = (t.coins || 0) + amt; saveUsers();
+      gifts.set(t.id, (gifts.get(t.id) || []).concat([{ name: u.name, amt }]).slice(-5));
+      return json(res, 200, { user: publicUser(u) });
+    }
+    if (p === '/api/invite' && req.method === 'POST') {
+      if (mustRegister(u)) return json(res, 403, { error: 'register' });
+      if (limited('inv:' + u.id, 30, 3600e3)) return json(res, 429, { error: 'Too many invites. Wait a little.' });
+      const b = await body(req, 2000); const t = byNum(b.num); const code = String(b.code || '');
+      if (!t || relOf(u, t) !== 'friend') return json(res, 400, { error: 'You can invite only friends' });
+      const x = tables.get(code);
+      if (!x || seatOf(x.t, u.id) < 0) return json(res, 400, { error: 'Sit at a table first' });
+      if (x.t.phase !== 'lobby' || !x.t.seats.some(s => !s)) return json(res, 400, { error: 'This table is not open for new players' });
+      const list = (invites.get(t.id) || []).filter(i => i.from !== u.id && now() - i.at < 600000);
+      list.push({ from: u.id, name: u.name, num: u.num, code, at: now() });
+      invites.set(t.id, list.slice(-5));
+      return json(res, 200, { ok: true });
+    }
+    if (p === '/api/invite/no' && req.method === 'POST') {
+      if (!u) return json(res, 401, { error: 'Sign in first' });
+      const b = await body(req, 500); const code = String(b.code || '');
+      invites.set(u.id, (invites.get(u.id) || []).filter(i => i.code !== code));
+      return json(res, 200, { ok: true });
+    }
     if (p === '/api/friend' && req.method === 'POST') {
       if (!u) return json(res, 401, { error: 'Sign in first' });
       if (!u.contact) return json(res, 403, { error: 'Register first to add friends' });
@@ -464,9 +498,9 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { user: publicUser(u) });
     }
     if (p === '/api/top') {
-      const list = Object.values(db.users).filter(x => x.stats && x.stats.games > 0).map(x => ({ id: x.id, name: x.name, games: x.stats.games, wins: x.stats.wins || 0, s2: x.stats.s2 || 0, s3: x.stats.s3 || 0, cp: x.stats.cp || 0 })).sort((a, b) => b.wins - a.wins || a.games - b.games);
+      const list = Object.values(db.users).filter(x => x.stats && x.stats.games > 0).map(x => ({ id: x.id, num: x.num || 0, name: x.name, games: x.stats.games, wins: x.stats.wins || 0, s2: x.stats.s2 || 0, s3: x.stats.s3 || 0, cp: x.stats.cp || 0 })).sort((a, b) => b.wins - a.wins || a.games - b.games);
       const mi = u ? list.findIndex(x => x.id === u.id) : -1;
-      return json(res, 200, { top: list.slice(0, 20).map((x, i) => ({ rank: i + 1, name: x.name, games: x.games, wins: x.wins, s2: x.s2, s3: x.s3, cp: x.cp, me: !!u && x.id === u.id })), me: mi >= 0 ? { rank: mi + 1, games: list[mi].games, wins: list[mi].wins, s2: list[mi].s2, s3: list[mi].s3, cp: list[mi].cp } : null, total: list.length });
+      return json(res, 200, { top: list.slice(0, 20).map((x, i) => ({ rank: i + 1, num: x.num, name: x.name, games: x.games, wins: x.wins, s2: x.s2, s3: x.s3, cp: x.cp, me: !!u && x.id === u.id })), me: mi >= 0 ? { rank: mi + 1, games: list[mi].games, wins: list[mi].wins, s2: list[mi].s2, s3: list[mi].s3, cp: list[mi].cp } : null, total: list.length });
     }
     if (p === '/api/buy-deck' && req.method === 'POST') {
       if (!u) return json(res, 401, { error: 'Sign in first' });
