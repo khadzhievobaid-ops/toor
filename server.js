@@ -80,6 +80,7 @@ function cleanContact(s) {
   if (/^\+?\d{9,15}$/.test(d)) return { kind: 'phone', value: d.startsWith('+') ? d : '+' + d };
   return null;
 }
+function byNumOrMail(b) { if (b && b.email) { const c = cleanContact(b.email); return c && c.kind === 'email' ? findByContact(c.value) : null; } return byNum(String((b && b.num) || '').replace(/\D/g, '')); }
 function findByContact(value) { return Object.values(db.users).find(u => u.contact && u.contact.value === value); }
 function guestDaysLeft(u) { return Math.max(0, GUEST_DAYS - Math.floor((now() - u.createdAt) / 864e5)); }
 function mustRegister(u) { return !u.verified && now() - u.createdAt > GUEST_DAYS * 864e5; }
@@ -614,7 +615,7 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { ok: true });
     }
     if (p === '/api/pw/send' && req.method === 'POST') {
-      const b = await body(req, 300); const x = byNum(String(b.num || '').replace(/\D/g, ''));
+      const b = await body(req, 300); const x = byNumOrMail(b);
       if (b.via === 'tg') { // code goes to the player's own Telegram chat with the bot
         if (!BOT_TOKEN) return json(res, 503, { error: 'Telegram codes are not available yet' });
         if (limited('pwip:' + ip, 60, 3600e3)) return json(res, 429, { error: 'Too many codes. Try later.' });
@@ -642,7 +643,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/api/pw/reset' && req.method === 'POST') {
       if (limited('pwchk:' + ip, 300, 3600e3)) return json(res, 429, { error: 'Too many tries. Wait a little.' });
-      const b = await body(req, 500); const x = byNum(String(b.num || '').replace(/\D/g, '')); const rec = x && pwCodes.get(x.id);
+      const b = await body(req, 500); const x = byNumOrMail(b); const rec = x && pwCodes.get(x.id);
       if (!rec || now() - rec.at > 600000) return json(res, 400, { error: 'The code expired. Send a new one.' });
       if (++rec.tries > 5) { pwCodes.delete(x.id); return json(res, 400, { error: 'Too many wrong tries. Send a new code.' }); }
       if (String(b.code || '').trim() !== rec.code) return json(res, 400, { error: 'Wrong code' });
