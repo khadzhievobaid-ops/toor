@@ -17,7 +17,7 @@ const BOT_NAME = process.env.TELEGRAM_BOT || 'toor_game_bot';
 const DATA = process.env.DATA_DIR || path.join(__dirname, 'data'); const AVDIR = path.join(DATA, 'avatars'); try { require('fs').mkdirSync(AVDIR, { recursive: true }); } catch (e) { /* ignore */ }
 const PUB = fs.existsSync(path.join(__dirname, 'public', 'index.html')) ? path.join(__dirname, 'public') : __dirname;
 const SOON = true; const SOON_HASH = '219b00d86d57ed98adcd0725171420de420397476f5e7303e02c3490d9dbde99'; const SOON_HTML = `<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TOOR — скоро · coming soon</title><meta name="description" content="TOOR — карточная игра онлайн для 4 игроков. Скоро! Free online card game for 4 players. Coming soon."><link rel="icon" href="/favicon.ico?v=4" sizes="any"><link rel="icon" type="image/png" href="/icon-192.png?v=4"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4"><meta property="og:type" content="website"><meta property="og:url" content="https://toorgame.ru/"><meta property="og:title" content="TOOR card game"><meta property="og:description" content="Карточная игра онлайн для 4 игроков · Free online card game for 4 players"><meta property="og:image" content="https://toorgame.ru/round-preview.jpg?v=4"><meta name="twitter:card" content="summary_large_image"><style>*{box-sizing:border-box}html,body{height:100%;margin:0}body{display:flex;align-items:center;justify-content:center;background:#3be86c;color:#0b3d22;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;text-align:center;padding:24px}.box{max-width:520px}.logo{width:132px;height:132px;border-radius:30px;box-shadow:0 10px 40px rgba(0,0,0,.45);display:block;margin:0 auto 26px}.word{font:900 76px Arial,sans-serif;letter-spacing:-3px;color:#fff;margin-bottom:10px;text-shadow:0 6px 24px rgba(0,0,0,.4)}.word em{color:#ff4d5e;font-style:normal}.suits{font-size:26px;letter-spacing:10px;margin-bottom:18px;color:#000}.suits .r{color:#fa0202}h1{font-size:44px;margin:0 0 6px;letter-spacing:1px;color:#000}h2{font-size:26px;margin:0 0 22px;font-weight:600;color:#0b3d22}p{margin:6px 0;font-size:17px;line-height:1.45;color:#0b3d22}.sep{width:60px;height:2px;background:rgba(0,0,0,.25);margin:22px auto}small{display:block;margin-top:30px;color:#11502c;font-size:13px}</style></head><body><div class="box"><img src="/splash-logo.webp" alt="TOOR" style="width:min(78vw,380px);display:block;margin:0 auto 16px"><div class="suits">♠ <span class="r">♥</span> ♣ <span class="r">♦</span></div><h1>Скоро</h1><h2>Coming soon</h2><p>Мы готовим TOOR — семейную карточную игру онлайн для 4 игроков.</p><div class="sep"></div><p>We are getting TOOR ready — a family card game online for 4 players.</p><small>toorgame.ru</small></div></body></html>`; const FILES = ['index.html', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.jpg', 'icon-192.jpg', 'icon-512.jpg', 'round-preview.jpg', 'rules-en.html', 'rules-ru.html', 'splash-10d.webp', 'splash-qs.webp', 'splash-jc.webp', 'splash-toor.webp', 'splash-2c.webp', 'favicon.ico', 'splash-logo.webp', 'deck-01.webp', 'deck-02.webp', 'deck-04.webp', 'deck-06.webp', 'deck-07.webp', 'deck-08.webp', 'deck-09.webp', 'deck-10.webp', 'TOOR-Rules-en.pdf', 'TOOR-Rules-ru.pdf'];
-const GUEST_DAYS = 7;
+const GUEST_DAYS = 30; const GUEST_FREE_DAYS = 10; // days 1-10 free of any alert; day 11-30 a countdown alert; after 30 days: confirm to keep playing
 const AWAY_MS = 15000;          // offline player: bot plays after this
 const SLOW_MS = 90000;          // online player who does not act: one card is played for them
 const NEXT_ROUND_MS = 5000;
@@ -46,6 +46,15 @@ function saveJson(name, obj) {
   }, 400);
 }
 const db = { users: readJson('users.json', {}), sessions: readJson('sessions.json', {}) };
+// one-time welcome bonus: +BONUS coins for a confirmed email, +BONUS for a linked Telegram (once per account, once per address / Telegram id)
+const BONUS = 50;
+function mailKey(e) { let [l, d] = String(e || '').toLowerCase().trim().split('@'); if (!d) return ''; l = l.split('+')[0]; if (d === 'googlemail.com') d = 'gmail.com'; if (d === 'gmail.com') l = l.replace(/\./g, ''); return l + '@' + d; }
+function giveBonus(u, kind, key) {
+  key = String(key || ''); if (!key || !u) return 0;
+  u.bx = u.bx || {}; if (u.bx[kind]) return 0;
+  for (const x of Object.values(db.users)) if (x.bx && x.bx[kind] === key) return 0;
+  u.bx[kind] = key; u.coins = (u.coins || 0) + BONUS; return BONUS;
+}
 const saveUsers = () => saveJson('users.json', db.users);
 const saveSessions = () => saveJson('sessions.json', db.sessions);
 // one-time rating reset (2026-12-18): the old rating held only test players. A backup of users.json is kept; accounts, coins and decks stay.
@@ -84,10 +93,11 @@ function byNumOrMail(b) { if (b && b.email) { const c = cleanContact(b.email); r
 function mailOf(u) { return u && ((u.contact && u.contact.kind === 'email') ? u.contact.value : (u.mail || '')); }
 function findByContact(value) { return Object.values(db.users).find(u => (u.contact && u.contact.value === value) || (u.mail && u.mail === value)); }
 function guestDaysLeft(u) { return Math.max(0, GUEST_DAYS - Math.floor((now() - u.createdAt) / 864e5)); }
+function warnLeft(u) { if (u.verified) return 0; const d = Math.floor((now() - u.createdAt) / 864e5); return d >= GUEST_FREE_DAYS ? Math.max(0, GUEST_DAYS - d) : 0; }
 function mustRegister(u) { return !u.verified && now() - u.createdAt > GUEST_DAYS * 864e5; }
 function newNum() { const used = new Set(Object.values(db.users).map(x => x.num)); for (let k = 0; k < 500; k++) { const n = crypto.randomInt(1000, 10000); if (!used.has(n)) return n; } let n = 10000; while (used.has(n)) n++; return n; } function publicUser(u) { if (!u.num) { u.num = newNum(); saveUsers(); }
   return { id: u.id, num: u.num, name: u.name, verified: !!u.verified, guest: !u.contact, contact: u.contact ? (u.contact.kind === 'telegram' ? 'Telegram' + (u.tg && u.tg.username ? ' @' + u.tg.username : '') : u.contact.value) : null,
-    telegram: !!u.tg, phone: (u.contact && u.contact.kind === 'phone') ? u.contact.value : (u.phone || ''), phoneFixed: !!(u.contact && u.contact.kind === 'phone'), email: mailOf(u), canAddMail: !!(mailOn() && u.contact && !mailOf(u)), hasPw: !!u.pass, canMail: !!(mailOn() && u.contact && u.contact.kind === 'email'), av: u.av || 0, frq: (u.fr && Array.isArray(u.fr.i)) ? u.fr.i.length : 0, coins: u.coins || 0, guestDaysLeft: guestDaysLeft(u), mustRegister: mustRegister(u),
+    telegram: !!u.tg, phone: (u.contact && u.contact.kind === 'phone') ? u.contact.value : (u.phone || ''), phoneFixed: !!(u.contact && u.contact.kind === 'phone'), email: mailOf(u), wl: warnLeft(u), bm: !!(u.bx && u.bx.mail), bt: !!(u.bx && u.bx.tg), canAddMail: !!(mailOn() && u.contact && !mailOf(u)), hasPw: !!u.pass, canMail: !!(mailOn() && u.contact && u.contact.kind === 'email'), av: u.av || 0, frq: (u.fr && Array.isArray(u.fr.i)) ? u.fr.i.length : 0, coins: u.coins || 0, guestDaysLeft: guestDaysLeft(u), mustRegister: mustRegister(u),
     decks: Array.isArray(u.decks) ? u.decks : [], stats: u.stats || { games: 0, wins: 0 } };
 }
 
@@ -614,7 +624,7 @@ const server = http.createServer(async (req, res) => {
       if (++rec.tries > 5) { mailAddCodes.delete(u.id); return json(res, 400, { error: 'Too many wrong tries. Send a new code.' }); }
       if (String(b.code || '').trim() !== rec.code) return json(res, 400, { error: 'Wrong code' });
       if (findByContact(rec.email)) { mailAddCodes.delete(u.id); return json(res, 400, { error: 'This email is already used by another account' }); }
-      mailAddCodes.delete(u.id); u.mail = rec.email; u.verified = true; saveUsers();
+      mailAddCodes.delete(u.id); u.mail = rec.email; u.verified = true; giveBonus(u, 'mail', mailKey(rec.email)); saveUsers();
       return json(res, 200, { user: publicUser(u) });
     }
     if (p === '/api/pw/change' && req.method === 'POST') {
@@ -677,7 +687,7 @@ const server = http.createServer(async (req, res) => {
       if (!rec || now() - rec.at > 600000) return json(res, 400, { error: 'The code expired. Send a new one.' });
       if (++rec.tries > 5) { emailCodes.delete(u.id); return json(res, 400, { error: 'Too many wrong tries. Send a new code.' }); }
       if (String(b.code || '').trim() !== rec.code) return json(res, 400, { error: 'Wrong code' });
-      emailCodes.delete(u.id); u.verified = true; saveUsers();
+      emailCodes.delete(u.id); u.verified = true; giveBonus(u, 'mail', mailKey(u.contact.value)); saveUsers();
       return json(res, 200, { user: publicUser(u) });
     }
     if (p === '/api/login' && req.method === 'POST') {
@@ -801,7 +811,7 @@ const tgDocIds = {}; async function tgDoc(chat, f) { if (tgDocIds[f]) return tg(
     if (!x || x.kind !== 'confirm' || !db.users[x.uid]) return reply('expired');
     const old = linked(); if (old && old.id !== x.uid) delete old.tg;
     const u = db.users[x.uid];
-    u.tg = { id: from.id, username: from.username || '' }; u.verified = true; saveUsers();
+    u.tg = { id: from.id, username: from.username || '' }; u.verified = true; giveBonus(u, 'tg', 'tg' + from.id); saveUsers();
     tgCodes.delete(arg.slice(2));
     return reply('confirmed', { name: u.name });
   }
