@@ -383,7 +383,7 @@ const server = http.createServer(async (req, res) => {
     if (u) seenAt.set(u.id, now());
 
     // --- accounts ---
-    if (p === '/api/me') return json(res, 200, { gift: u ? popGifts(u.id) : [], inv: u ? (invites.get(u.id) || []).filter(i => now() - i.at < 600000 && tables.has(i.code)).map(i => ({ name: i.name, num: i.num, code: i.code })) : [], user: u ? publicUser(u) : null, bot: BOT_NAME, guestDays: GUEST_DAYS });
+    if (p === '/api/me') return json(res, 200, { gift: u ? popGifts(u.id) : [], inv: u ? (invites.get(u.id) || []).filter(i => now() - i.at < 600000 && tables.has(i.code) && tables.get(i.code).t.phase === 'lobby').map(i => ({ name: i.name, num: i.num, code: i.code, who: tables.get(i.code).t.seats.filter(z => z && !z.bot).map(z => z.name), bots: tables.get(i.code).t.seats.filter(z => z && z.bot).length })) : [], user: u ? publicUser(u) : null, bot: BOT_NAME, guestDays: GUEST_DAYS });
     if (p === '/api/guest' && req.method === 'POST') {
       const b = await body(req);
       if (limited('guest:' + ip, 10, 3600e3)) return json(res, 429, { error: 'Too many new players from this network' });
