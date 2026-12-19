@@ -588,6 +588,20 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/api/pw/send' && req.method === 'POST') {
       const b = await body(req, 300); const x = byNum(String(b.num || '').replace(/\D/g, ''));
+      if (b.via === 'tg') { // code goes to the player's own Telegram chat with the bot
+        if (!BOT_TOKEN) return json(res, 503, { error: 'Telegram codes are not available yet' });
+        if (limited('pwip:' + ip, 60, 3600e3)) return json(res, 429, { error: 'Too many codes. Try later.' });
+        if (x && x.tg && x.tg.id && !limited('pw:' + x.id, 3, 3600e3)) {
+          const code = String(crypto.randomInt(100000, 1000000));
+          pwCodes.set(x.id, { code, at: now(), tries: 0 });
+          const ru = x.tg.lang === 'ru';
+          const text = ru ? '🔑 <b>Сброс пароля TOOR</b>\n\nВаш код: <code>' + code + '</code>\nВведите его в игре, чтобы задать новый пароль. Код действует 10 минут.\n\nЕсли это были не вы, просто проигнорируйте сообщение: пароль не изменится.'
+            : '🔑 <b>TOOR password reset</b>\n\nYour code: <code>' + code + '</code>\nEnter it in the game to set a new password. It works for 10 minutes.\n\nIf this was not you, just ignore this message: your password stays the same.';
+          try { const r = await tgOnce('sendMessage', { chat_id: x.tg.id, text, parse_mode: 'HTML' }, 10000); if (!r.ok) throw new Error(r.description || 'telegram refused'); }
+          catch (e) { console.error('tg code failed:', e.message); pwCodes.delete(x.id); }
+        }
+        return json(res, 200, { ok: true }); // same answer for every ID
+      }
       if (!mailOn()) return json(res, 503, { error: 'Email codes are not available yet' });
       if (limited('pwip:' + ip, 60, 3600e3)) return json(res, 429, { error: 'Too many codes. Try later.' });
       if (x && x.contact && x.contact.kind === 'email' && !limited('pw:' + x.id, 3, 3600e3)) {
