@@ -313,6 +313,7 @@ const seenAt = new Map();
 const FRMAX = 50;
 function FR(u) { if (!u.fr) u.fr = { f: [], i: [], o: [], b: [] }; for (const k of ['f', 'i', 'o', 'b']) if (!Array.isArray(u.fr[k])) u.fr[k] = []; return u.fr; }
 const without = (a, id) => { const k = a.indexOf(id); if (k >= 0) a.splice(k, 1); };
+function inGame(id) { for (const x of tables.values()) for (const sb of x.subs) if (sb.uid === id) return true; return false; }
 function isOnline(id) {
   if (now() - (seenAt.get(id) || 0) < 120000) return true;
   for (const x of tables.values()) for (const sb of x.subs) if (sb.uid === id) return true;
@@ -424,7 +425,7 @@ const server = http.createServer(async (req, res) => {
       if (!u) return json(res, 401, { error: 'Sign in first' });
       const a = FR(u); const L = ids => ids.map(id => db.users[id]).filter(Boolean);
       return json(res, 200, {
-        friends: L(a.f).map(x => ({ ...cardOf(x), online: isOnline(x.id) })).sort((p1, p2) => (p2.online - p1.online) || String(p1.name).localeCompare(String(p2.name))),
+        friends: L(a.f).map(x => ({ ...cardOf(x), online: isOnline(x.id), ing: inGame(x.id) })).sort((p1, p2) => (p2.online - p1.online) || (p2.ing - p1.ing) || String(p1.name).localeCompare(String(p2.name))),
         incoming: L(a.i).map(cardOf), outgoing: L(a.o).map(cardOf), blocked: L(a.b).map(cardOf)
       });
     }
@@ -502,7 +503,7 @@ const server = http.createServer(async (req, res) => {
       const num = b.num != null ? String(b.num).replace(/\D/g, '') : '';
       const c = num ? null : cleanContact(b.contact);
       const x = num ? Object.values(db.users).find(v => String(v.num) === num) : c && findByContact(c.value);
-      if (!x || !x.pass || !checkPass(String(b.password || ''), x.pass)) return json(res, 401, { error: num ? 'Wrong code or password' : 'Wrong email/phone or password' });
+      if (!x || !x.pass || !checkPass(String(b.password || ''), x.pass)) return json(res, 401, { error: num ? 'Wrong ID or password' : 'Wrong email/phone or password' });
       startSession(res, x);
       return json(res, 200, { user: publicUser(x) });
     }
