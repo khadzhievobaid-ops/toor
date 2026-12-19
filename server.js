@@ -614,6 +614,12 @@ const server = http.createServer(async (req, res) => {
       u.pass = hashPass(pw); saveUsers();
       return json(res, 200, { ok: true });
     }
+    if (p === '/api/pw/opts' && req.method === 'POST') { // which ways can this account reset its password (only these are shown)
+      if (limited('pwopt:' + ip, 120, 3600e3)) return json(res, 429, { error: 'Too many tries. Wait a little.' });
+      const b = await body(req, 300); const x = byNumOrMail(b);
+      if (!x) return json(res, 200, { mail: mailOn() ? '*' : '', tg: !!BOT_TOKEN }); // unknown ID: same answer as an account with both ways
+      return json(res, 200, { mail: (mailOn() && mailOf(x)) ? maskMail(mailOf(x)) : '', tg: !!(BOT_TOKEN && x.tg && x.tg.id) });
+    }
     if (p === '/api/pw/send' && req.method === 'POST') {
       const b = await body(req, 300); const x = byNumOrMail(b);
       if (b.via === 'tg') { // code goes to the player's own Telegram chat with the bot
