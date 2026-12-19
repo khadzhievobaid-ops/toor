@@ -81,12 +81,13 @@ function cleanContact(s) {
   return null;
 }
 function byNumOrMail(b) { if (b && b.email) { const c = cleanContact(b.email); return c && c.kind === 'email' ? findByContact(c.value) : null; } return byNum(String((b && b.num) || '').replace(/\D/g, '')); }
-function findByContact(value) { return Object.values(db.users).find(u => u.contact && u.contact.value === value); }
+function mailOf(u) { return u && ((u.contact && u.contact.kind === 'email') ? u.contact.value : (u.mail || '')); }
+function findByContact(value) { return Object.values(db.users).find(u => (u.contact && u.contact.value === value) || (u.mail && u.mail === value)); }
 function guestDaysLeft(u) { return Math.max(0, GUEST_DAYS - Math.floor((now() - u.createdAt) / 864e5)); }
 function mustRegister(u) { return !u.verified && now() - u.createdAt > GUEST_DAYS * 864e5; }
 function newNum() { const used = new Set(Object.values(db.users).map(x => x.num)); for (let k = 0; k < 500; k++) { const n = crypto.randomInt(1000, 10000); if (!used.has(n)) return n; } let n = 10000; while (used.has(n)) n++; return n; } function publicUser(u) { if (!u.num) { u.num = newNum(); saveUsers(); }
   return { id: u.id, num: u.num, name: u.name, verified: !!u.verified, guest: !u.contact, contact: u.contact ? (u.contact.kind === 'telegram' ? 'Telegram' + (u.tg && u.tg.username ? ' @' + u.tg.username : '') : u.contact.value) : null,
-    telegram: !!u.tg, email: (u.contact && u.contact.kind === 'email') ? u.contact.value : '', canAddMail: !!(mailOn() && u.contact && u.contact.kind === 'telegram'), hasPw: !!u.pass, canMail: !!(mailOn() && u.contact && u.contact.kind === 'email'), av: u.av || 0, frq: (u.fr && Array.isArray(u.fr.i)) ? u.fr.i.length : 0, coins: u.coins || 0, guestDaysLeft: guestDaysLeft(u), mustRegister: mustRegister(u),
+    telegram: !!u.tg, email: mailOf(u), canAddMail: !!(mailOn() && u.contact && !mailOf(u)), hasPw: !!u.pass, canMail: !!(mailOn() && u.contact && u.contact.kind === 'email'), av: u.av || 0, frq: (u.fr && Array.isArray(u.fr.i)) ? u.fr.i.length : 0, coins: u.coins || 0, guestDaysLeft: guestDaysLeft(u), mustRegister: mustRegister(u),
     decks: Array.isArray(u.decks) ? u.decks : [], stats: u.stats || { games: 0, wins: 0 } };
 }
 
@@ -580,8 +581,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/api/mailadd/send' && req.method === 'POST') {
       if (!u || !u.contact) return json(res, 400, { error: 'Register first' });
-      if (u.contact.kind === 'email') return json(res, 400, { error: 'This account already has an email' });
-      if (u.contact.kind !== 'telegram') return json(res, 400, { error: 'Add an email from a Telegram account only' });
+      if (mailOf(u)) return json(res, 400, { error: 'This account already has an email' });
       if (!mailOn()) return json(res, 503, { error: 'Email codes are not available yet' });
       const b = await body(req, 300); const c = cleanContact(b.email);
       if (!c || c.kind !== 'email') return json(res, 400, { error: 'Type a valid email' });
@@ -594,7 +594,7 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { ok: true, to: maskMail(c.value) });
     }
     if (p === '/api/mailadd/check' && req.method === 'POST') {
-      if (!u || !u.contact || u.contact.kind !== 'telegram') return json(res, 400, { error: 'Add an email from a Telegram account only' });
+      if (!u || !u.contact || mailOf(u)) return json(res, 400, { error: 'Ask for a code first' });
       if (limited('mailaddchk:' + ip, 300, 3600e3)) return json(res, 429, { error: 'Too many tries. Wait a little.' });
       const b = await body(req, 300); const rec = mailAddCodes.get(u.id);
       if (!rec) return json(res, 400, { error: 'Ask for a code first' });
@@ -602,7 +602,7 @@ const server = http.createServer(async (req, res) => {
       if (++rec.tries > 5) { mailAddCodes.delete(u.id); return json(res, 400, { error: 'Too many wrong tries. Send a new code.' }); }
       if (String(b.code || '').trim() !== rec.code) return json(res, 400, { error: 'Wrong code' });
       if (findByContact(rec.email)) { mailAddCodes.delete(u.id); return json(res, 400, { error: 'This email is already used by another account' }); }
-      mailAddCodes.delete(u.id); u.contact = { kind: 'email', value: rec.email }; u.verified = true; saveUsers();
+      mailAddCodes.delete(u.id); u.mail = rec.email; u.verified = true; saveUsers();
       return json(res, 200, { user: publicUser(u) });
     }
     if (p === '/api/pw/change' && req.method === 'POST') {
@@ -633,10 +633,10 @@ const server = http.createServer(async (req, res) => {
       }
       if (!mailOn()) return json(res, 503, { error: 'Email codes are not available yet' });
       if (limited('pwip:' + ip, 60, 3600e3)) return json(res, 429, { error: 'Too many codes. Try later.' });
-      if (x && x.contact && x.contact.kind === 'email' && !limited('pw:' + x.id, 3, 3600e3)) {
+      if (x && mailOf(x) && !limited('pw:' + x.id, 3, 3600e3)) {
         const code = String(crypto.randomInt(100000, 1000000));
         pwCodes.set(x.id, { code, at: now(), tries: 0 });
-        try { await sendMail(x.contact.value, 'TOOR: ' + code + ' — password reset / сброс пароля', 'TOOR — ' + code + '\n\nPlayer ID / ID игрока: ' + (x.num || (publicUser(x), x.num)) + '\n\nEnter this code in the game to set a new password. It works for 10 minutes.\nВведите этот код в игре, чтобы задать новый пароль. Код действует 10 минут.\n\nIf this was not you, ignore this email: your password stays the same. / Если это были не вы, проигнорируйте письмо: пароль не изменится.\n\ntoorgame.ru'); }
+        try { await sendMail(mailOf(x), 'TOOR: ' + code + ' — password reset / сброс пароля', 'TOOR — ' + code + '\n\nPlayer ID / ID игрока: ' + (x.num || (publicUser(x), x.num)) + '\n\nEnter this code in the game to set a new password. It works for 10 minutes.\nВведите этот код в игре, чтобы задать новый пароль. Код действует 10 минут.\n\nIf this was not you, ignore this email: your password stays the same. / Если это были не вы, проигнорируйте письмо: пароль не изменится.\n\ntoorgame.ru'); }
         catch (e) { console.error('mail failed:', e.message); pwCodes.delete(x.id); }
       }
       return json(res, 200, { ok: true }); // same answer for every ID: nobody can probe which IDs exist
