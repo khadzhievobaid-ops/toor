@@ -168,6 +168,7 @@ function code4() {
   return String(crypto.randomInt(100000, 999999));
 }
 const seatOf = (t, uid) => t.seats.findIndex(x => x && x.uid === uid);
+function myTable(uid) { let best = null; for (const [c, x] of tables) { const t = x.t; if (t.phase === 'lobby' || t.phase === 'over' || seatOf(t, uid) < 0) continue; if (!best || (t.ts || 0) > best.ts) best = { code: c, ts: t.ts || 0 }; } return best ? best.code : null; }
 const online = (x, uid) => [...x.subs].some(s => s.uid === uid);
 
 function send(res, event, data) { res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); }
@@ -430,7 +431,7 @@ const server = http.createServer(async (req, res) => {
     if (u) seenAt.set(u.id, now());
 
     // --- accounts ---
-    if (p === '/api/me') return json(res, 200, { gift: u ? popGifts(u.id) : [], inv: u ? (invites.get(u.id) || []).filter(i => now() - i.at < 600000 && tables.has(i.code) && tables.get(i.code).t.phase === 'lobby').map(i => ({ name: i.name, num: i.num, code: i.code, who: tables.get(i.code).t.seats.filter(z => z && !z.bot).map(z => z.name), bots: tables.get(i.code).t.seats.filter(z => z && z.bot).length })) : [], user: u ? publicUser(u) : null, bot: BOT_NAME, guestDays: GUEST_DAYS });
+    if (p === '/api/me') return json(res, 200, { gift: u ? popGifts(u.id) : [], inv: u ? (invites.get(u.id) || []).filter(i => now() - i.at < 600000 && tables.has(i.code) && tables.get(i.code).t.phase === 'lobby').map(i => ({ name: i.name, num: i.num, code: i.code, who: tables.get(i.code).t.seats.filter(z => z && !z.bot).map(z => z.name), bots: tables.get(i.code).t.seats.filter(z => z && z.bot).length })) : [], user: u ? publicUser(u) : null, rt: u ? myTable(u.id) : null, bot: BOT_NAME, guestDays: GUEST_DAYS });
     if (p === '/api/guest' && req.method === 'POST') {
       const b = await body(req);
       if (limited('guest:' + ip, 10, 3600e3)) return json(res, 429, { error: 'Too many new players from this network' });
