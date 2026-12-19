@@ -56,6 +56,22 @@ function giveBonus(u, kind, key) {
   u.bx[kind] = key; u.coins = (u.coins || 0) + BONUS; return BONUS;
 }
 const saveUsers = () => saveJson('users.json', db.users);
+// Backups: users.json, sessions.json, tables.json are copied to DATA/backups/YYYY-MM-DD (at start, then every 6 hours; the same day is refreshed). The last 14 days are kept. A copy is not overwritten if the new users.json has less than half of the users of the saved one (protects against a damaged file).
+const BK_DIR = path.join(DATA, 'backups'), BK_KEEP = 14, BK_FILES = ['users.json', 'sessions.json', 'tables.json'];
+function backupNow() {
+  try {
+    const day = new Date().toISOString().slice(0, 10), d = path.join(BK_DIR, day); fs.mkdirSync(d, { recursive: true });
+    const cnt = f => { try { return Object.keys(JSON.parse(fs.readFileSync(f, 'utf8'))).length; } catch (e) { return -1; } };
+    for (const n of BK_FILES) {
+      const src = path.join(DATA, n), dst = path.join(d, n); if (!fs.existsSync(src)) continue;
+      if (n === 'users.json') { const a = cnt(src), b = fs.existsSync(dst) ? cnt(dst) : 0; if (a < 0 || (b > 0 && a < b / 2)) { console.error('backup: users.json looks damaged, kept the older copy', a, b); continue; } }
+      fs.copyFileSync(src, dst + '.tmp'); fs.renameSync(dst + '.tmp', dst);
+    }
+    const days = fs.readdirSync(BK_DIR).filter(x => /^\d{4}-\d\d-\d\d$/.test(x)).sort();
+    while (days.length > BK_KEEP) fs.rmSync(path.join(BK_DIR, days.shift()), { recursive: true, force: true });
+  } catch (e) { console.error('backup', e.message); }
+}
+setTimeout(backupNow, 20000); setInterval(backupNow, 6 * 3600e3);
 const saveSessions = () => saveJson('sessions.json', db.sessions);
 // one-time rating reset (2026-12-18): the old rating held only test players. A backup of users.json is kept; accounts, coins and decks stay.
 try { const flag = path.join(DATA, 'rating-reset-1.done'); if (!fs.existsSync(flag)) { try { fs.copyFileSync(path.join(DATA, 'users.json'), path.join(DATA, 'users.before-rating-reset.json')); } catch (e) { } for (const u of Object.values(db.users)) u.stats = { games: 0, wins: 0 }; fs.writeFileSync(path.join(DATA, 'users.json'), JSON.stringify(db.users)); fs.writeFileSync(flag, new Date().toISOString()); } } catch (e) { console.error('rating reset failed', e.message); }
