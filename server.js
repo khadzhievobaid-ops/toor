@@ -77,7 +77,7 @@ function cleanContact(s) {
   s = String(s || '').trim().toLowerCase();
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) && s.length <= 80) return { kind: 'email', value: s };
   const d = s.replace(/[\s\-()]/g, '');
-  if (/^\+?\d{9,15}$/.test(d)) return { kind: 'phone', value: d.startsWith('+') ? d : '+' + d };
+  if (/^\+?\d{9,15}$/.test(d)) { let n = d.replace('+', ''); if (/^89\d{9}$/.test(n)) n = '7' + n.slice(1); return { kind: 'phone', value: '+' + n }; }
   return null;
 }
 function byNumOrMail(b) { if (b && b.email) { const c = cleanContact(b.email); return c && c.kind === 'email' ? findByContact(c.value) : null; } return byNum(String((b && b.num) || '').replace(/\D/g, '')); }
@@ -87,7 +87,7 @@ function guestDaysLeft(u) { return Math.max(0, GUEST_DAYS - Math.floor((now() - 
 function mustRegister(u) { return !u.verified && now() - u.createdAt > GUEST_DAYS * 864e5; }
 function newNum() { const used = new Set(Object.values(db.users).map(x => x.num)); for (let k = 0; k < 500; k++) { const n = crypto.randomInt(1000, 10000); if (!used.has(n)) return n; } let n = 10000; while (used.has(n)) n++; return n; } function publicUser(u) { if (!u.num) { u.num = newNum(); saveUsers(); }
   return { id: u.id, num: u.num, name: u.name, verified: !!u.verified, guest: !u.contact, contact: u.contact ? (u.contact.kind === 'telegram' ? 'Telegram' + (u.tg && u.tg.username ? ' @' + u.tg.username : '') : u.contact.value) : null,
-    telegram: !!u.tg, email: mailOf(u), canAddMail: !!(mailOn() && u.contact && !mailOf(u)), hasPw: !!u.pass, canMail: !!(mailOn() && u.contact && u.contact.kind === 'email'), av: u.av || 0, frq: (u.fr && Array.isArray(u.fr.i)) ? u.fr.i.length : 0, coins: u.coins || 0, guestDaysLeft: guestDaysLeft(u), mustRegister: mustRegister(u),
+    telegram: !!u.tg, phone: (u.contact && u.contact.kind === 'phone') ? u.contact.value : (u.phone || ''), phoneFixed: !!(u.contact && u.contact.kind === 'phone'), email: mailOf(u), canAddMail: !!(mailOn() && u.contact && !mailOf(u)), hasPw: !!u.pass, canMail: !!(mailOn() && u.contact && u.contact.kind === 'email'), av: u.av || 0, frq: (u.fr && Array.isArray(u.fr.i)) ? u.fr.i.length : 0, coins: u.coins || 0, guestDaysLeft: guestDaysLeft(u), mustRegister: mustRegister(u),
     decks: Array.isArray(u.decks) ? u.decks : [], stats: u.stats || { games: 0, wins: 0 } };
 }
 
@@ -578,6 +578,18 @@ const server = http.createServer(async (req, res) => {
       try { await sendMail(u.contact.value, 'TOOR: ' + code + ' — your confirmation code / код подтверждения', 'TOOR — ' + code + '\n\nPlayer ID / ID игрока: ' + (u.num || (publicUser(u), u.num)) + '\n\nEnter this code in the game to confirm your account. It works for 10 minutes.\nВведите этот код в игре, чтобы подтвердить аккаунт. Код действует 10 минут.\n\nIf this was not you, ignore this email. / Если это были не вы, просто проигнорируйте письмо.\n\ntoorgame.ru'); }
       catch (e) { console.error('mail failed:', e.message); emailCodes.delete(u.id); return json(res, 502, { error: 'Could not send the email. Try later.' }); }
       return json(res, 200, { ok: true, to: maskMail(u.contact.value) });
+    }
+    if (p === '/api/phone/set' && req.method === 'POST') {
+      if (!u) return json(res, 401, { error: 'Sign in first' });
+      if (u.contact && u.contact.kind === 'phone') return json(res, 400, { error: 'Your phone is your sign-in' });
+      if (limited('phs:' + u.id, 20, 3600e3)) return json(res, 429, { error: 'Too many tries. Wait a little.' });
+      const b = await body(req, 300);
+      const raw = String(b.phone || '').trim();
+      if (!raw) { delete u.phone; saveUsers(); return json(res, 200, { ok: true, user: publicUser(u) }); }
+      const c = cleanContact(raw);
+      if (!c || c.kind !== 'phone') return json(res, 400, { error: 'Type a valid phone number' });
+      u.phone = c.value; saveUsers();
+      return json(res, 200, { ok: true, user: publicUser(u) });
     }
     if (p === '/api/mailadd/send' && req.method === 'POST') {
       if (!u || !u.contact) return json(res, 400, { error: 'Register first' });
