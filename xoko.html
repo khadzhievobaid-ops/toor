@@ -182,10 +182,7 @@ if(window.__XOKO_VIDEO){var r0=els.lg.getBoundingClientRect();natCY=r0.top+r0.he
 // signed in? then show the games page
 fetch('/api/me',{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.json()}).then(function(m){
  if(m&&m.user){
-  $('v1').classList.add('hide');$('v2').classList.remove('hide');
-  var n=(m.user.name||'').trim()||(ru?'игрок':'player');
-  $('hello').textContent=T.hello+n;$('av').textContent=n.charAt(0).toUpperCase();
-  Logo($('lg2'))(99);document.body.classList.remove('pre');
+  var n=(m.user.name||'').trim()||(ru?'игрок':'player');var sg=$('signin');sg.textContent=n.charAt(0).toUpperCase();sg.className='av';sg.title=n;sg.setAttribute('aria-label',n);start();
  }else start();
 }).catch(function(){start()});
 })();
