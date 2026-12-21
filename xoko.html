@@ -184,7 +184,7 @@ function detail(kind,g){
  if(kind==='games'){
   var d=(T.d&&T.d[g.id])||'';
   w.innerHTML='<div class="dt"><span class="pr">'+sprite(g.c[0])+sprite(g.c[1])+'</span><div><h4>'+esc(nm)+'</h4>'+(g.id==='toor'?'<p><b>'+T.t1+'</b></p><p>'+T.t2+'</p>':(d?'<p>'+esc(d)+'</p>':''))+(g.st==='open'?'':'<p>'+L('Скоро. Следи за новостями.','Coming soon. Stay tuned.')+'</p>')+(g.st==='open'?'<button type="button" class="go" id="gogo">'+L('Играть','Play now')+'</button>':'<button type="button" class="go off" disabled>'+T.s+'</button>')+'</div></div>';
-  mShow(nm,w,back);var b=w.querySelector('#gogo');if(b)b.onclick=function(){playView()};return
+  mShow(nm,w,back);var b=w.querySelector('#gogo');if(b)b.onclick=function(){pageOpen()};return
  }
  if(g.st!=='open'){w.innerHTML=soonNote(g);mShow(KT[kind]+' · '+nm,w,back);return}
  if(kind==='rules'){w.innerHTML='<iframe src="/rules-'+(ru?'ru':'en')+'.html" title="rules"></iframe>';mShow(KT[kind]+' · '+nm,w,back);return}
@@ -267,17 +267,20 @@ document.body.appendChild(app);
 function appSend(o){if(appReady&&app.contentWindow)app.contentWindow.postMessage(o,location.origin);else appQ.push(o)}
 function appHide(){app.style.visibility='hidden';app.style.pointerEvents='none'}
 function appShow(){app.style.visibility='visible';app.style.pointerEvents='auto'}
-function place(){if(appMode==='win'&&slot&&slot.isConnected){var r=slot.getBoundingClientRect();app.style.left=r.left+'px';app.style.top=r.top+'px';app.style.width=r.width+'px';app.style.height=r.height+'px'}else if(appMode==='game'){app.style.left='0';app.style.top='0';app.style.width='100%';app.style.height='100%'}}
+function place(){if(appMode==='win'&&slot&&slot.isConnected){var r=slot.getBoundingClientRect();app.style.left=r.left+'px';app.style.top=r.top+'px';app.style.width=r.width+'px';app.style.height=r.height+'px'}else if(appMode==='game'||appMode==='page'){app.style.left='0';app.style.top='0';app.style.width='100%';app.style.height='100%'}}
 addEventListener('resize',place);
 function pfSkel(){var u=USER;if(!u)return '<div class="pfk"><div class="pfh"><div class="pfn"><b>'+L('Профиль','Profile')+'</b></div></div></div>';var n=(u.name||'').trim()||L('игрок','player');var e=function(x){return String(x).replace(/[&<>]/g,'')};return '<div class="pfk"><div class="pfh"><div class="pfa">'+e(n.charAt(0).toUpperCase())+'</div><div class="pfn"><b>'+e(n)+'</b><span>ID '+e(u.num||'')+'</span><i>'+e(u.coins||0)+'</i></div></div><div class="pft"><u>'+L('Профиль','Profile')+'</u><u>'+L('Стиль','Style')+'</u><u>'+L('История','History')+'</u><u>'+L('Монеты','Coins')+'</u><u>'+L('Друзья','Friends')+'</u></div></div>'}
 function appWin(key){var d=document.createElement('div');d.id='pfslot';mShow(L('Профиль','Profile'),d,null);mdl.firstChild.classList.add('pf');pfUser=USER?USER.num:null;slot=d;appMode='win';mbd.setAttribute('data-ld','');d.innerHTML=pfSkel();appHide();appSend({x:'mode',v:'modal'});if(key){appSend({x:'open',key:key});var tr=0,rt=setInterval(function(){if(appMode!=='win'||$('appf').style.visibility==='visible'||++tr>10){clearInterval(rt);return}appSend({x:'open',key:key})},1500)}else{place();appShow()}requestAnimationFrame(place)}
-function enterGame(){if(appMode==='game')return;if(!mdl.classList.contains('hide')){appMode='idle';slot=null;mdl.firstChild.classList.remove('pf');mdl.classList.add('hide');mbd.innerHTML='';curBack=null}appMode='game';appSend({x:'mode',v:'game'});place();appShow();document.body.style.overflow='hidden'}
-function leaveGame(){if(appMode!=='game')return;appMode='idle';appHide();appSend({x:'mode',v:'modal'});document.body.style.overflow='';fetch('/api/me',{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(m){if(m&&m.user)setUser(m.user)}).catch(function(){})}
+function pageOpen(){if(appMode==='game'||appMode==='page')return;if(!mdl.classList.contains('hide')){appMode='idle';slot=null;mdl.firstChild.classList.remove('pf');mdl.classList.add('hide');mbd.innerHTML='';curBack=null}appMode='page';appSend({x:'mode',v:'page'});place();appShow();document.body.style.overflow='hidden'}
+function pageClose(){if(appMode!=='page')return;appMode='idle';appHide();appSend({x:'mode',v:'modal'});document.body.style.overflow='';fetch('/api/me',{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(m){if(m&&m.user)setUser(m.user)}).catch(function(){})}
+function enterGame(){if(appMode==='game')return;if(appMode==='page'){appMode='game';appSend({x:'mode',v:'game'});place();appShow();return}if(!mdl.classList.contains('hide')){appMode='idle';slot=null;mdl.firstChild.classList.remove('pf');mdl.classList.add('hide');mbd.innerHTML='';curBack=null}appMode='game';appSend({x:'mode',v:'game'});place();appShow();document.body.style.overflow='hidden'}
+function leaveGame(){if(appMode!=='game')return;appMode='page';appSend({x:'mode',v:'page'});place();appShow();fetch('/api/me',{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(m){if(m&&m.user)setUser(m.user)}).catch(function(){})}
 window.addEventListener('message',function(e){if(e.origin!==location.origin||e.source!==app.contentWindow)return;var d=e.data||{};
  if(d.x==='ready'){appReady=true;var q=appQ;appQ=[];q.forEach(function(o){app.contentWindow.postMessage(o,location.origin)});if(appMode==='game')appSend({x:'mode',v:'game'})}
  else if(d.x==='ready-win'){if(appMode==='win'){place();appShow()}}
  else if(d.x==='game')enterGame();
  else if(d.x==='home')leaveGame();
+ else if(d.x==='back')pageClose();
  else if(d.x==='msg'){var pm=$('pmsg');if(pm)pm.textContent=d.t||''}
  else if(d.x==='opened'){if(appMode==='idle'){appWin(null)}}
  else if(d.x==='closed'){if(appMode==='win'){mHide()}}
@@ -297,7 +300,7 @@ function playView(){
  $('pjn').onclick=function(){var c=($('pcd').value||'').trim();if(!/^\d{4,6}$/.test(c)){$('pmsg').textContent=L('В коде 4 цифры.','The code has 4 numbers.');return}snd('join')};
  $('pcd').addEventListener('keydown',function(e){if(e.key==='Enter')$('pjn').click()});
 }
-$('play1').addEventListener('click',function(e){e.preventDefault();playView()});
+$('play1').addEventListener('click',function(e){e.preventDefault();pageOpen()});
 $('signin').onclick=function(e){e.preventDefault();profileView()};
 var hx=document.querySelector('#v1 .toor'),hH=hx.querySelector('h2'),hF=hx.querySelector('.fan'),hP=$('play1'),fan0=hF.innerHTML,cur=-1;
 function pick(i){var kids=$('gl').children;if(cur>=0)kids[cur].classList.remove('sel');
