@@ -165,7 +165,7 @@ html.pcf #dsec .dpt .sc,html.pcf #dsec .dpt .ls{display:none}
 html.pcf #dsec .dpt span:first-child b,html.pcf #dsec .dpt span:nth-child(4) b{color:#D9071E}
 html.pcf #dsec .dpt span{display:block}
 html.pcf #dsec .dif p{margin:10px 0 12px;line-height:1.45}
-</style></head><body class="pre">
+</style><style id="lgx">@media (orientation:portrait) and (max-width:620px){#v1 .hero svg{width:min(236px,68vw)!important}}@media (orientation:landscape) and (max-height:520px){#v1 .hero svg{width:min(236px,100%)!important}}</style></head><body class="pre">
 <div id="v1">
  <div class="top" id="top"><span class="lft hide" id="lft"><span class="av2" id="av2"></span><span class="who"><b id="wn"></b><small id="wi"></small></span></span><a class="btn" id="signin" href="/index.html"></a><span class="rt"><span class="coin hide" id="coinp"><svg viewBox="0 0 24 24" class="gc"><defs><linearGradient id="xkg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE27A"/><stop offset=".55" stop-color="#F2B72A"/><stop offset="1" stop-color="#C98A0B"/></linearGradient></defs><circle cx="12" cy="12" r="11" fill="#B77A05"/><circle cx="12" cy="12" r="9.8" fill="url(#xkg2)"/><circle cx="12" cy="12" r="7.6" fill="none" stroke="#B77A05" stroke-width="1" opacity=".75"/><path d="M8.4 8.4l7.2 7.2M15.6 8.4l-7.2 7.2" stroke="#00432D" stroke-width="2.7" stroke-linecap="round"/></svg><b id="coinv"></b></span></span></div>
  <div class="hero" id="hero"><svg id="lg" viewBox="0 150 1085 470" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="XOKO Games"></svg></div>
@@ -474,7 +474,7 @@ var els={top:$('top'),tag:$('tag'),wrap:$('wrap'),foot:$('foot'),lg:$('lg')};
 var natCY=0,natW=520,raf=0,t0=0,done=false;
 function page(t){
  var p=ease(cl((t-5.9)/0.9));
- els.lg.style.transform='translateY('+((innerHeight/2-natCY)*(1-p))+'px) scale('+(1+(Math.min(1.9,innerWidth*0.94/natW)-1)*(1-p))+')';
+ els.lg.style.transform='translateY('+((innerHeight/2-natCY)*(1-p))+'px) scale('+(1+(Math.min((innerWidth<=620||innerHeight<=520)?9:1.9,innerWidth*(innerWidth>innerHeight&&innerHeight<=520?0.6:0.94)/natW)-1)*(1-p))+')';
  els.top.style.opacity=eo(cl((t-6.3)/0.5));
  var q=eo(cl((t-6.6)/0.5));els.tag.style.opacity=q;els.tag.style.transform='translateY('+(1-q)*14+'px)';
  var w=eo(cl((t-6.8)/0.7));els.wrap.style.opacity=w;els.wrap.style.transform='translateY('+(1-w)*40+'px)';
