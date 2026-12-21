@@ -1388,6 +1388,7 @@ var lastSub=false;
 function subs(){if(!H.classList.contains('emb'))return;var mb=g('mbody'),mo=g('modal');if(!mb||!mo||mo.hidden){if(lastSub){lastSub=false;post({x:'sub',on:false})}return}
  var bk=null,bs=mb.querySelectorAll('button');for(var i=0;i<bs.length;i++){if(/^[\u2039<]?\s*(Back|\u041d\u0430\u0437\u0430\u0434)\s*$/.test(bs[i].textContent.trim())){bk=bs[i];break}}
  if(bk){window.__sb=bk;bk.classList.add('sbh');if(!mb.querySelector('.xhd')){var h2=mb.querySelector('h2'),hd=D.createElement('div');hd.className='xhd sbx';var b=D.createElement('b');b.textContent=h2?h2.textContent:'';hd.appendChild(b);mb.insertBefore(hd,mb.firstChild);if(h2)h2.classList.add('sbh')}}
+ if(!bk&&!mb.querySelector('.xhd')&&!mb.querySelector('.xp')){var h1=mb.firstElementChild;if(h1&&h1.tagName==='H2'){var hd1=D.createElement('div');hd1.className='xhd sbx';var b1=D.createElement('b');b1.textContent=h1.textContent;hd1.appendChild(b1);mb.insertBefore(hd1,mb.firstChild);h1.classList.add('sbh')}}
  var on=!!bk;if(on!==lastSub){lastSub=on;post({x:'sub',on:on})}}
 setInterval(subs,150);
 
