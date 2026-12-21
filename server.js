@@ -374,8 +374,8 @@ function sendMail(to, subject, text) {
     const b64 = x => Buffer.from(x, 'utf8').toString('base64');
     const addr = (MAIL.from.match(/<([^>]+)>/) || [null, MAIL.from])[1].trim();
     const fromHdr = /</.test(MAIL.from) ? MAIL.from : 'TOOR <' + addr + '>';
-    const msg = ['From: ' + fromHdr, 'To: <' + to + '>', 'Subject: =?UTF-8?B?' + b64(subject) + '?=', 'Date: ' + new Date().toUTCString(), 'Message-ID: <' + crypto.randomBytes(12).toString('hex') + '@' + (addr.split('@')[1] || 'toorgame.ru') + '>', 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=utf-8', 'Content-Transfer-Encoding: base64', '', (b64(text).match(/.{1,76}/g) || []).join('\r\n'), '.'].join('\r\n');
-    const steps = [[220, 'EHLO toorgame.ru'], [250, 'AUTH LOGIN'], [334, b64(MAIL.user)], [334, b64(MAIL.pass)], [235, 'MAIL FROM:<' + addr + '>'], [250, 'RCPT TO:<' + to + '>'], [250, 'DATA'], [354, msg], [250, 'QUIT']];
+    const msg = ['From: ' + fromHdr, 'To: <' + to + '>', 'Subject: =?UTF-8?B?' + b64(subject) + '?=', 'Date: ' + new Date().toUTCString(), 'Message-ID: <' + crypto.randomBytes(12).toString('hex') + '@' + (addr.split('@')[1] || 'xokogames.com') + '>', 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=utf-8', 'Content-Transfer-Encoding: base64', '', (b64(text).match(/.{1,76}/g) || []).join('\r\n'), '.'].join('\r\n');
+    const steps = [[220, 'EHLO xokogames.com'], [250, 'AUTH LOGIN'], [334, b64(MAIL.user)], [334, b64(MAIL.pass)], [235, 'MAIL FROM:<' + addr + '>'], [250, 'RCPT TO:<' + to + '>'], [250, 'DATA'], [354, msg], [250, 'QUIT']];
     const sock = tlsLib.connect({ host: MAIL.host, port: MAIL.port, servername: MAIL.host, rejectUnauthorized: process.env.SMTP_TLS_REJECT !== '0' });
     let buf = '', i = 0, done = false;
     const end = (err) => { if (done) return; done = true; try { sock.destroy(); } catch (e) { /* closed */ } err ? reject(err instanceof Error ? err : new Error(String(err))) : resolve(); };
@@ -614,7 +614,7 @@ const server = http.createServer(async (req, res) => {
       if (limited('mail:' + u.id, 3, 3600e3) || limited('mailip:' + ip, 60, 3600e3)) return json(res, 429, { error: 'Too many codes. Try later.' });
       const code = String(crypto.randomInt(100000, 1000000));
       emailCodes.set(u.id, { code, at: now(), tries: 0 });
-      try { await sendMail(u.contact.value, 'TOOR: ' + code + ' — your confirmation code / код подтверждения', 'TOOR — ' + code + '\n\nPlayer ID / ID игрока: ' + (u.num || (publicUser(u), u.num)) + '\n\nEnter this code in the game to confirm your account. It works for 10 minutes.\nВведите этот код в игре, чтобы подтвердить аккаунт. Код действует 10 минут.\n\nIf this was not you, ignore this email. / Если это были не вы, просто проигнорируйте письмо.\n\nxokogames.com'); }
+      try { await sendMail(u.contact.value, 'XOKO: ' + code + ' — your confirmation code / код подтверждения', 'XOKO Games — ' + code + '\n\nPlayer ID / ID игрока: ' + (u.num || (publicUser(u), u.num)) + '\n\nEnter this code in the game to confirm your account. It works for 10 minutes.\nВведите этот код в игре, чтобы подтвердить аккаунт. Код действует 10 минут.\n\nIf this was not you, ignore this email. / Если это были не вы, просто проигнорируйте письмо.\n\nxokogames.com'); }
       catch (e) { console.error('mail failed:', e.message); emailCodes.delete(u.id); return json(res, 502, { error: 'Could not send the email. Try later.' }); }
       return json(res, 200, { ok: true, to: maskMail(u.contact.value) });
     }
@@ -640,7 +640,7 @@ const server = http.createServer(async (req, res) => {
       if (limited('mailadd:' + u.id, 3, 3600e3) || limited('mailaddip:' + ip, 30, 3600e3)) return json(res, 429, { error: 'Too many codes. Try later.' });
       const code = String(crypto.randomInt(100000, 1000000));
       mailAddCodes.set(u.id, { code, email: c.value, at: now(), tries: 0 });
-      try { await sendMail(c.value, 'TOOR: ' + code + ' — add your email / добавьте почту', 'TOOR — ' + code + '\n\nPlayer ID / ID игрока: ' + (u.num || (publicUser(u), u.num)) + '\n\nEnter this code in the game to add this email to your account. It works for 10 minutes.\nВведите этот код в игре, чтобы добавить эту почту к аккаунту. Код действует 10 минут.\n\nIf this was not you, ignore this email. / Если это были не вы, просто проигнорируйте письмо.\n\nxokogames.com'); }
+      try { await sendMail(c.value, 'XOKO: ' + code + ' — add your email / добавьте почту', 'XOKO Games — ' + code + '\n\nPlayer ID / ID игрока: ' + (u.num || (publicUser(u), u.num)) + '\n\nEnter this code in the game to add this email to your account. It works for 10 minutes.\nВведите этот код в игре, чтобы добавить эту почту к аккаунту. Код действует 10 минут.\n\nIf this was not you, ignore this email. / Если это были не вы, просто проигнорируйте письмо.\n\nxokogames.com'); }
       catch (e) { console.error('mail failed:', e.message); mailAddCodes.delete(u.id); return json(res, 502, { error: 'Could not send the email. Try later.' }); }
       return json(res, 200, { ok: true, to: maskMail(c.value) });
     }
@@ -693,7 +693,7 @@ const server = http.createServer(async (req, res) => {
       if (x && mailOf(x) && !limited('pw:' + x.id, 3, 3600e3)) {
         const code = String(crypto.randomInt(100000, 1000000));
         pwCodes.set(x.id, { code, at: now(), tries: 0 });
-        try { await sendMail(mailOf(x), 'TOOR: ' + code + ' — password reset / сброс пароля', 'TOOR — ' + code + '\n\nPlayer ID / ID игрока: ' + (x.num || (publicUser(x), x.num)) + '\n\nEnter this code in the game to set a new password. It works for 10 minutes.\nВведите этот код в игре, чтобы задать новый пароль. Код действует 10 минут.\n\nIf this was not you, ignore this email: your password stays the same. / Если это были не вы, проигнорируйте письмо: пароль не изменится.\n\nxokogames.com'); }
+        try { await sendMail(mailOf(x), 'XOKO: ' + code + ' — password reset / сброс пароля', 'XOKO Games — ' + code + '\n\nPlayer ID / ID игрока: ' + (x.num || (publicUser(x), x.num)) + '\n\nEnter this code in the game to set a new password. It works for 10 minutes.\nВведите этот код в игре, чтобы задать новый пароль. Код действует 10 минут.\n\nIf this was not you, ignore this email: your password stays the same. / Если это были не вы, проигнорируйте письмо: пароль не изменится.\n\nxokogames.com'); }
         catch (e) { console.error('mail failed:', e.message); pwCodes.delete(x.id); }
       }
       return json(res, 200, { ok: true }); // same answer for every ID: nobody can probe which IDs exist
