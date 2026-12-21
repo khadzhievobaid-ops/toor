@@ -14,6 +14,7 @@ const PORT = +process.env.PORT || 3000;
 const SITE = process.env.SITE_URL || 'https://xokogames.com';
 const BOT_TOKEN = process.env.TELEGRAM_TOKEN || '';
 const BOT_NAME = process.env.TELEGRAM_BOT || 'toor_game_bot';
+const phFile = (u, n) => path.join(path.join(process.env.DATA_DIR || path.join(__dirname, 'data'), 'avatars'), String(u.id).replace(/[^A-Za-z0-9_-]/g, '') + '_' + n + '.jpg');
 const DATA = process.env.DATA_DIR || path.join(__dirname, 'data'); const AVDIR = path.join(DATA, 'avatars'); try { require('fs').mkdirSync(AVDIR, { recursive: true }); } catch (e) { /* ignore */ }
 const PUB = fs.existsSync(path.join(__dirname, 'public', 'index.html')) ? path.join(__dirname, 'public') : __dirname;
 const SOON = true; const SOON_HASH = '219b00d86d57ed98adcd0725171420de420397476f5e7303e02c3490d9dbde99'; const SOON_HTML = `<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TOOR — скоро · coming soon</title><meta name="description" content="TOOR — карточная игра онлайн для 4 игроков. Скоро! Free online card game for 4 players. Coming soon."><link rel="icon" href="/favicon.ico?v=4" sizes="any"><link rel="icon" type="image/png" href="/icon-192.png?v=4"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4"><meta property="og:type" content="website"><meta property="og:url" content="https://xokogames.com/"><meta property="og:title" content="TOOR card game"><meta property="og:description" content="Карточная игра онлайн для 4 игроков · Free online card game for 4 players"><meta property="og:image" content="https://xokogames.com/round-preview.jpg?v=4"><meta name="twitter:card" content="summary_large_image"><style>*{box-sizing:border-box}html,body{height:100%;margin:0}body{display:flex;align-items:center;justify-content:center;background:#3be86c;color:#0b3d22;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;text-align:center;padding:24px}.box{max-width:520px}.logo{width:132px;height:132px;border-radius:30px;box-shadow:0 10px 40px rgba(0,0,0,.45);display:block;margin:0 auto 26px}.word{font:900 76px Arial,sans-serif;letter-spacing:-3px;color:#fff;margin-bottom:10px;text-shadow:0 6px 24px rgba(0,0,0,.4)}.word em{color:#ff4d5e;font-style:normal}.suits{font-size:26px;letter-spacing:10px;margin-bottom:18px;color:#000}.suits .r{color:#fa0202}h1{font-size:44px;margin:0 0 6px;letter-spacing:1px;color:#000}h2{font-size:26px;margin:0 0 22px;font-weight:600;color:#0b3d22}p{margin:6px 0;font-size:17px;line-height:1.45;color:#0b3d22}.sep{width:60px;height:2px;background:rgba(0,0,0,.25);margin:22px auto}small{display:block;margin-top:30px;color:#11502c;font-size:13px}</style></head><body><div class="box"><img src="/splash-logo.webp" alt="TOOR" style="width:min(78vw,380px);display:block;margin:0 auto 16px"><div class="suits">♠ <span class="r">♥</span> ♣ <span class="r">♦</span></div><h1>Скоро</h1><h2>Coming soon</h2><p>Мы готовим TOOR — семейную карточную игру онлайн для 4 игроков.</p><div class="sep"></div><p>We are getting TOOR ready — a family card game online for 4 players.</p><small>xokogames.com</small></div></body></html>`; const FILES = ['index.html', 'xoko.html', 'xoko-icon-192.png', 'xoko-apple-touch-icon.png', 'xoko-favicon-64.png', 'xoko-link-preview.png', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.jpg', 'icon-192.jpg', 'icon-512.jpg', 'round-preview.jpg', 'rules-en.html', 'rules-ru.html', 'splash-10d.webp', 'splash-qs.webp', 'splash-jc.webp', 'splash-toor.webp', 'splash-2c.webp', 'favicon.ico', 'splash-logo.webp', 'deck-01.webp', 'deck-02.webp', 'deck-04.webp', 'deck-06.webp', 'deck-07.webp', 'deck-08.webp', 'deck-09.webp', 'deck-10.webp', 'TOOR-Rules-en.pdf', 'TOOR-Rules-ru.pdf'];
@@ -114,7 +115,7 @@ function mustRegister(u) { return !u.verified && now() - u.createdAt > GUEST_DAY
 function newNum() { const used = new Set(Object.values(db.users).map(x => x.num)); for (let k = 0; k < 500; k++) { const n = crypto.randomInt(1000, 10000); if (!used.has(n)) return n; } let n = 10000; while (used.has(n)) n++; return n; } function publicUser(u) { if (!u.num) { u.num = newNum(); saveUsers(); }
   return { id: u.id, num: u.num, name: u.name, verified: !!u.verified, guest: !u.contact, contact: u.contact ? (u.contact.kind === 'telegram' ? 'Telegram' + (u.tg && u.tg.username ? ' @' + u.tg.username : '') : u.contact.value) : null,
     telegram: !!u.tg, phone: (u.contact && u.contact.kind === 'phone') ? u.contact.value : (u.phone || ''), phoneFixed: !!(u.contact && u.contact.kind === 'phone'), email: mailOf(u), wl: warnLeft(u), bm: !!(u.bx && u.bx.mail), bt: !!(u.bx && u.bx.tg), canAddMail: !!(mailOn() && u.contact && !mailOf(u)), hasPw: !!u.pass, canMail: !!(mailOn() && u.contact && u.contact.kind === 'email'), av: u.av || 0, frq: (u.fr && Array.isArray(u.fr.i)) ? u.fr.i.length : 0, coins: u.coins || 0, guestDaysLeft: guestDaysLeft(u), mustRegister: mustRegister(u),
-    decks: Array.isArray(u.decks) ? u.decks : [], stats: u.stats || { games: 0, wins: 0 } };
+    decks: Array.isArray(u.decks) ? u.decks : [], stats: u.stats || { games: 0, wins: 0 }, ph: Array.isArray(u.ph) ? u.ph.slice(0, 3) : [0, 0, 0] };
 }
 
 // rate limit per key
@@ -471,16 +472,27 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "sandbox; default-src 'none'" });
       return fs.createReadStream(f).pipe(res);
     }
+    if (p.startsWith('/api/myphoto/') && req.method === 'GET') {
+      if (!u) { res.writeHead(401); return res.end('Sign in'); }
+      const n = parseInt(p.slice(13), 10); const f = (n >= 1 && n <= 3 && u.ph && u.ph[n - 1]) ? phFile(u, n) : '';
+      if (!f || !fs.existsSync(f)) { res.writeHead(404); return res.end('Not found'); }
+      res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "sandbox; default-src 'none'" });
+      return fs.createReadStream(f).pipe(res);
+    }
     if (p === '/api/avatar' && req.method === 'POST') {
       if (!u) return json(res, 401, { error: 'Sign in first' });
       if (!u.contact) return json(res, 403, { error: 'Register first' });
       if (limited('av:' + u.id, 8, 3600e3)) return json(res, 429, { error: 'Too many changes, try later' });
       const b = await body(req, 120000); const f = path.join(AVDIR, String(u.id).replace(/[^A-Za-z0-9_-]/g, '') + '.jpg');
+      const ph = Array.isArray(u.ph) ? u.ph.slice(0, 3) : []; while (ph.length < 3) ph.push(0);
+      if (b.del) { const n = parseInt(b.del, 10); if (n >= 1 && n <= 3 && ph[n - 1]) { try { fs.unlinkSync(phFile(u, n)); } catch (e) { /* none */ } ph[n - 1] = 0; u.ph = ph; saveUsers(); } return json(res, 200, { user: publicUser(u) }); }
+      if (b.use) { const n = parseInt(b.use, 10); if (!(n >= 1 && n <= 3) || !ph[n - 1] || !fs.existsSync(phFile(u, n))) return json(res, 400, { error: 'No such photo' }); fs.copyFileSync(phFile(u, n), f); u.av = Date.now(); saveUsers(); return json(res, 200, { user: publicUser(u) }); }
       if (!b.img) { try { fs.unlinkSync(f); } catch (e) { /* none */ } u.av = 0; saveUsers(); return json(res, 200, { user: publicUser(u) }); }
       const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(b.img));
       if (!m) return json(res, 400, { error: 'Photo must be a JPEG' });
       const buf = Buffer.from(m[1], 'base64');
       if (buf.length < 500 || buf.length > 80000 || buf[0] !== 0xFF || buf[1] !== 0xD8 || buf[2] !== 0xFF || buf[buf.length - 2] !== 0xFF || buf[buf.length - 1] !== 0xD9) return json(res, 400, { error: 'Bad photo' });
+      if (b.save) { const i = ph.findIndex(x => !x); if (i < 0) return json(res, 400, { error: 'You already have 3 photos. Delete one first.' }); fs.writeFileSync(phFile(u, i + 1), buf); ph[i] = Date.now(); u.ph = ph; }
       fs.writeFileSync(f, buf); u.av = Date.now(); saveUsers();
       return json(res, 200, { user: publicUser(u) });
     }
