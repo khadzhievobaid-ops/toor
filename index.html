@@ -944,7 +944,11 @@ $('pcGo').onclick=async()=>{m.style.color='';const o=$('pcOld').value,p=$('pcNew
 const f=$('pcForgot');if(f)f.onclick=()=>pwWin(USER.num,'pm')};
 const toProf=()=>{ptab='p';openProfile()};const tgLinkWin=async()=>{modal(`<div class="xs"><div class="xhd"><b>✈️ ${T('Link Telegram','Привязать Telegram')}</b></div><div class="cdx mwb"><p class="pempty">${T('Tap the button, then press <b>Start</b> in the TOOR bot. Come back here after.','Нажмите кнопку, затем нажмите <b>Start</b> в боте TOOR. Потом вернитесь сюда.')}</p><a class="cdb" id="tlGo" target="_blank" rel="noopener">✈️ ${T('Open Telegram','Открыть Telegram')}</a><p class="msg" id="tlMsg"></p><small>${T('One Telegram works for one account. If it is on another account, it moves here.','Один Telegram работает для одного аккаунта. Если он привязан к другому, он перейдёт сюда.')}</small></div></div>`);$('mbody').classList.add('xbody');addBack(toProf);try{const r=await api('/api/confirm-link',{});$('tlGo').href=r.telegram}catch(err){$('tlMsg').textContent=tr(err.message);return}
 const iv=setInterval(async()=>{if(!$('tlGo')){clearInterval(iv);return}try{await refreshMe();if(USER&&USER.telegram){clearInterval(iv);closeModal();ptab='p';openProfile()}}catch(e){}},2500)};
-const photoWin=()=>{modal(`<div class="xs"><div class="xhd"><b>📷 ${T('Profile photo','Фото профиля')}</b></div><div class="cdx mwb"><p class="pempty">${T('Choose an avatar or upload your photo','Выберите аватар или загрузите фото')}</p><div class="avg">${AVS.map((x,i)=>`<button type="button" class="avb" data-av="${i}" aria-label="${T('Avatar','Аватар')} ${i+1}" style="background-image:url('data:image/svg+xml;charset=utf-8,${encodeURIComponent(x)}')"></button>`).join('')}</div><p class="pempty phh">${T('My photos (up to 3)','Мои фото (до 3)')}</p><div class="phs">${[1,2,3].map(n=>{const v=(USER.ph||[])[n-1];return v?`<span class="phw"><button type="button" class="phb" data-phu="${n}" aria-label="${T('Use this photo','Выбрать это фото')}" style="background-image:url('/api/myphoto/${n}?v=${v}')"></button><button type="button" class="phd" data-phd="${n}" aria-label="${T('Delete this photo','Удалить это фото')}">×</button></span>`:`<span class="phw"><button type="button" class="phb e" data-pa="phu" aria-label="${T('Add a photo','Добавить фото')}">+</button></span>`}).join('')}</div><button type="button" class="avu pri" data-pa="phu">📷 ${T('Upload from phone','Загрузить с телефона')}</button>${USER.av?`<button type="button" class="avu gh" data-pa="phx">🗑️ ${T('Remove photo','Удалить фото')}</button>`:''}</div></div>`);$('mbody').classList.add('xbody');addBack(toProf)};
+const photoWin=()=>{const avImg=(x,i)=>`<button type="button" data-a3="${i}" aria-pressed="false" aria-label="${T('Avatar','Аватар')} ${i+1}"><img alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(x)}"></button>`;const own=(USER.ph||[]).filter(Boolean).length;modal(`<div class="xs"><div class="xhd"><b>${T('Profile photo','Фото профиля')}</b></div><div class="xp03" id="p3"><div class="stack"><h2>${T('Choose an avatar','Выберите аватар')}</h2><div class="choices">${AVS.map(avImg).join('')}</div><h3>${T('My photos','Мои фото')} · ${own} / 3</h3><div class="photos">${[1,2,3].map(n=>{const v=(USER.ph||[])[n-1];return v?`<span class="p3w"><button type="button" data-p3="${n}" aria-pressed="false" aria-label="${T('Use this photo','Выбрать это фото')}"><img alt="" src="/api/myphoto/${n}?v=${v}"></button><button type="button" class="phd" data-phd="${n}" aria-label="${T('Delete this photo','Удалить это фото')}">×</button></span>`:`<span class="p3w"><button type="button" class="e" data-pa="phu" aria-label="${T('Add a photo','Добавить фото')}">+</button></span>`}).join('')}</div><button type="button" data-pa="phu">${T('Upload photo','Загрузить фото')}</button><button type="button" class="primary" id="p3save" disabled>${T('Save photo','Сохранить фото')}</button>${own?`<button type="button" class="quiet" id="p3man">${T('Manage photos','Управлять фото')}</button>`:''}${USER.av?`<button type="button" class="quiet danger" data-pa="phx">${T('Remove photo','Удалить фото')}</button>`:''}</div></div></div>`);$('mbody').classList.add('xbody');addBack(toProf);
+const w=$('p3');let sel=null;const pr=[...w.querySelectorAll('[aria-pressed]')];
+w.addEventListener('click',e=>{const b=e.target.closest('[data-a3],[data-p3]');if(b&&w.contains(b)&&!w.classList.contains('manage')){pr.forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));sel=b.dataset.a3!==undefined?{a:+b.dataset.a3}:{p:+b.dataset.p3};$('p3save').disabled=false}});
+$('p3save').onclick=()=>{if(!sel)return;$('p3save').disabled=true;if(sel.a!==undefined)phAv(sel.a);else api('/api/avatar',{use:sel.p}).then(r=>{USER=r.user;openProfile()}).catch(e=>{$('p3save').disabled=false;alert(tr(e.message))})};
+const mg=$('p3man');if(mg)mg.onclick=()=>{const on=w.classList.toggle('manage');mg.textContent=on?T('Done','Готово'):T('Manage photos','Управлять фото')}};
 const phoneWin=()=>{modal(`<div class="xs"><div class="xhd"><b>📱 ${T('Phone number','Номер телефона')}</b></div><div class="cdx mwb"><label>${T('Your number','Ваш номер')}</label>${phField('phN')}<button type="button" class="cdb" id="phSave">${T('Save number','Сохранить номер')}</button>${USER.phone?`<button type="button" class="cdb" id="phDel" style="background:#fff!important;color:#00432D!important;border:2px solid #00432D">${T('Remove number','Удалить номер')}</button>`:''}<p class="msg" id="phMsg"></p><small>${T('The number is saved without a confirmation. You cannot sign in with it or reset a password with it yet.','Номер сохраняется без подтверждения. Пока по нему нельзя войти или сбросить пароль.')}</small></div></div>`);$('mbody').classList.add('xbody');addBack(toProf);phBind('phN');const m=$('phMsg');
 if(USER.phone&&$('phN')){$('phN').value=USER.phone.replace('+','');$('phN').dispatchEvent(new Event('input'))}
 const sv=async v=>{try{const r=await api('/api/phone/set',{phone:v});USER=r.user;try{renderAcct()}catch(e){}closeModal();ptab='p';openProfile()}catch(err){m.style.color='';m.textContent=tr(err.message)}};
@@ -1408,6 +1412,45 @@ html #modal .xp .pacts .ghost{border:1px solid currentColor!important;color:#D80
 html.emb #modal .mbox,html.emb #modal .mbox:has(#mbody.xbody){max-height:100dvh!important;height:100dvh!important}
 /* Sign out stays pinned at the bottom of the Profile window */
 @media (min-height:480px){html #modal .xp .pacts:has(>button:only-child){position:sticky;bottom:0;z-index:4;margin-top:0;padding:10px var(--pad,24px);background:#FFFEFA;border-top:1px solid #D5E4DB}}
+</style><style id="xp03">/* XOKO Profile 03 Profile Photo (designer .xp03) */
+.xp03 {--ink:#004526;--red:#D80823;--paper:#FFFEFA;--mint:#E5F3EA;--muted:#526C60;--line:#D5E4DB;
+ color:var(--ink);background:var(--paper);font:500 16px/1.4 Inter,system-ui,sans-serif;
+ padding:20px 24px;min-width:0;max-width:100%;text-align:start;overflow-wrap:anywhere;container-type:inline-size}
+.xp03, .xp03 * {box-sizing:border-box}
+.xp03 [hidden]{display:none!important}
+.xp03 :where(h2,h3,p,fieldset){margin:0}
+.xp03 h2{font-size:21px;line-height:1.25}
+.xp03 h3{font-size:16px}
+.xp03 :is(small,.hint){display:block;font-size:14px;color:var(--muted)}
+.xp03 .stack{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.xp03 :is(button,input,select){font:inherit;color:inherit;min-width:0;min-height:44px;border:1px solid #799788;background:white;border-radius:12px;padding:9px 12px}
+.xp03 button{cursor:pointer;font-weight:700;border-color:var(--ink);touch-action:manipulation}
+.xp03 .primary{background:var(--ink);color:white;min-height:48px;width:100%}
+.xp03 .quiet{background:transparent;border-color:transparent}
+.xp03 .danger{color:var(--red);border-color:currentColor}
+.xp03 :focus-visible{outline:2px solid #004526;outline-offset:2px;box-shadow:0 0 0 2px white}
+.xp03 button:disabled{background:#edf0ef;border-color:#ccd5cf;color:#526c60;cursor:not-allowed}
+@media (hover:hover){.xp03 button:enabled:hover{box-shadow:inset 0 0 0 2px #709986}}
+@media(max-width:540px),(orientation:landscape) and (max-height:520px){
+ .xp03 {padding:14px 16px;font-size:15px}
+ .xp03 .stack{gap:10px}
+ .xp03 :is(small,.hint){font-size:13px}
+}
+.xp03 :is(.choices,.photos){display:grid;grid-template-columns:repeat(6,1fr);gap:10px;justify-items:center}
+.xp03 .photos{grid-template-columns:repeat(3,1fr);width:min(100%,240px);margin:auto}
+.xp03 :is(.choices,.photos) button{width:min(100%,64px);padding:0;aspect-ratio:1;border-radius:50%;border:1px solid var(--line);font-size:26px;position:relative}
+.xp03 .photos button{border:2px dashed #82998e}
+.xp03 .photos .p3w button:not(.e){border:1px solid var(--line)}
+.xp03 :is(.choices,.photos) img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.xp03 button[aria-pressed=true]{border:3px solid var(--ink)}
+.xp03 button[aria-pressed=true]::after{content:"✓";position:absolute;right:-3px;top:-3px;background:var(--ink);color:white;border-radius:50%;width:20px;font-size:14px;line-height:20px}
+@container(max-width:430px){.xp03 .choices{grid-template-columns:repeat(4,1fr)}}
+/* mapping: photo slots with delete badge (manage mode) */
+.xp03 .p3w{position:relative;width:min(100%,64px);aspect-ratio:1}
+.xp03 .p3w>button:first-child{width:100%}
+.xp03 .photos .phd{display:none;position:absolute;top:-6px;right:-6px;left:auto;width:26px;height:26px;min-height:0;aspect-ratio:auto;border-radius:50%;border:2px solid #fff;background:var(--red);color:#fff;font-size:17px;line-height:1;padding:0;align-items:center;justify-content:center;z-index:2}
+.xp03.manage .photos .phd{display:flex}
+.xp03.manage .photos button[aria-pressed=true]::after{display:none}
 </style><script>(function(){
 var D=document,H=D.documentElement,inF=window.top!==window;
 if(!inF&&!/[?&]embed=/.test(location.search)){location.replace('/'+location.hash);return}
