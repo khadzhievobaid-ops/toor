@@ -356,7 +356,245 @@ The illustration is decorative. Keep actual instructions as visible text.
   .x-install ol {margin:12px 0}
   .x-install ol > li {margin-bottom:10px}
   .x-install .xi-tip {padding:9px}
-}</style></head><body class="pre">
+}</style><style id="xfind">/* XOKO Games | Find us | Load after site CSS.
+   In #mbd, group the existing a.srow.lk elements as below.
+   Move the actual links with their hrefs, SVGs and handlers intact.
+   Translate the headings using the site's language selector.
+   Keep the shared header, close button and Back footer.
+   Set aria-hidden="true" on decorative .ic and .ar spans.
+
+   <div class="x-find">
+     <section>
+       <h3>Play &amp; support</h3>
+       <!-- Telegram bot, WhatsApp, Send feedback (add class is-feedback to this link) -->
+     </section>
+     <section>
+       <h3>Follow us</h3>
+       <!-- Telegram channel, Instagram, TikTok, Facebook -->
+     </section>
+   </div>
+   Each link keeps its .ic, .t (including small), and .ar children.
+   Suggested feedback subtitle: Share an idea or report a problem via Telegram.
+*/
+#mbd:has(> .x-find) {
+  padding:18px 24px;
+  overflow:auto;
+  scrollbar-width:thin;
+  scrollbar-color:#618474 #fffefa;
+  background:#fffefa;
+}
+#mbd .x-find {
+  --ink:#004526;
+  --muted:#526c60;
+  --line:#c9ded2;
+  color:var(--ink);
+  text-align:start;
+  container-type:inline-size;
+}
+#mbd .x-find * {box-sizing:border-box}
+#mbd .x-find section {margin:0;padding:0}
+#mbd .x-find section + section {margin-top:16px}
+#mbd .x-find h3 {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin:0 0 5px;
+  font:inherit;
+  font-size:16px;
+  font-weight:800;
+  line-height:1.3;
+  color:var(--ink);
+  text-transform:uppercase;
+  letter-spacing:.035em;
+}
+#mbd .x-find h3::after {content:"";flex:1;height:1px;background:var(--line)}
+#mbd .x-find a.srow.lk {
+  display:grid;
+  grid-template-columns:42px minmax(0,1fr) 24px;
+  gap:14px;
+  align-items:center;
+  margin:0;
+  padding:7px 6px;
+  height:auto;
+  min-height:58px;
+  border:0;
+  background:transparent;
+  color:var(--ink);
+  text-decoration:none;
+}
+#mbd .x-find a.srow.lk + a.srow.lk {border-top:1px solid #e0e9e3}
+#mbd .x-find .srow .ic {
+  display:grid;
+  place-items:center;
+  width:42px;
+  height:42px;
+  border-radius:12px;
+  border:1px solid #e1e9e3;
+  background:#fff;
+  box-shadow:0 1px 3px #0045260d;
+  font-size:24px;
+}
+#mbd .x-find .ic svg {width:30px;height:30px;display:block}
+#mbd .x-find .srow .t {
+  min-width:0;
+  font-size:17px;
+  font-weight:700;
+  line-height:1.25;
+  color:var(--ink);
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+#mbd .x-find .srow .t small {
+  display:block;
+  margin:2px 0 0;
+  color:var(--muted);
+  font-size:14px;
+  font-weight:400;
+  line-height:1.3;
+  opacity:1;
+}
+#mbd .x-find .srow .ar {font-size:0;color:var(--ink);opacity:1;text-align:center}
+#mbd .x-find .srow .ar::before {content:"↗";font:700 18px/1 system-ui,sans-serif}
+#mbd .x-find .is-feedback .ic {
+  font-size:0;
+  background:#e5f3ea url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23004526' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M5 18Q2 16 2 11Q2 3 12 3T22 11T12 19H9L4 22Z M7 11h.2M12 11h.2M17 11h.2'/%3E%3C/svg%3E") center/26px no-repeat;
+}
+#mbd .x-find a.srow.lk:focus-visible {outline:2px solid var(--ink);outline-offset:-2px;border-radius:10px}
+@media (hover:hover) {
+  #mbd .x-find a.srow.lk:hover {background:#edf7f0;border-radius:10px}
+}
+@media (max-width:540px),(max-height:520px) {
+  #mbd:has(> .x-find) {padding:12px 14px}
+  #mbd .x-find section + section {margin-top:12px}
+}
+@container (max-width:440px) {
+  #mbd .x-find a.srow.lk {grid-template-columns:36px minmax(0,1fr) 20px;gap:9px;padding:7px 2px}
+  #mbd .x-find .srow .ic {width:36px;height:36px}
+  #mbd .x-find .ic svg {width:26px;height:26px}
+  #mbd .x-find .srow .t {font-size:16px}
+  #mbd .x-find h3 {font-size:14px}
+}</style><style id="xrate">/* Replace XOKO-Rating.css. Keep the shared popup header and Back footer.
+   Render the following structure in #mbd. Sample data only.
+   Use actual cup totals, numeric ranks, and .is-me only for the signed-in ID.
+   Preserve server ordering. Compute win rate from wins / completed games,
+   using an em dash for zero games. Localize the labels and percentages.
+   Populate the dropdown with available games and bind the existing handler.
+   <div class="xr-game"><span class="xr-cards">10<span>♦</span> Q♠</span>
+   <select aria-label="Game"><option>TOOR</option></select></div>
+   <div class="xr-scroll" tabindex="0" role="region" aria-label="Rating">
+   <table class="lb"><thead><tr>
+   <th>Rank</th><th>Player</th>
+   <th title="Gold"><span>Gold</span></th>
+   <th title="Silver"><span>Silver</span></th>
+   <th title="Bronze"><span>Bronze</span></th>
+   <th>Games</th><th>Win rate</th></tr></thead>
+   <tbody><tr class="is-me"><td>1</td><td>Jon</td><td>20</td><td>12</td>
+   <td>8</td><td>63</td><td>31.7%</td></tr></tbody></table></div>
+*/
+#mbd:has(table.lb) {
+  padding:18px 24px;
+  background:#fffefa;
+  overflow:auto;
+  scrollbar-color:#618474 #fffefa;
+  scrollbar-width:thin;
+}
+#mbd .xr-game {
+  position:relative;
+  display:flex;
+  align-items:center;
+  color:#004526;
+}
+#mbd .xr-game select {
+  appearance:none;
+  -webkit-appearance:none;
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  min-height:60px;
+  margin:0;
+  padding:8px 42px 8px 94px;
+  background:#fffefa;
+  border:1.5px solid #004526;
+  border-radius:14px;
+  color:#004526;
+  font:inherit;
+  font-size:20px;
+  font-weight:800;
+  cursor:pointer;
+  text-overflow:ellipsis;
+}
+#mbd .xr-game select:focus-visible {outline:3px solid #19704e;outline-offset:3px}
+#mbd .xr-game::after {
+  content:"";
+  position:absolute;
+  right:20px;
+  top:50%;
+  width:10px;
+  height:10px;
+  border:solid currentColor;
+  border-width:0 2px 2px 0;
+  transform:translateY(-70%) rotate(45deg);
+  pointer-events:none;
+}
+#mbd .xr-cards {
+  position:absolute;
+  left:13px;
+  width:72px;
+  text-align:center;
+  pointer-events:none;
+  font:700 18px Georgia,serif;
+  color:#111;
+}
+#mbd .xr-cards span {color:#d80823}
+#mbd .xr-cards img {height:40px;width:auto;vertical-align:middle}
+#mbd .xr-cards img:first-child {transform:rotate(-9deg)}
+#mbd .xr-cards img + img {margin-left:-7px;transform:rotate(9deg)}
+#mbd .xr-caption {margin:12px 0;color:#526c60;font-size:16px;line-height:1.4;text-align:start}
+#mbd .xr-scroll {max-width:100%;overflow-x:auto}
+#mbd .xr-scroll {container-type:inline-size}
+#mbd table.lb {
+  width:100%;border-spacing:0;border-collapse:separate;
+  color:#004526;font-variant-numeric:tabular-nums;
+}
+#mbd .lb tr > :is(th,td) {
+  padding:6px 4px;height:44px;box-sizing:border-box;
+  text-align:center;vertical-align:middle;font-size:16px;
+  color:#004526;border:none;border-bottom:1px solid #d5e4dc;
+}
+#mbd .lb tr > th {background:#e5f3ea;font-size:14px;font-weight:700}
+#mbd .lb th:first-child {border-radius:10px 0 0 10px}
+#mbd .lb th:last-child {border-radius:0 10px 10px 0}
+#mbd .lb tr > :nth-child(2) {text-align:left;width:26%;overflow-wrap:anywhere;white-space:normal}
+#mbd .lb tr > td:nth-child(n+3) {white-space:nowrap}
+#mbd .lb tr.is-me td {background:#e5f3ea;font-weight:700}
+#mbd .lb tr.is-me td:first-child {box-shadow:inset 3px 0 #004526}
+#mbd .lb th:nth-child(3) {--cup:#D4A017}
+#mbd .lb th:nth-child(4) {--cup:#A7AFBA}
+#mbd .lb th:nth-child(5) {--cup:#B87333}
+@supports (mask-image:url("")) or (-webkit-mask-image:url("")) {
+  #mbd .lb th:nth-child(n+3):nth-child(-n+5)::before {
+    content:"";display:block;width:26px;height:26px;margin:0 auto 2px;
+    background:var(--cup);
+    --shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M5 2h14v2h4v3q0 6-7 7l-3 2v3h4v3H7v-3h4v-3l-3-2Q1 13 1 7V4h4zM5 6H3q0 4 3.5 5Q5 9 5 6M19 6h2q0 4-3.5 5Q19 9 19 6'/%3E%3C/svg%3E");
+    -webkit-mask:var(--shape) center/contain no-repeat;
+    mask:var(--shape) center/contain no-repeat;
+  }
+  @container (max-width:510px) {
+    #mbd .lb th:nth-child(n+3):nth-child(-n+5) span {
+      position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
+    }
+    #mbd .lb th:nth-child(n+3):nth-child(-n+5)::before {width:21px;height:21px;margin:auto}
+  }
+}
+@container (max-width:510px) {
+  #mbd .lb tr > :is(th,td) {font-size:13px;padding:5px 2px}
+  #mbd .lb tr > th {font-size:12px}
+  #mbd .lb tr > :nth-child(2) {width:23%}
+}
+@media(max-width:560px),(max-height:500px) {
+  #mbd:has(table.lb) {padding:10px}
+  #mbd .xr-game select {min-height:48px;font-size:17px}
+}#mbd:has(.xr-game){padding:18px 24px;background:#fffefa;overflow:auto;scrollbar-color:#618474 #fffefa;scrollbar-width:thin}@media(max-width:560px),(max-height:500px){#mbd:has(.xr-game){padding:10px}}#mbd .lb th{opacity:1}#mbd .xr-scroll{margin-top:14px}#mbd .xr-game + .hint,#mbd .xr-body>.hint{margin-top:14px}</style></head><body class="pre">
 <div id="v1">
  <div class="top" id="top"><span class="lft hide" id="lft"><span class="av2" id="av2"></span><span class="who"><b id="wn"></b><small id="wi"></small></span></span><a class="btn" id="signin" href="/index.html"></a><span class="rt"><span class="coin hide" id="coinp"><svg viewBox="0 0 24 24" class="gc"><defs><linearGradient id="xkg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE27A"/><stop offset=".55" stop-color="#F2B72A"/><stop offset="1" stop-color="#C98A0B"/></linearGradient></defs><circle cx="12" cy="12" r="11" fill="#B77A05"/><circle cx="12" cy="12" r="9.8" fill="url(#xkg2)"/><circle cx="12" cy="12" r="7.6" fill="none" stroke="#B77A05" stroke-width="1" opacity=".75"/><path d="M8.4 8.4l7.2 7.2M15.6 8.4l-7.2 7.2" stroke="#00432D" stroke-width="2.7" stroke-linecap="round"/></svg><b id="coinv"></b></span></span></div>
  <div class="hero" id="hero"><svg id="lg" viewBox="0 150 1085 470" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="XOKO Games"></svg></div>
@@ -436,14 +674,33 @@ mdl.addEventListener('click',function(e){if(e.target===mdl)mHide()});document.ad
 function goGame(open){try{if(open)sessionStorage.setItem('xoko-open',open)}catch(e){}location.href='/index.html'}
 var KT={games:L('Все игры','All games'),rules:L('Правила','How to play'),rating:L('Рейтинг','Rating')};
 function listView(kind){
+ if(kind==='rating'){detail('rating',GAMES[0]);return}
  var w=document.createElement('div');
  if(kind!=='games'){var h=document.createElement('p');h.className='hint';h.textContent=L('Выбери игру.','Choose a game.');w.appendChild(h)}
  var gr=document.createElement('div');gr.className='grid';
  GAMES.forEach(function(g){var e=document.createElement('div');e.className='soon';e.innerHTML='<span class="sn"><span>'+esc(ru?g.ru:g.en)+'</span>'+(g.st==='soon'?'<small>'+T.s+'</small>':'')+'</span><span class="pr">'+sprite(g.c[0])+sprite(g.c[1])+'</span>';e.onclick=function(){detail(kind,g)};gr.appendChild(e)});
  w.appendChild(gr);mShow(KT[kind],w,null)
 }
+function ratingNative(g){
+ var nm=ru?g.ru:g.en,w=document.createElement('div'),ST=['\u2663','\u2666','\u2665','\u2660'],RK=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+ function cs(c){return RK[c[0]]+(c[1]==1||c[1]==2?'<span>'+ST[c[1]]+'</span>':ST[c[1]])}
+ var hd=document.createElement('div');hd.className='xr-game';
+ hd.innerHTML='<span class="xr-cards" aria-hidden="true">'+cs(g.c[0])+' '+cs(g.c[1])+'</span><select aria-label="'+L('Игра','Game')+'">'+GAMES.map(function(x,i){return '<option value="'+i+'"'+(x===g?' selected':'')+'>'+esc(ru?x.ru:x.en)+(x.st==='open'?'':' \u00b7 '+L('скоро','soon'))+'</option>'}).join('')+'</select>';
+ hd.querySelector('select').onchange=function(){detail('rating',GAMES[+this.value])};
+ var bd=document.createElement('div');bd.className='xr-body';w.appendChild(hd);w.appendChild(bd);
+ mShow(KT.rating+' \u00b7 '+nm,w,null);
+ if(g.st!=='open'){bd.innerHTML=soonNote(g);return}
+ bd.innerHTML='<p class="hint">'+L('Загрузка…','Loading…')+'</p>';
+ fetch('/api/top',{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.json()}).then(function(r){
+  if(!r||!r.top||!r.top.length){bd.innerHTML='<p class="hint">'+L('Пока нет сыгранных игр.','No games played yet.')+'</p>';return}
+  function pc(x){var n=x.games||0;if(!n)return '\u2014';var v=((x.wins||0)*100/n).toFixed(1);return (ru?v.replace('.',','):v)+'%'}
+  var cup=function(a,b){return '<th title="'+a+'"><span>'+a+'</span></th>'};
+  bd.innerHTML='<div class="xr-scroll" tabindex="0" role="region" aria-label="'+KT.rating+'"><table class="lb"><thead><tr><th>'+L('Место','Rank')+'</th><th>'+L('Игрок','Player')+'</th>'+cup(L('Золото','Gold'))+cup(L('Серебро','Silver'))+cup(L('Бронза','Bronze'))+'<th>'+L('Игры','Games')+'</th><th>'+L('Побед','Win rate')+'</th></tr></thead><tbody>'+r.top.map(function(x){return '<tr'+(x.me?' class="is-me"':'')+'><td>'+x.rank+'</td><td>'+esc(x.name||'')+'</td><td>'+(x.wins||0)+'</td><td>'+(x.s2||0)+'</td><td>'+(x.s3||0)+'</td><td>'+(x.games||0)+'</td><td>'+pc(x)+'</td></tr>'}).join('')+'</tbody></table></div>'+(r.me&&!r.top.some(function(x){return x.me})?'<p class="hint" style="margin-top:12px">'+L('Твоё место: ','Your rank: ')+r.me.rank+'</p>':'');
+ }).catch(function(){bd.innerHTML='<p class="hint">'+L('Не удалось загрузить. Попробуй позже.','Could not load. Try again later.')+'</p>'});
+}
 function soonNote(g){return '<p class="hint">'+esc(ru?g.ru:g.en)+' — '+L('скоро в XOKO Games. Здесь появятся подробности.','coming soon to XOKO Games. Details will appear here.')+'</p>'}
 function detail(kind,g){
+ if(kind==='rating'){ratingNative(g);return}
  var back=function(){listView(kind)},nm=ru?g.ru:g.en,w=document.createElement('div');
  if(kind==='games'){
   var d=(T.d&&T.d[g.id])||'';
@@ -466,7 +723,7 @@ function settingsView(){
 }
 function prefs(){try{return JSON.parse(localStorage.getItem('toor-prefs')||'{}')}catch(e){return {}}}
 var FIND_ROWS="<a class=\"srow lk\" href=\"https://t.me/toor_game_bot\" target=\"_blank\" rel=\"noopener\"><span class=\"ic\"><svg viewBox=\"0 0 24 24\" width=\"26\" height=\"26\" aria-hidden=\"true\"><path fill=\"#26A5E4\" d=\"M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z\"></path></svg></span><span class=\"t\">Telegram bot<small>Play, sign in, get help</small></span><span class=\"ar\">\u203a</span></a><a class=\"srow lk\" href=\"https://t.me/toor_game\" target=\"_blank\" rel=\"noopener\"><span class=\"ic\"><svg viewBox=\"0 0 24 24\" width=\"26\" height=\"26\" aria-hidden=\"true\"><path fill=\"#26A5E4\" d=\"M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z\"></path></svg></span><span class=\"t\">Telegram channel<small>News, tips and friends. Join us</small></span><span class=\"ar\">\u203a</span></a><a class=\"srow lk\" href=\"https://www.instagram.com/toor.game/\" target=\"_blank\" rel=\"noopener\"><span class=\"ic\"><svg viewBox=\"0 0 24 24\" width=\"26\" height=\"26\" aria-hidden=\"true\"><defs><linearGradient id=\"igG\" x1=\"0\" y1=\"1\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#FEDA75\"></stop><stop offset=\".3\" stop-color=\"#FA7E1E\"></stop><stop offset=\".55\" stop-color=\"#D62976\"></stop><stop offset=\".8\" stop-color=\"#962FBF\"></stop><stop offset=\"1\" stop-color=\"#4F5BD5\"></stop></linearGradient></defs><path fill=\"url(#igG)\" d=\"M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077\"></path></svg></span><span class=\"t\">Instagram<small>Follow TOOR news</small></span><span class=\"ar\">\u203a</span></a><a class=\"srow lk\" href=\"https://www.tiktok.com/@toorgame.ru\" target=\"_blank\" rel=\"noopener\"><span class=\"ic\"><svg viewBox=\"0 0 24 24\" width=\"26\" height=\"26\" aria-hidden=\"true\"><path fill=\"#000000\" d=\"M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z\"></path></svg></span><span class=\"t\">TikTok<small>Short videos and news</small></span><span class=\"ar\">\u203a</span></a><a class=\"srow lk\" href=\"https://www.facebook.com/TOOR.GAME\" target=\"_blank\" rel=\"noopener\"><span class=\"ic\"><svg viewBox=\"0 0 24 24\" width=\"26\" height=\"26\" aria-hidden=\"true\"><path fill=\"#0866FF\" d=\"M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z\"></path></svg></span><span class=\"t\">Facebook<small>Our Facebook page</small></span><span class=\"ar\">\u203a</span></a><a class=\"srow lk\" href=\"https://wa.me/79670564495\" target=\"_blank\" rel=\"noopener\"><span class=\"ic\"><svg viewBox=\"0 0 24 24\" width=\"26\" height=\"26\" aria-hidden=\"true\"><path fill=\"#25D366\" d=\"M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z\"></path></svg></span><span class=\"t\">WhatsApp<small>@toorgame \u00b7 Message us on WhatsApp</small></span><span class=\"ar\">\u203a</span></a><a class=\"srow lk\" href=\"https://t.me/toor_game_bot\" target=\"_blank\" rel=\"noopener\"><span class=\"ic\">\ud83d\udcac</span><span class=\"t\">Send feedback<small>Idea, question or problem</small></span><span class=\"ar\">\u203a</span></a>";
-function findNative(){var d=document.createElement('div');d.className='fnd';d.innerHTML=FIND_ROWS;mShow(L('Мы в сети','Find us'),d,null)}
+function findNative(){var t=document.createElement('div');t.innerHTML=FIND_ROWS;var A=[].slice.call(t.querySelectorAll('a.srow.lk'));function pick(re){for(var i=0;i<A.length;i++){if(re.test(A[i].getAttribute('href')||'')){var a=A.splice(i,1)[0];return a}}return null}var bot=A[0],fb=A.filter(function(a){return /Send feedback/.test(a.textContent)})[0];A=A.filter(function(a){return a!==fb});var wa=pick(/wa\.me/),ch=pick(/t\.me\/toor_game$/),ig=pick(/instagram/),tk=pick(/tiktok/),fbk=pick(/facebook/);bot=pick(/t\.me\/toor_game_bot/);if(fb)fb.classList.add('is-feedback');var d=document.createElement('div');d.className='x-find';function sec(h,l){var e=document.createElement('section'),x=document.createElement('h3');x.textContent=h;e.appendChild(x);l.forEach(function(a){if(a){[].forEach.call(a.querySelectorAll('.ic,.ar'),function(n){n.setAttribute('aria-hidden','true')});e.appendChild(a)}});d.appendChild(e)}sec(L('Играть и поддержка','Play & support'),[bot,wa,fb]);sec(L('Мы в соцсетях','Follow us'),[ch,ig,tk,fbk]);A.forEach(function(a){d.lastChild.appendChild(a)});mShow(L('Мы в сети','Find us'),d,null)}
 function installNative(){var T=function(e,r){return L(r,e)};var H='xokogames.com';const ua=navigator.userAgent||'';var cur=/iPhone|iPad|iPod/.test(ua)?'i':/Android/.test(ua)?'a':'d';var D={i:[T('iPhone · Safari','iPhone · Safari'),[T(`Open <b>${H}</b> in <b>Safari</b> on your iPhone.`,`Откройте <b>${H}</b> в <b>Safari</b> на iPhone.`),T('Tap the <b>menu</b> icon (<b>≡</b> or <b>⋯</b>) at the bottom of the screen.','Нажмите значок <b>меню</b> (<b>≡</b> или <b>⋯</b>) внизу экрана.'),T('Choose <b>“Share”</b> (a square with an arrow).','Выберите <b>«Поделиться»</b> (квадрат со стрелкой).'),T('Tap <b>“Show more”</b>.','Нажмите <b>«Показать больше»</b>.'),T('Tap <b>“Add to Home Screen”</b>.','Нажмите <b>«На экран “Домой”»</b>.'),T('Tap <b>“Add”</b>, then open XOKO Games from the new icon. It works like an app.','Нажмите <b>«Добавить»</b> и открывайте XOKO Games с новой иконки. Работает как приложение.')]],a:[T('Android · Chrome','Android · Chrome'),[T(`Open <b>${H}</b> in <b>Google Chrome</b> on your phone.`,`Откройте <b>${H}</b> в <b>Google Chrome</b> на телефоне.`),T('Tap the <b>⋮</b> menu (three dots) in the top right corner.','Нажмите меню <b>⋮</b> (три точки) в правом верхнем углу.'),T('Scroll the menu a little if needed.','При необходимости прокрутите меню вниз.'),T('Tap <b>“Install app”</b> (or <b>“Add to Home screen”</b>).','Нажмите <b>«Установить приложение»</b> (или <b>«Добавить на главный экран»</b>).'),T('Tap <b>“Install”</b> (or <b>“Add”</b>) to confirm.','Подтвердите: <b>«Установить»</b> (или <b>«Добавить»</b>).'),T('Open XOKO Games from the new icon on your home screen. It works like an app.','Открывайте XOKO Games с новой иконки на главном экране. Работает как приложение.')]],d:[T('Computer','Компьютер'),[T(`Open <b>${H}</b> in <b>Google Chrome</b> or <b>Edge</b>.`,`Откройте <b>${H}</b> в <b>Google Chrome</b> или <b>Edge</b>.`),T('Look at the right end of the address bar.','Посмотрите на правый край адресной строки.'),T('Click the install icon (a screen with a down arrow). If you do not see it, open the <b>⋮</b> menu and choose <b>“Install XOKO Games”</b>.','Нажмите значок установки (экран со стрелкой вниз). Если его нет — откройте меню <b>⋮</b> и выберите <b>«Установить XOKO Games»</b>.'),T('Click <b>“Install”</b>.','Нажмите <b>«Установить»</b>.'),T('XOKO Games opens in its own window and gets an icon on your desktop or in the Start menu.','XOKO Games откроется в отдельном окне и появится иконка на рабочем столе или в меню «Пуск».')]]};var TL={i:'iPhone',a:'Android',d:T('Computer','Компьютер')},TI={i:'iphone',a:'android',d:'computer'};var w=document.createElement('div');w.className='x-install';w.innerHTML='<div class="xi-tabs" role="group" aria-label="'+T('Device','Устройство')+'">'+['i','a','d'].map(function(k){return '<button type="button" data-ins="'+k+'" data-icon="'+TI[k]+'" aria-pressed="false">'+TL[k]+'</button>'}).join('')+'</div><ol aria-live="polite"></ol><p class="xi-tip"></p>';function draw(){var x=D[cur];var IC={i:[2,'share'],a:[1,'menu']};w.querySelector('ol').innerHTML=x[1].map(function(s,n){var extra='';if(cur==='d'&&n===2)extra='<div class="xi-bar" aria-hidden="true">xokogames.com<span data-icon="install"></span></div>';return '<li>'+s+extra+'</li>'}).join('');var tp=w.querySelector('.xi-tip');tp.style.display=cur==='d'?'':'none';tp.textContent=T('No install icon? Check your browser menu for an install option.','Нет значка установки? Поищите пункт установки в меню браузера.');w.querySelectorAll('[data-ins]').forEach(function(b){var on=b.dataset.ins===cur;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')})}w.querySelectorAll('[data-ins]').forEach(function(b){b.onclick=function(){cur=b.dataset.ins;draw()}});draw();mShow(L('Установить XOKO Games','Install XOKO Games'),w,null)}
 function settingsNative(){
  var DF={snd:1,vib:1,shk:1,mus:0,ntf:0,dbl:0,bub:1},P={};try{P=JSON.parse(localStorage.getItem('toor-prefs')||'{}')||{}}catch(e){}
