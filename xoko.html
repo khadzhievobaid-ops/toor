@@ -473,7 +473,7 @@ The illustration is decorative. Keep actual instructions as visible text.
   #mbd .x-find .ic svg {width:26px;height:26px}
   #mbd .x-find .srow .t {font-size:16px}
   #mbd .x-find h3 {font-size:14px}
-}</style><style id="xrate">/* Replace XOKO-Rating.css. Keep the shared popup header and Back footer.
+}</style><style id="xrdd">#mbd .xr-game{display:block}#mbd .xr-btn{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;margin:0;padding:8px 42px 8px 14px;background:#fffefa;border:1.5px solid #004526;border-radius:14px;color:#004526;font:inherit;font-size:20px;font-weight:800;cursor:pointer;text-align:start;box-shadow:none}#mbd .xr-btn:focus-visible,#mbd .xr-list:focus-visible{outline:3px solid #19704e;outline-offset:3px}#mbd .xr-pics{position:relative;display:block;flex:none;width:62px;height:44px}#mbd .xr-pics .sc{position:absolute;top:0;width:28px;border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.35)}#mbd .xr-pics .sc:first-child{left:0;transform:rotate(-9deg)}#mbd .xr-pics .sc:last-child{left:30px;transform:rotate(9deg)}#mbd .xr-pics .sc::after{display:none}#mbd .xr-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mbd .xr-list{position:absolute;z-index:6;left:0;right:0;top:calc(100% + 6px);margin:0;padding:6px;list-style:none;max-height:min(46vh,300px);overflow-y:auto;background:#fffefa;border:1.5px solid #004526;border-radius:14px;box-shadow:0 10px 28px rgba(0,69,38,.25);outline:none}#mbd .xr-list[hidden]{display:none}#mbd .xr-list li{display:flex;align-items:center;gap:12px;min-height:54px;padding:6px 10px;border-radius:10px;color:#004526;font-size:18px;font-weight:700;cursor:pointer}#mbd .xr-list li:hover,#mbd .xr-list li.hl{background:#e5f3ea}#mbd .xr-list li[aria-selected=true]{background:#e5f3ea;font-weight:800}#mbd .xr-list li small{flex:none;padding:2px 8px;border-radius:6px;background:#edf0ef;color:#53615b;font-size:12px;font-weight:600}@media(max-width:560px),(max-height:500px){#mbd .xr-btn{min-height:48px;font-size:17px;padding-left:10px}#mbd .xr-pics{width:54px;height:40px}#mbd .xr-pics .sc{width:25px}#mbd .xr-pics .sc:last-child{left:26px}#mbd .xr-list li{min-height:46px;font-size:16px}}</style><style id="xrate">/* Replace XOKO-Rating.css. Keep the shared popup header and Back footer.
    Render the following structure in #mbd. Sample data only.
    Use actual cup totals, numeric ranks, and .is-me only for the signed-in ID.
    Preserve server ordering. Compute win rate from wins / completed games,
@@ -685,8 +685,17 @@ function ratingNative(g){
  var nm=ru?g.ru:g.en,w=document.createElement('div'),ST=['\u2663','\u2666','\u2665','\u2660'],RK=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
  function cs(c){return RK[c[0]]+(c[1]==1||c[1]==2?'<span>'+ST[c[1]]+'</span>':ST[c[1]])}
  var hd=document.createElement('div');hd.className='xr-game';
- hd.innerHTML='<span class="xr-cards" aria-hidden="true">'+cs(g.c[0])+' '+cs(g.c[1])+'</span><select aria-label="'+L('Игра','Game')+'">'+GAMES.map(function(x,i){return '<option value="'+i+'"'+(x===g?' selected':'')+'>'+esc(ru?x.ru:x.en)+(x.st==='open'?'':' \u00b7 '+L('скоро','soon'))+'</option>'}).join('')+'</select>';
- hd.querySelector('select').onchange=function(){detail('rating',GAMES[+this.value])};
+ function pics(x){return '<span class="xr-pics" aria-hidden="true">'+sprite(x.c[0])+sprite(x.c[1])+'</span>'}
+ hd.innerHTML='<button type="button" class="xr-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="'+L('Игра','Game')+': '+esc(nm)+'">'+pics(g)+'<span class="xr-nm">'+esc(nm)+'</span></button><ul class="xr-list" role="listbox" tabindex="-1" hidden>'+GAMES.map(function(x,i){return '<li role="option" data-i="'+i+'" aria-selected="'+(x===g?'true':'false')+'">'+pics(x)+'<span class="xr-nm">'+esc(ru?x.ru:x.en)+'</span>'+(x.st==='open'?'':'<small>'+L('скоро','soon')+'</small>')+'</li>'}).join('')+'</ul>';
+ (function(){var bt=hd.querySelector('.xr-btn'),ul=hd.querySelector('.xr-list'),sel=GAMES.indexOf(g),cur=sel;
+  function op(v){ul.hidden=!v;bt.setAttribute('aria-expanded',v?'true':'false');if(v){var a=ul.children[cur];if(a)a.scrollIntoView({block:'nearest'});ul.focus()}}
+  function pk(i){if(i===sel){op(false);return}detail('rating',GAMES[i])}
+  bt.onclick=function(){op(ul.hidden)};
+  ul.onclick=function(e){var li=e.target.closest('li');if(li)pk(+li.dataset.i)};
+  ul.onkeydown=function(e){var k=e.key;if(k==='Escape'){op(false);bt.focus();e.preventDefault();e.stopPropagation()}else if(k==='ArrowDown'||k==='ArrowUp'){cur=Math.max(0,Math.min(GAMES.length-1,cur+(k==='ArrowDown'?1:-1)));[].forEach.call(ul.children,function(c,n){c.classList.toggle('hl',n===cur)});ul.children[cur].scrollIntoView({block:'nearest'});e.preventDefault()}else if(k==='Enter'||k===' '){pk(cur);e.preventDefault()}};
+  bt.onkeydown=function(e){if(e.key==='ArrowDown'||e.key==='ArrowUp'){op(true);e.preventDefault()}};
+  document.addEventListener('click',function f(e){if(!hd.isConnected){document.removeEventListener('click',f);return}if(!hd.contains(e.target))op(false)});
+ })();
  var bd=document.createElement('div');bd.className='xr-body';w.appendChild(hd);w.appendChild(bd);
  mShow(KT.rating+' \u00b7 '+nm,w,null);
  if(g.st!=='open'){bd.innerHTML=soonNote(g);return}
