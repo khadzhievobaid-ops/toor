@@ -473,7 +473,181 @@ The illustration is decorative. Keep actual instructions as visible text.
   #mbd .x-find .ic svg {width:26px;height:26px}
   #mbd .x-find .srow .t {font-size:16px}
   #mbd .x-find h3 {font-size:14px}
-}</style><style id="xrdd">#mbd .xr-game{display:block}#mbd .xr-btn{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;margin:0;padding:8px 42px 8px 14px;background:#fffefa;border:1.5px solid #004526;border-radius:14px;color:#004526;font:inherit;font-size:20px;font-weight:800;cursor:pointer;text-align:start;box-shadow:none}#mbd .xr-btn:focus-visible,#mbd .xr-list:focus-visible{outline:3px solid #19704e;outline-offset:3px}#mbd .xr-pics{position:relative;display:block;flex:none;width:62px;height:44px}#mbd .xr-pics .sc{position:absolute;top:0;width:28px;border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.35)}#mbd .xr-pics .sc:first-child{left:0;transform:rotate(-9deg)}#mbd .xr-pics .sc:last-child{left:30px;transform:rotate(9deg)}#mbd .xr-pics .sc::after{display:none}#mbd .xr-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mbd .xr-list{position:absolute;z-index:6;left:0;right:0;top:calc(100% + 6px);margin:0;padding:6px;list-style:none;max-height:min(46vh,300px);overflow-y:auto;background:#fffefa;border:1.5px solid #004526;border-radius:14px;box-shadow:0 10px 28px rgba(0,69,38,.25);outline:none}#mbd .xr-list[hidden]{display:none}#mbd .xr-list li{display:flex;align-items:center;gap:12px;min-height:54px;padding:6px 10px;border-radius:10px;color:#004526;font-size:18px;font-weight:700;cursor:pointer}#mbd .xr-list li:hover,#mbd .xr-list li.hl{background:#e5f3ea}#mbd .xr-list li[aria-selected=true]{background:#e5f3ea;font-weight:800}#mbd .xr-list li small{flex:none;padding:2px 8px;border-radius:6px;background:#edf0ef;color:#53615b;font-size:12px;font-weight:600}@media(max-width:560px),(max-height:500px){#mbd .xr-btn{min-height:48px;font-size:17px;padding-left:10px}#mbd .xr-pics{width:54px;height:40px}#mbd .xr-pics .sc{width:25px}#mbd .xr-pics .sc:last-child{left:26px}#mbd .xr-list li{min-height:46px;font-size:16px}}</style><style id="xrate">/* Replace XOKO-Rating.css. Keep the shared popup header and Back footer.
+}</style><style id="xrdd">#mbd .xr-game{display:block}#mbd .xr-btn{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;margin:0;padding:8px 42px 8px 14px;background:#fffefa;border:1.5px solid #004526;border-radius:14px;color:#004526;font:inherit;font-size:20px;font-weight:800;cursor:pointer;text-align:start;box-shadow:none}#mbd .xr-btn:focus-visible,#mbd .xr-list:focus-visible{outline:3px solid #19704e;outline-offset:3px}#mbd .xr-pics{position:relative;display:block;flex:none;width:62px;height:44px}#mbd .xr-pics .sc{position:absolute;top:0;width:28px;border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.35)}#mbd .xr-pics .sc:first-child{left:0;transform:rotate(-9deg)}#mbd .xr-pics .sc:last-child{left:30px;transform:rotate(9deg)}#mbd .xr-pics .sc::after{display:none}#mbd .xr-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mbd .xr-list{position:absolute;z-index:6;left:0;right:0;top:calc(100% + 6px);margin:0;padding:6px;list-style:none;max-height:min(46vh,300px);overflow-y:auto;background:#fffefa;border:1.5px solid #004526;border-radius:14px;box-shadow:0 10px 28px rgba(0,69,38,.25);outline:none}#mbd .xr-list[hidden]{display:none}#mbd .xr-list li{display:flex;align-items:center;gap:12px;min-height:54px;padding:6px 10px;border-radius:10px;color:#004526;font-size:18px;font-weight:700;cursor:pointer}#mbd .xr-list li:hover,#mbd .xr-list li.hl{background:#e5f3ea}#mbd .xr-list li[aria-selected=true]{background:#e5f3ea;font-weight:800}#mbd .xr-list li small{flex:none;padding:2px 8px;border-radius:6px;background:#edf0ef;color:#53615b;font-size:12px;font-weight:600}@media(max-width:560px),(max-height:500px){#mbd .xr-btn{min-height:48px;font-size:17px;padding-left:10px}#mbd .xr-pics{width:54px;height:40px}#mbd .xr-pics .sc{width:25px}#mbd .xr-pics .sc:last-child{left:26px}#mbd .xr-list li{min-height:46px;font-size:16px}}</style><style id="xhow">@charset "UTF-8";
+/* XOKO Games • How to play
+Load after the site stylesheet. Keep the existing modal title, X and Back.
+Copy the sample below into #mbd for this popup only. The radio group and
+details work without JS. Use unique IDs and radio name for each instance.
+Populate the game select and replace the sample content using the site's
+translations and per-game data. Open the current game by default. Insert
+the complete rules, strategy and controls before release.
+
+<div class="xh">
+  <div class="xh-game">
+    <span aria-hidden="true"><i>10♦</i><i>Q♠</i></span>
+    <select aria-label="Game"><option value="toor">TOOR</option></select>
+  </div>
+  <div class="xh-tabs" role="group" aria-label="Guide section">
+    <input type="radio" name="xh-topic" id="xh-r" checked aria-controls="xh-rules">
+    <label for="xh-r">Rules</label>
+    <input type="radio" name="xh-topic" id="xh-s" aria-controls="xh-strategy">
+    <label for="xh-s">Strategy</label>
+    <input type="radio" name="xh-topic" id="xh-c" aria-controls="xh-controls">
+    <label for="xh-c">Game controls</label>
+    <section id="xh-rules" aria-label="Rules">
+      <details open class="xh-quick">
+        <summary>Quick start</summary>
+        <h3>4 players • 13 rounds</h3>
+        <p>The lowest total score wins.</p>
+        <h4>Scoring cards</h4>
+        <div class="xh-cards">
+          <div class="red"><b>10<br>♦</b><span>3 points</span></div>
+          <div><b>J<br>♣</b><span>5 points</span></div>
+          <div><b>Q<br>♠</b><span>9 points</span></div>
+          <div class="red"><b>A<br>♥</b><span>1 per heart</span></div>
+        </div>
+        <ol>
+          <li>Deal 13 cards to each player.</li>
+          <li>In Round 1, the player with 2♣ can lead any card.</li>
+          <li>Follow suit if you can. The highest card of the suit led wins the trick.</li>
+        </ol>
+      </details>
+      <details><summary>First-trick exceptions</summary>
+        <p>You can lead J♣ even if you hold other clubs. When following clubs on the first trick, play another club if you have one. If J♣ is your only club, you can play it.</p>
+        <p>If clubs are led and you have no clubs, play a card without points if possible.</p>
+      </details>
+      <details><summary>Full rules</summary><!-- Insert the nine rule sections here. --></details>
+    </section>
+    <section id="xh-strategy" aria-label="Strategy">
+      <details open><summary>Keep low cards</summary><p>If Q♣ is winning and you play last with 3♣ and 9♣, play 9♣. Save 3♣ for later.</p></details>
+    </section>
+    <section id="xh-controls" aria-label="Game controls">
+      <details open><summary>Tap twice to play</summary><p>Turn this on in Settings to help prevent accidental plays.</p></details>
+    </section>
+  </div>
+</div>
+*/
+#mbd:has(> .xh) {
+  padding:18px 24px;
+  overflow:auto;
+  background:#fffefa;
+  scrollbar-width:thin;
+  scrollbar-color:#618474 #fffefa;
+}
+#mbd .xh {
+  --green:#004526;
+  --red:#d80823;
+  --mint:#e5f3ea;
+  --muted:#526c60;
+  color:var(--green);
+  font-size:16px;
+  line-height:1.45;
+  container-type:inline-size;
+  text-align:start;
+  overflow-wrap:anywhere;
+}
+.xh *, .xh *::before, .xh *::after {box-sizing:border-box}
+.xh .xh-game {position:relative;display:flex;align-items:center;margin-bottom:14px}
+.xh .xh-game select {
+  appearance:none;
+  width:100%;
+  min-height:60px;
+  border:2px solid var(--green);
+  border-radius:14px;
+  background:transparent;
+  color:var(--green);
+  font:inherit;
+  font-size:20px;
+  font-weight:800;
+  padding:6px 42px 6px 88px;
+  cursor:pointer;
+  text-overflow:ellipsis;
+}
+.xh .xh-game span {position:absolute;left:16px;display:flex;pointer-events:none}
+.xh .xh-game i {
+  display:grid;place-items:center;width:30px;height:40px;
+  background:white;border-radius:4px;color:#111;
+  box-shadow:0 2px 6px #0002;font:bold 14px Georgia,serif;
+  transform:rotate(8deg);
+}
+.xh .xh-game i:first-child {color:var(--red);transform:rotate(-9deg);margin-right:-4px}
+.xh .xh-game::after,.xh summary::after {
+  content:"";width:11px;height:11px;flex:none;
+  border-right:3px solid currentColor;border-bottom:3px solid currentColor;
+  transform:translateY(-2px) rotate(45deg);
+}
+.xh .xh-game::after {position:absolute;right:19px;pointer-events:none}
+.xh .xh-tabs {position:relative;display:grid;grid-template-columns:29fr 30fr 41fr}
+.xh .xh-tabs > input {
+  position:absolute;display:block;width:1px;height:1px;
+  clip-path:inset(50%);overflow:hidden;white-space:nowrap;
+}
+.xh .xh-tabs > label {
+  display:grid;place-items:center;min-height:46px;padding:5px;
+  text-align:center;line-height:1.2;font-size:16px;font-weight:700;
+  border:1.5px solid var(--green);cursor:pointer;margin:0;
+}
+.xh .xh-tabs > label:first-of-type {border-radius:12px 0 0 12px}
+.xh .xh-tabs > label:nth-of-type(2) {border-inline:0}
+.xh .xh-tabs > label:last-of-type {border-radius:0 12px 12px 0}
+.xh .xh-tabs > input:checked + label {color:white;background:var(--green)}
+.xh .xh-tabs > input:focus-visible + label,.xh :is(select,summary):focus-visible {
+  outline:3px solid #21815d;outline-offset:3px;
+}
+.xh .xh-tabs > section {display:none;grid-column:1/-1;min-width:0;margin-top:12px}
+#xh-r:checked ~ #xh-rules,#xh-s:checked ~ #xh-strategy,#xh-c:checked ~ #xh-controls {display:block}
+.xh details {margin:0 0 10px}
+.xh summary {
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  min-height:46px;padding:9px 16px;list-style:none;cursor:pointer;
+  background:var(--mint);border-radius:12px;font-size:17px;font-weight:750;
+}
+.xh summary::-webkit-details-marker {display:none}
+.xh details[open] > summary::after {transform:translateY(2px) rotate(225deg)}
+.xh .xh-quick > summary {
+  background:transparent;border-radius:0;border-bottom:2px solid var(--green);
+  padding:4px 10px 6px 0;font-size:22px;font-weight:800;
+}
+.xh h3,.xh h4 {margin:10px 0 3px;color:var(--green);line-height:1.25;font-weight:800}
+.xh h3 {font-size:21px}
+.xh h4 {font-size:19px}
+.xh p {margin:8px 0;color:var(--muted)}
+.xh h3 + p {margin-top:0}
+.xh .xh-cards {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0 16px}
+.xh .xh-cards > div {display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.xh .xh-cards b {
+  display:grid;place-content:center;width:min(74px,90%);aspect-ratio:4/5;
+  background:white;color:#111;border:1px solid #e6e5df;border-radius:7px;
+  box-shadow:0 2px 6px #0002;font:bold clamp(21px,7cqi,34px)/1 Georgia,serif;
+}
+.xh .xh-cards .red b {color:var(--red)}
+.xh .xh-cards span {
+  display:grid;place-items:center;flex:1;min-height:28px;width:min(100%,118px);
+  border-radius:16px;background:var(--green);color:white;
+  font-size:14px;line-height:1.2;font-weight:700;padding:4px;
+}
+.xh .xh-cards .red span {background:var(--red)}
+.xh .xh-quick ol {counter-reset:step;list-style:none;padding:0;margin:12px 0 18px}
+.xh .xh-quick li {
+  position:relative;counter-increment:step;min-height:30px;
+  padding:3px 0 0 41px;margin:8px 0;color:#161c19;
+}
+.xh .xh-quick li::before {
+  content:counter(step);position:absolute;left:0;top:0;
+  display:grid;place-items:center;width:30px;height:30px;
+  border-radius:50%;background:var(--green);color:white;font-weight:700;
+}
+@container (max-width:440px) {
+  .xh .xh-game select {min-height:52px;font-size:18px}
+  .xh .xh-tabs > label {font-size:14px;padding:4px 2px}
+  .xh .xh-cards span {font-size:12px}
+  .xh .xh-quick > summary,.xh h3 {font-size:18px}
+  .xh summary {font-size:16px}
+}
+@media (max-width:540px),(max-height:520px) {
+  #mbd:has(> .xh) {padding:12px}
+  #mbd .xh {font-size:15px}
+}#mbd .xh .xr-game{margin-bottom:14px}.xh details>:not(summary){margin-left:0}.xh details[open]>summary{margin-bottom:8px}.xh .xh-fr h2{font-size:18px;line-height:1.25;margin:18px 0 4px;color:#004526}.xh .xh-fr h2 span{display:inline-grid;place-items:center;width:28px;height:28px;margin-right:8px;border-radius:50%;background:#004526;color:#fff;font-size:13px;vertical-align:middle}.xh .xh-fr p{color:#161c19}.xh .xh-fr aside{background:#e5f3ea;border-left:4px solid #004526;border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0}.xh .xh-fr table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}.xh .xh-fr th{background:#004526;color:#fff;text-align:left;padding:7px}.xh .xh-fr td{padding:7px;border-bottom:1px solid #d5e4dc;vertical-align:top}.xh .xh-fr td:first-child{font-weight:700;width:31%}.xh .xh-fr em{color:#d80823;font-style:normal}.xh .xh-fr small{color:#526c60}.xh .xh-fr .xh-pr{margin:4px 0 8px}.xh .xh-fr .xh-pr a{color:#004526;font-weight:700}.xh p i{display:block;margin-top:6px;padding:8px 12px;background:#f3f7f4;border-radius:10px;font-style:normal;color:#33483e}.xh p b{color:#004526}</style><style id="xrate">/* Replace XOKO-Rating.css. Keep the shared popup header and Back footer.
    Render the following structure in #mbd. Sample data only.
    Use actual cup totals, numeric ranks, and .is-me only for the signed-in ID.
    Preserve server ordering. Compute win rate from wins / completed games,
@@ -674,28 +848,31 @@ mdl.addEventListener('click',function(e){if(e.target===mdl)mHide()});document.ad
 function goGame(open){try{if(open)sessionStorage.setItem('xoko-open',open)}catch(e){}location.href='/index.html'}
 var KT={games:L('Все игры','All games'),rules:L('Правила','How to play'),rating:L('Рейтинг','Rating')};
 function listView(kind){
- if(kind==='rating'){detail('rating',GAMES[0]);return}
+ if(kind==='rating'||kind==='rules'){detail(kind,GAMES[0]);return}
  var w=document.createElement('div');
  if(kind!=='games'){var h=document.createElement('p');h.className='hint';h.textContent=L('Выбери игру.','Choose a game.');w.appendChild(h)}
  var gr=document.createElement('div');gr.className='grid';
  GAMES.forEach(function(g){var e=document.createElement('div');e.className='soon';e.innerHTML='<span class="sn"><span>'+esc(ru?g.ru:g.en)+'</span>'+(g.st==='soon'?'<small>'+T.s+'</small>':'')+'</span><span class="pr">'+sprite(g.c[0])+sprite(g.c[1])+'</span>';e.onclick=function(){detail(kind,g)};gr.appendChild(e)});
  w.appendChild(gr);mShow(KT[kind],w,null)
 }
-function ratingNative(g){
- var nm=ru?g.ru:g.en,w=document.createElement('div'),ST=['\u2663','\u2666','\u2665','\u2660'],RK=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
- function cs(c){return RK[c[0]]+(c[1]==1||c[1]==2?'<span>'+ST[c[1]]+'</span>':ST[c[1]])}
+function gameDD(g,kind){var nm=ru?g.ru:g.en;
  var hd=document.createElement('div');hd.className='xr-game';
  function pics(x){return '<span class="xr-pics" aria-hidden="true">'+sprite(x.c[0])+sprite(x.c[1])+'</span>'}
  hd.innerHTML='<button type="button" class="xr-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="'+L('Игра','Game')+': '+esc(nm)+'">'+pics(g)+'<span class="xr-nm">'+esc(nm)+'</span></button><ul class="xr-list" role="listbox" tabindex="-1" hidden>'+GAMES.map(function(x,i){return '<li role="option" data-i="'+i+'" aria-selected="'+(x===g?'true':'false')+'">'+pics(x)+'<span class="xr-nm">'+esc(ru?x.ru:x.en)+'</span>'+(x.st==='open'?'':'<small>'+L('скоро','soon')+'</small>')+'</li>'}).join('')+'</ul>';
  (function(){var bt=hd.querySelector('.xr-btn'),ul=hd.querySelector('.xr-list'),sel=GAMES.indexOf(g),cur=sel;
   function op(v){ul.hidden=!v;bt.setAttribute('aria-expanded',v?'true':'false');if(v){var a=ul.children[cur];if(a)a.scrollIntoView({block:'nearest'});ul.focus()}}
-  function pk(i){if(i===sel){op(false);return}detail('rating',GAMES[i])}
+  function pk(i){if(i===sel){op(false);return}detail(kind,GAMES[i])}
   bt.onclick=function(){op(ul.hidden)};
   ul.onclick=function(e){var li=e.target.closest('li');if(li)pk(+li.dataset.i)};
   ul.onkeydown=function(e){var k=e.key;if(k==='Escape'){op(false);bt.focus();e.preventDefault();e.stopPropagation()}else if(k==='ArrowDown'||k==='ArrowUp'){cur=Math.max(0,Math.min(GAMES.length-1,cur+(k==='ArrowDown'?1:-1)));[].forEach.call(ul.children,function(c,n){c.classList.toggle('hl',n===cur)});ul.children[cur].scrollIntoView({block:'nearest'});e.preventDefault()}else if(k==='Enter'||k===' '){pk(cur);e.preventDefault()}};
   bt.onkeydown=function(e){if(e.key==='ArrowDown'||e.key==='ArrowUp'){op(true);e.preventDefault()}};
   document.addEventListener('click',function f(e){if(!hd.isConnected){document.removeEventListener('click',f);return}if(!hd.contains(e.target))op(false)});
  })();
+ return hd}
+function ratingNative(g){
+ var nm=ru?g.ru:g.en,w=document.createElement('div'),ST=['\u2663','\u2666','\u2665','\u2660'],RK=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+ function cs(c){return RK[c[0]]+(c[1]==1||c[1]==2?'<span>'+ST[c[1]]+'</span>':ST[c[1]])}
+ var hd=gameDD(g,'rating');
  var bd=document.createElement('div');bd.className='xr-body';w.appendChild(hd);w.appendChild(bd);
  mShow(KT.rating+' \u00b7 '+nm,w,null);
  if(g.st!=='open'){bd.innerHTML=soonNote(g);return}
@@ -707,9 +884,37 @@ function ratingNative(g){
   bd.innerHTML='<div class="xr-scroll" tabindex="0" role="region" aria-label="'+KT.rating+'"><table class="lb"><thead><tr><th>'+L('Место','Rank')+'</th><th>'+L('Игрок','Player')+'</th>'+cup(L('Золото','Gold'))+cup(L('Серебро','Silver'))+cup(L('Бронза','Bronze'))+'<th>'+L('Игры','Games')+'</th><th>'+L('Побед','Win rate')+'</th></tr></thead><tbody>'+r.top.map(function(x){return '<tr'+(x.me?' class="is-me"':'')+'><td>'+x.rank+'</td><td>'+esc(x.name||'')+'</td><td>'+(x.wins||0)+'</td><td>'+(x.s2||0)+'</td><td>'+(x.s3||0)+'</td><td>'+(x.games||0)+'</td><td>'+pc(x)+'</td></tr>'}).join('')+'</tbody></table></div>'+(r.me&&!r.top.some(function(x){return x.me})?'<p class="hint" style="margin-top:12px">'+L('Твоё место: ','Your rank: ')+r.me.rank+'</p>':'');
  }).catch(function(){bd.innerHTML='<p class="hint">'+L('Не удалось загрузить. Попробуй позже.','Could not load. Try again later.')+'</p>'});
 }
+var STRAT={"en":["<b>How to win at TOOR</b>\nAfter 13 rounds, the lowest total wins. Your first goal is to avoid collecting point cards. Sometimes taking a few points now can save you many more later.\n\n♥ 1 · 10♦ 3 · J♣ 5 · Q♠ 9\n\n1. <b>Look for trouble in your hand</b>\nCheck which suits you have the fewest cards in. Then look for high cards with no low cards of the same suit to protect you. A low card gives you a way to follow suit without winning a dangerous trick.\n\n2. <b>Play your highest safe card</b>\nIf someone still has a turn after you, look at the highest card of the suit led. When you want to avoid the trick, play the highest card you can that stays below it. Save your lower cards for later.\n<i>Which card would you play?: The first two cards are 9♣ and 4♣. You hold 2♣, 8♣ and Q♣. Play the 8♣. The 9♣ still beats it, and you keep the 2♣. Playing the Q♣ would let the last player give you points.</i>\n\n3. <b>Use the advantage of playing last</b>\nYou can see exactly what the trick will cost. If the trick has points, try to stay below the winning card. If there are no points, you can often use a high card safely, provided it adds no points and you are happy to lead next. If you have to win, consider using your highest card without points. Save a high card if you may need it to stop a BIG WIN.\n\n4. <b>Try to run out of one suit</b>\nIf you have only one diamond, playing it early can give you more choices later. The next time diamonds are led, you can discard a dangerous card such as the Q♠. A card from another suit cannot win the trick. Remember the first trick. You can lead with J♣ even if you hold other clubs. If someone else leads a club, you can play J♣ only if it is your only club. With no clubs, discard a card without points if possible. If another suit is led and you cannot follow it, you can discard J♣.\n\n5. <b>Watch which cards are still out</b>\nStart by tracking the Q♠, J♣ and 10♦. Notice who runs out of each suit. Even after the 10♦ has gone, a high diamond can win a trick full of hearts. If all higher diamonds have been played, your 9♦ may now be the highest one left.","<b>How to avoid last place</b>\nIf first place looks out of reach, aim to finish one place higher. If you are in fourth place, focus on catching the player in third. The game reveals exact totals only at the end.\n\n6. <b>Know who will take your points</b>\nWhen you play last and cannot follow suit, you know who will win the trick. If that player is your closest rival, you can give them a point card. If someone else is winning, weigh the safety of discarding it now against the risk of taking it yourself later. When you are in third place, watch the player in fourth. A small lead can disappear in one trick. Avoid taking points yourself just to hurt another player.\n<i>Last-round example: You estimate that you have 81 points and Alex has 78. Alex is winning a diamond trick. You play last and have no diamonds. Discarding the J♣ gives Alex 5 points. That puts Alex at 83 and you at 81, ahead by 2, if nothing else changes.</i>\n\n7. <b>Remember where a single point goes</b>\nAnyone who finishes the round with exactly 1 point transfers it to the player who took the Q♠. A single heart may therefore help your rival escape. Two hearts taken by the same player stay with that player.\n\n8. <b>Protect your streak and watch your rivals</b>\nAfter two rounds without points, a third earns a −10 bonus. Later milestones earn −20 at six rounds, −30 at nine and −40 at twelve. When you are close, keeping a low card for the last few tricks can protect your bonus. If a rival is close to a bonus, look for a safe way to give them at least 2 points. One heart can transfer away. Avoid helping anyone collect all 30.\n\n9. <b>Stop a BIG WIN before it is too late</b>\nIf one player is collecting every point card, track what remains. Keep a high card that can win a valuable trick. When you can discard, save point cards for tricks another player will win. Once someone else takes at least 2 points, the attempt is over.\n<i>Why two points matter: A 29–1 split becomes 30–0 after the transfer. The winner scores −30 and you score +30, a 60-point gap. Taking the 10♦ yourself costs 3 points but blocks the BIG WIN. A 28–1–1 split still becomes 30–0–0 if the player with 28 took the Q♠.</i>\n\n10. <b>Decide whether to go for all 30</b>\nTry only if you can win the remaining point cards or receive the last single points through transfers. If another player already has 2 points, switch back to avoiding points.","<b>How to play Round 13</b>\nFinal totals decide the result. If players tie for the lowest or highest total, compare their recorded Round 13 scores within each group. Count transfers, BIG WIN scores and bonuses only once.\n\n11. <b>Know when a tie is enough to win</b>\nIf you start Round 13 five points behind the leader, scoring five fewer points brings you level. You win the tie-break because your Round 13 score is lower.\n<i>Playing for first: Alex starts on 55 and Mike on 50. Alex takes 2 points and Mike takes 7. Both finish on 57, the lowest total. Alex wins. Dima finishes on 129 (120 + 9) and Jon on 147 (135 + 12).</i>\n\n12. <b>Escape last place by closing the gap</b>\nIf you are last, track the player just ahead. When you play last in a trick and cannot follow suit, check who will take your discard. Give that rival points when it is safe.\n<i>Playing to stay out of last: Jon starts on 130 and Dima on 125. Jon takes 5 and Dima takes 10. Both finish on 135, the highest total. Dima loses because he took more in Round 13. Alex finishes on 46 (40 + 6) and Mike on 69 (60 + 9).</i>\n\n13. <b>Protect your lead</b>\nIf you lead by 3, taking 3 more points than your closest rival costs you the tie-break. If they take 4, aim for 6 or fewer. Save a low card to avoid a costly late trick.\n\n14. <b>Track scores before the numbers disappear</b>\nKeep a running total for each player while the latest scores are visible. Record the displayed scores, including negative numbers. After Round 12, estimate the gaps above and below you.\n\n15. <b>Watch for a final zero bonus</b>\nIf your zero streak began in Round 11, a third zero earns −10 in Round 13. To stop a rival’s streak, aim to give them at least 2 points safely. A single heart can transfer away.\n\n16. <b>Recognize a shared result</b>\nIf you and a rival start level and both score 5, you share the win if your totals are lowest. Avoid risking that result for a solo win. If two players tie on the highest total and both score 10, both lose. Resolve each pair separately. There is no extra round.","<b>The Golden Rules of TOOR</b>\n✅ Play high when safe.\n✅ Save low cards for dangerous tricks.\n✅ Track the cards still out.\n✅ Know who will take your points.\n✅ Stop a BIG WIN by making sure someone else takes at least 2 points.\n✅ Protect your zero streak.\n✅ If you cannot win, fight to escape last place.\n✅ In Round 13, count the gap."],"ru":["<b>Как выигрывать в TOOR</b>\nПосле 13 раундов побеждает тот, у кого меньше всего очков. Ваша главная цель — не брать карты с очками. Иногда взять несколько очков сейчас — значит сэкономить гораздо больше потом.\n\n♥ 1 · 10♦ 3 · J♣ 5 · Q♠ 9\n\n1. <b>Найдите опасности в своей руке</b>\nПосмотрите, в каких мастях у вас меньше всего карт. Затем найдите старшие карты без младших карт той же масти, которые бы их защищали. Младшая карта позволяет ответить в масть и не взять опасную взятку.\n\n2. <b>Играйте самую высокую безопасную карту</b>\nЕсли после вас ещё кто-то ходит, посмотрите на самую старшую карту заданной масти. Когда хотите не брать взятку, кладите самую высокую карту, которая остаётся ниже неё. Младшие карты берегите на потом.\n<i>Какую карту вы сыграете?: Первые две карты — 9♣ и 4♣. У вас 2♣, 8♣ и Q♣. Сыграйте 8♣. 9♣ всё равно старше, а 2♣ остаётся у вас. Если сыграть Q♣, последний игрок сможет подкинуть вам очки.</i>\n\n3. <b>Используйте преимущество последнего хода</b>\nВы точно видите, чего будет стоить взятка. Если в ней есть очки, старайтесь остаться ниже выигрывающей карты. Если очков нет, часто можно безопасно сыграть старшую карту — если она не добавляет очков и вы не против ходить следующим. Если приходится брать взятку, подумайте о самой старшей карте без очков. Сберегите старшую карту, если она может понадобиться, чтобы остановить БОЛЬШУЮ ПОБЕДУ.\n\n4. <b>Постарайтесь избавиться от масти</b>\nЕсли у вас всего одна бубна, сыграйте её пораньше — потом будет больше выбора. В следующий раз, когда пойдут бубны, вы сможете сбросить опасную карту, например Q♠. Карта другой масти взятку выиграть не может. Помните про первую взятку. Вы можете зайти с J♣, даже если у вас есть другие трефы. Если кто-то другой зашёл с трефы, J♣ можно сыграть, только если она ваша единственная трефа. Если треф нет, по возможности сбросьте карту без очков. Если зашли с другой масти и вы не можете ответить, можно сбросить J♣.\n\n5. <b>Следите, какие карты ещё в игре</b>\nНачните с Q♠, J♣ и 10♦. Замечайте, у кого закончилась какая масть. Даже когда 10♦ уже вышла, старшая бубна может выиграть взятку, полную червей. Если все более старшие бубны уже сыграны, ваша 9♦ может оказаться самой высокой.","<b>Как не оказаться последним</b>\nЕсли первое место недостижимо, боритесь за место на ступень выше. Если вы четвёртый, старайтесь догнать третьего. Точные итоги игра показывает только в конце.\n\n6. <b>Знайте, кто возьмёт ваши очки</b>\nКогда вы ходите последним и не можете ответить в масть, вы знаете, кто выиграет взятку. Если это ваш ближайший соперник, вы можете отдать ему карту с очками. Если выигрывает кто-то другой, взвесьте: безопаснее сбросить её сейчас или рискнуть взять её самому позже. Если вы третий, следите за четвёртым. Небольшое преимущество может исчезнуть за одну взятку. Не берите очки сами только ради того, чтобы навредить другому игроку.\n<i>Пример для последнего раунда: По вашей оценке, у вас 81 очко, у Алекса 78. Алекс выигрывает бубновую взятку. Вы ходите последним, бубен у вас нет. Если сбросить J♣, Алекс получит 5 очков: у него станет 83, у вас 81 — вы впереди на 2, если ничего больше не изменится.</i>\n\n7. <b>Помните, куда уходит одно очко</b>\nКаждый, кто заканчивает раунд ровно с 1 очком, передаёт его тому, кто взял Q♠. Поэтому одна черва может помочь вашему сопернику выбраться. Две червы у одного игрока остаются у него.\n\n8. <b>Берегите свою серию и следите за соперниками</b>\nПосле двух раундов без очков третий приносит бонус −10. Дальше: −20 за шесть раундов, −30 за девять и −40 за двенадцать. Когда вы близко к бонусу, младшая карта, оставленная на последние взятки, может его защитить. Если соперник близок к бонусу, найдите безопасный способ дать ему хотя бы 2 очка. Одна черва «уходит». Не помогайте никому собрать все 30.\n\n9. <b>Остановите БОЛЬШУЮ ПОБЕДУ, пока не поздно</b>\nЕсли один игрок собирает все карты с очками, следите за тем, что осталось. Держите старшую карту, которая может выиграть ценную взятку. Когда можно сбросить, сберегите карты с очками для взяток, которые возьмёт другой игрок. Как только кто-то другой берёт хотя бы 2 очка, попытка сорвана.\n<i>Почему важны два очка: Расклад 29–1 после передачи становится 30–0. Победитель получает −30, вы +30 — разрыв 60 очков. Если взять 10♦ самому, это стоит 3 очка, но не даёт случиться БОЛЬШОЙ ПОБЕДЕ. Расклад 28–1–1 всё равно превращается в 30–0–0, если игрок с 28 очками взял Q♠.</i>\n\n10. <b>Решите, идти ли за всеми 30</b>\nПробуйте, только если сможете забрать оставшиеся карты с очками или получить последние одиночные очки через передачу. Если у другого игрока уже есть 2 очка, снова играйте на то, чтобы не брать очки.","<b>Как играть 13-й раунд</b>\nРезультат решают итоговые суммы. Если у игроков одинаковая наименьшая или наибольшая сумма, внутри каждой группы сравниваются записанные очки за 13-й раунд. Передачи, очки БОЛЬШОЙ ПОБЕДЫ и бонусы считаются только один раз.\n\n11. <b>Знайте, когда ничьей достаточно для победы</b>\nЕсли вы начинаете 13-й раунд на пять очков позади лидера, то набрав на пять очков меньше, вы сравняетесь с ним. Вы выигрываете тай-брейк, потому что ваш счёт за 13-й раунд меньше.\n<i>Борьба за первое место: Алекс начинает с 55, Майк — с 50. Алекс берёт 2 очка, Майк — 7. Оба заканчивают с 57 — это наименьшая сумма. Побеждает Алекс. Дима заканчивает со 129 (120 + 9), Джон — со 147 (135 + 12).</i>\n\n12. <b>Выберитесь с последнего места, сократив разрыв</b>\nЕсли вы последний, следите за игроком, который чуть выше. Когда вы ходите последним и не можете ответить в масть, проверьте, кто возьмёт ваш сброс. Давайте этому сопернику очки, когда это безопасно.\n<i>Борьба за выход из последних: Джон начинает со 130, Дима — со 125. Джон берёт 5, Дима — 10. Оба заканчивают со 135 — это наибольшая сумма. Дима проигрывает, потому что взял больше в 13-м раунде. Алекс заканчивает с 46 (40 + 6), Майк — с 69 (60 + 9).</i>\n\n13. <b>Защитите своё лидерство</b>\nЕсли вы впереди на 3, то взять на 3 очка больше ближайшего соперника — значит проиграть тай-брейк. Если он возьмёт 4, ваша цель — 6 или меньше. Оставьте младшую карту, чтобы избежать дорогой поздней взятки.\n\n14. <b>Считайте очки, пока числа видны</b>\nВедите текущую сумму каждого игрока, пока видны последние результаты. Записывайте показанные числа, в том числе отрицательные. После 12-го раунда оцените разрыв с игроками выше и ниже вас.\n\n15. <b>Следите за последним бонусом за нули</b>\nЕсли ваша серия нулей началась в 11-м раунде, третий ноль принесёт −10 в 13-м. Чтобы остановить серию соперника, постарайтесь безопасно дать ему хотя бы 2 очка. Одна черва «уходит».\n\n16. <b>Распознайте общий результат</b>\nЕсли вы с соперником начинаете наравне и оба берёте по 5, вы делите победу, если ваши суммы наименьшие. Не рискуйте этим ради одиночной победы. Если у двоих одинаковая наибольшая сумма и оба берут по 10, оба проигрывают. Каждая пара решается отдельно. Дополнительного раунда нет.","<b>Золотые правила TOOR</b>\n✅ Играйте старшей картой, когда это безопасно.\n✅ Берегите младшие карты для опасных взяток.\n✅ Следите, какие карты ещё в игре.\n✅ Знайте, кто возьмёт ваши очки.\n✅ Остановите БОЛЬШУЮ ПОБЕДУ: добейтесь, чтобы кто-то другой взял хотя бы 2 очка.\n✅ Берегите серию нулей.\n✅ Если выиграть нельзя, боритесь, чтобы не оказаться последним.\n✅ В 13-м раунде считайте разрыв."]};
+function howNative(g){
+ var nm=ru?g.ru:g.en,w=document.createElement('div');w.className='xh';
+ w.appendChild(gameDD(g,'rules'));
+ mShow(KT.rules+' \u00b7 '+nm,w,null);
+ if(g.st!=='open'){var n0=document.createElement('div');n0.innerHTML=soonNote(g);w.appendChild(n0);return}
+ function D(t,body,open,cls){return '<details'+(open?' open':'')+(cls?' class="'+cls+'"':'')+'><summary>'+t+'</summary>'+body+'</details>'}
+ var q=D(L('Быстрый старт','Quick start'),'<h3>'+L('4 игрока • 13 раундов','4 players • 13 rounds')+'</h3><p>'+L('Побеждает игрок с наименьшей суммой очков.','The lowest total score wins.')+'</p><h4>'+L('Карты с очками','Scoring cards')+'</h4><div class="xh-cards"><div class="red"><b>10<br>\u2666</b><span>'+L('3 очка','3 points')+'</span></div><div><b>J<br>\u2663</b><span>'+L('5 очков','5 points')+'</span></div><div><b>Q<br>\u2660</b><span>'+L('9 очков','9 points')+'</span></div><div class="red"><b>A<br>\u2665</b><span>'+L('1 за каждую черву','1 per heart')+'</span></div></div><ol><li>'+L('Раздайте каждому игроку по 13 карт.','Deal 13 cards to each player.')+'</li><li>'+L('В 1-м раунде игрок с 2\u2663 может зайти с любой карты.','In Round 1, the player with 2\u2663 can lead any card.')+'</li><li>'+L('Отвечайте в масть, если можете. Старшая карта заданной масти берёт взятку.','Follow suit if you can. The highest card of the suit led wins the trick.')+'</li></ol>',true,'xh-quick');
+ var fe=D(L('Исключения первой взятки','First-trick exceptions'),'<p>'+L('Вы можете зайти с J\u2663, даже если у вас есть другие трефы. Если на первой взятке нужно ответить трефой, играйте другую трефу, если она у вас есть. Если J\u2663 — ваша единственная трефа, её можно сыграть.','You can lead J\u2663 even if you hold other clubs. When following clubs on the first trick, play another club if you have one. If J\u2663 is your only club, you can play it.')+'</p><p>'+L('Если зашли с трефы, а треф у вас нет, по возможности сыграйте карту без очков.','If clubs are led and you have no clubs, play a card without points if possible.')+'</p>');
+ var fr=D(L('Полные правила','Full rules'),'<div class="xh-fr"><p>'+L('Загрузка…','Loading…')+'</p></div>',false,'xh-full');
+ var st=STRAT[ru?'ru':'en'].map(function(t,n){var ls=t.split('\n'),ti=ls[0].replace(/<[^>]+>/g,''),bl=ls.slice(1).join('\n').split(/\n\n+/).filter(function(x){return x.trim()}).map(function(x){return '<p>'+x.trim().replace(/\n/g,'<br>')+'</p>'}).join('');return D(ti,bl,n===0)}).join('');
+ var C=[[L('Сыграть карту','Play a card'),L('Нажмите на карту в своей руке, когда ваш ход. Карты, которые можно сыграть, приподняты и имеют зелёную рамку. Остальные карты затемнены.','Tap a card in your hand when it is your turn. Cards you can play are raised with a green edge. The other cards are dimmed.')],
+  [L('Двойное нажатие','Tap twice to play'),L('Включите в Настройках, чтобы не сыграть карту случайно. Первое нажатие поднимает карту с красной рамкой. Нажмите на ту же карту ещё раз в течение 4 секунд, чтобы сыграть её.','Turn this on in Settings to help prevent accidental plays. The first tap lifts the card with a red outline. Tap the same card again within 4 seconds to play it.')],
+  [L('Чат и стикеры','Chat and stickers'),L('Нажмите красную кнопку чата на столе, чтобы написать игрокам. Часть эмодзи и стикеров стоит монет. Сообщения других игроков можно скрыть в Настройках.','Press the red chat button on the table to write to the other players. Some emoji and stickers cost coins. You can hide other players\u2019 messages in Settings.')],
+  [L('Код стола','Table code'),L('Код стола виден вверху. Отправьте его друзьям, чтобы они присоединились к вашему столу.','The table code is at the top. Send it to your friends so they can join your table.')],
+  [L('Выйти из-за стола','Leave the table'),L('Нажмите «Выйти» вверху. Вы вернётесь к выбору, как играть.','Press Leave table at the top. You go back to Choose how to play.')],
+  [L('Звук и вибрация','Sound and vibration'),L('Звуки, тряску стола и вибрацию можно включить или выключить в Настройках.','Turn sounds, table shake and vibration on or off in Settings.')]];
+ var ct=C.map(function(c,n){return D(c[0],'<p>'+c[1]+'</p>',n===0)}).join('');
+ var tb=document.createElement('div');tb.className='xh-tabs';tb.setAttribute('role','group');tb.setAttribute('aria-label',L('Раздел','Guide section'));
+ tb.innerHTML='<input type="radio" name="xh-topic" id="xh-r" checked aria-controls="xh-rules"><label for="xh-r">'+L('Правила','Rules')+'</label><input type="radio" name="xh-topic" id="xh-s" aria-controls="xh-strategy"><label for="xh-s">'+L('Стратегия','Strategy')+'</label><input type="radio" name="xh-topic" id="xh-c" aria-controls="xh-controls"><label for="xh-c">'+L('Управление','Game controls')+'</label><section id="xh-rules" aria-label="'+L('Правила','Rules')+'">'+q+fe+fr+'</section><section id="xh-strategy" aria-label="'+L('Стратегия','Strategy')+'">'+st+'</section><section id="xh-controls" aria-label="'+L('Управление','Game controls')+'">'+ct+'</section>';
+ w.appendChild(tb);
+ var fd=tb.querySelector('.xh-full'),done=0;
+ fd.addEventListener('toggle',function(){if(!fd.open||done)return;done=1;var box=fd.querySelector('.xh-fr'),lg=ru?'ru':'en';
+  fetch('/rules-'+lg+'.html',{cache:'no-store'}).then(function(r){return r.text()}).then(function(h){var doc=new DOMParser().parseFromString(h,'text/html'),out='';
+   doc.querySelectorAll('main section').forEach(function(s){var c=s.cloneNode(true);[].forEach.call(c.querySelectorAll('header,footer,h1,.row,button,script,style'),function(e){e.remove()});out+=c.innerHTML});
+   box.innerHTML='<p class="xh-pr"><a href="/rules-'+lg+'.html" target="_blank" rel="noopener">'+L('Версия для печати','Printable version')+'</a> \u00b7 <a href="/TOOR-Rules-'+lg+'.pdf" target="_blank" rel="noopener">PDF</a></p>'+out}).catch(function(){done=0;box.innerHTML='<p>'+L('Не удалось загрузить. Попробуй позже.','Could not load. Try again later.')+'</p>'})});
+}
 function soonNote(g){return '<p class="hint">'+esc(ru?g.ru:g.en)+' — '+L('скоро в XOKO Games. Здесь появятся подробности.','coming soon to XOKO Games. Details will appear here.')+'</p>'}
 function detail(kind,g){
  if(kind==='rating'){ratingNative(g);return}
+ if(kind==='rules'){howNative(g);return}
  var back=function(){listView(kind)},nm=ru?g.ru:g.en,w=document.createElement('div');
  if(kind==='games'){
   var d=(T.d&&T.d[g.id])||'';
