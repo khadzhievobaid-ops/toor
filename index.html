@@ -2246,6 +2246,24 @@ html #modal .xoko-guest-tab{min-height:46px;box-shadow:none}
 html #modal .xoko-guest-method{box-shadow:none;border-radius:0;min-height:54px}
 html #modal .xoko-guest-icon{font-size:22px;line-height:1}
 html #modal .xoko-guest-forgot{width:auto;min-height:0;box-shadow:none}
+</style><style id="xp19">/* XOKO sign-in and registration windows (designer: auth popups), mapped to existing forms */
+html #modal :is(#logf,#regf,#cdF){display:flex;flex-direction:column;gap:12px;width:100%;height:auto;min-height:0;margin:0;padding:16px 20px 12px;text-align:start}
+html #modal :is(#logf,#regf,#cdF) label{font-size:15px;font-weight:600;color:#004526;margin:0;text-align:start}
+html #modal :is(#logf,#regf,#cdF) input:is([type=tel],[type=email],[type=password],[type=text],[type=number],:not([type])){display:block;width:100%!important;max-width:100%!important;min-width:0!important;height:48px;margin:0;padding:0 14px;background:#fff;border:1.5px solid #CBDCD2;border-radius:12px;font:500 16px inherit;font-family:inherit;color:#004526;outline:none;box-shadow:none}
+html #modal :is(#logf,#regf,#cdF) input:focus{border-color:#004526;box-shadow:0 0 0 3px rgba(0,69,38,.08)}
+html #modal :is(#logf,#regf,#cdF) .phw{position:relative;width:100%!important;height:48px!important;margin:0}
+html #modal :is(#logf,#regf,#cdF) .phw b{top:50%;left:14px;font-size:18px;color:#004526}
+html #modal :is(#logf,#regf,#cdF) .phw input{padding:0 14px 0 32px!important;height:48px}
+html #modal :is(#logf,#regf,#cdF) .phhint,html #modal :is(#logf,#regf,#cdF) small{font-size:13px;line-height:1.4;color:#526C60;margin:0;text-align:start}
+html #modal :is(#logf,#regf,#cdF) button:not(.ghost):not(.sbh){width:100%;min-height:48px;padding:10px 16px;border:none;border-radius:12px;background:#004526;color:#fff;font:700 16px inherit;font-family:inherit;cursor:pointer;margin:0}
+html #modal :is(#logf,#regf,#cdF) button.ghost:not(.sbh){width:100%;min-height:48px;border:1.5px solid #004526;border-radius:12px;background:#FFFEFA;color:#004526;font-weight:700;margin:0}
+html #modal :is(#logf,#regf,#cdF)~p:not(:empty),html #modal :is(#logf,#regf,#cdF) .msg{padding:0 20px;font-size:14px}
+html #modal .xbody>p:not(.msg):not(:empty){padding:12px 20px 0;margin:0;font-size:15px;line-height:1.4;color:#526C60;text-align:start}
+@media (max-width:600px) and (orientation:portrait){html #modal :is(#logf,#regf,#cdF){padding:16px}html #modal :is(#logf,#regf,#cdF) button:not(.sbh){min-height:46px}}
+@media (max-width:1024px) and (max-height:600px) and (orientation:landscape){html #modal :is(#logf,#regf,#cdF){gap:10px;padding:14px}html #modal :is(#logf,#regf,#cdF) input:not([type=hidden]),html #modal :is(#logf,#regf,#cdF) .phw,html #modal :is(#logf,#regf,#cdF) button:not(.sbh){height:44px!important;min-height:44px}}
+html #modal :is(#logf,#regf){padding:16px 4px 12px}
+@media (max-width:600px) and (orientation:portrait){html #modal :is(#logf,#regf){padding:12px 0}}
+html #modal #lgForgot{display:block;width:calc(100% - 8px);min-height:48px;margin:8px 4px 12px;border:1.5px solid #004526;border-radius:12px;background:#FFFEFA;color:#004526;font-weight:700}
 </style><script>(function(){
 var D=document,H=D.documentElement,inF=window.top!==window;
 if(!inF&&!/[?&]embed=/.test(location.search)){location.replace('/'+location.hash);return}
