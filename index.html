@@ -858,7 +858,7 @@ function openRegister(forced,mode){
     try{const r=await api('/api/register',{name:$('rn').value,contact:$('rc').value,password:$('rp').value});USER=r.user;me=USER.id;renderAcct();showConfirm(r.telegram)}
     catch(err){$('rmsg').textContent=err.message}});
 }
-function addBack(fn){const c=document.querySelector('#mbody .cdx,#mbody .pcard,#mbody .xbody .mwb,#mbody .xp03,#mbody .xp04,#mbody .xp05');if(!c)return;const b=document.createElement('button');b.type='button';b.className='ghost sm xback';b.textContent=window.TOOR_LANG==='ru'?'‹ Назад':'‹ Back';b.onclick=fn;c.insertBefore(b,c.firstChild)}
+function addBack(fn){const c=document.querySelector('#mbody .cdx,#mbody .pcard,#mbody .xbody .mwb,#mbody .xp03,#mbody .xp04,#mbody .xp05,#mbody .xp06');if(!c)return;const b=document.createElement('button');b.type='button';b.className='ghost sm xback';b.textContent=window.TOOR_LANG==='ru'?'‹ Назад':'‹ Back';b.onclick=fn;c.insertBefore(b,c.firstChild)}
 function phField(id){return `<div class="phw"><b>+</b><input id="${id}" type="tel" inputmode="numeric" placeholder="7 900 000 00 00" autocomplete="tel-national" maxlength="20"></div><small class="phhint">Country code and number, for example <b>7 900 000 00 00</b> (Russia). Type 7, not 8.</small>`}
 function phBind(id){const el=document.getElementById(id);if(!el)return;el.addEventListener('input',()=>{let d=el.value.replace(/\D/g,'').slice(0,15);if(d.startsWith('89'))d='7'+d.slice(1);if(d[0]==='7'){d=[d.slice(0,1),d.slice(1,4),d.slice(4,7),d.slice(7,9),d.slice(9,11)].filter(Boolean).join(' ')}el.value=d})}
 function openRegisterBy(mode){
@@ -954,8 +954,8 @@ $('n5h').textContent=nm;const av=$('n5a');if(USER.av&&USER.num)av.style.backgrou
 const inp=$('n5i'),msg=$('n5m');const err=t=>{msg.textContent=t;msg.hidden=!t;inp.setAttribute('aria-invalid',t?'true':'false')};
 inp.addEventListener('input',()=>err(''));setTimeout(()=>{try{inp.focus();inp.select()}catch(e){}},50);
 $('n5f').onsubmit=async ev=>{ev.preventDefault();const v=inp.value.trim();if(!v){err(T('Type a name','Введите имя'));inp.focus();return}if(v===nm){toProf();return}const b=$('n5s');b.disabled=true;try{const rr=await api('/api/name',{name:v});USER=rr.user;me=USER.id;renderAcct();try{$('nm').value=v}catch(e){}toProf()}catch(e2){b.disabled=false;err(tr(e2.message))}}};
-const phoneWin=()=>{modal(`<div class="xs"><div class="xhd"><b>📱 ${T('Phone number','Номер телефона')}</b></div><div class="cdx mwb"><label>${T('Your number','Ваш номер')}</label>${phField('phN')}<button type="button" class="cdb" id="phSave">${T('Save number','Сохранить номер')}</button>${USER.phone?`<button type="button" class="cdb" id="phDel" style="background:#fff!important;color:#00432D!important;border:2px solid #00432D">${T('Remove number','Удалить номер')}</button>`:''}<p class="msg" id="phMsg"></p><small>${T('The number is saved without a confirmation. You cannot sign in with it or reset a password with it yet.','Номер сохраняется без подтверждения. Пока по нему нельзя войти или сбросить пароль.')}</small></div></div>`);$('mbody').classList.add('xbody');addBack(toProf);phBind('phN');const m=$('phMsg');
-if(USER.phone&&$('phN')){$('phN').value=USER.phone.replace('+','');$('phN').dispatchEvent(new Event('input'))}
+const phoneWin=()=>{const cur=USER.phone||'';const d0=cur.replace(/\D/g,'');const mk=d0.length>2?'••• •• '+d0.slice(-2):'•••';modal(`<div class="xs"><div class="xhd"><b>${cur?T('Change phone','Сменить телефон'):T('Add phone','Добавить телефон')}</b></div><div class="xp06"><div class="stack">${cur?`<div class="row wrap"><div class="grow">${T('Current phone','Текущий телефон')}<br><b id="p6c">${mk}</b></div><button type="button" id="p6sh" aria-pressed="false">${T('Show','Показать')}</button></div>`:''}<label>${cur?T('New phone number','Новый номер телефона'):T('Phone number','Номер телефона')}${phField('phN')}</label><small>${T('The number is saved without a confirmation. You cannot sign in with it or reset a password with it yet.','Номер сохраняется без подтверждения. Пока по нему нельзя войти или сбросить пароль.')}</small><p class="error" id="phMsg" role="alert"></p><button type="button" class="primary" id="phSave">${T('Save number','Сохранить номер')}</button>${cur?`<button type="button" class="quiet danger" id="phDel">${T('Remove number','Удалить номер')}</button>`:''}</div></div></div>`);$('mbody').classList.add('xbody');addBack(toProf);phBind('phN');const m=$('phMsg');
+const sh=$('p6sh');if(sh)sh.onclick=()=>{const on=sh.getAttribute('aria-pressed')!=='true';sh.setAttribute('aria-pressed',on?'true':'false');$('p6c').textContent=on?cur:mk;sh.textContent=on?T('Hide','Скрыть'):T('Show','Показать')};
 const sv=async v=>{try{const r=await api('/api/phone/set',{phone:v});USER=r.user;try{renderAcct()}catch(e){}closeModal();ptab='p';openProfile()}catch(err){m.style.color='';m.textContent=tr(err.message)}};
 $('phSave').onclick=()=>{const d=($('phN').value||'').replace(/\D/g,'');if(d.length<9){m.textContent=T('Type a valid phone number','Введите правильный номер');return}sv('+'+d)};
 if($('phDel'))$('phDel').onclick=()=>sv('')};
@@ -1540,6 +1540,45 @@ html.emb #modal .mbox,html.emb #modal .mbox:has(#mbody.xbody){max-height:100dvh!
 .xp05 input{font-weight:600}
 .xp05 .primary{position:sticky;bottom:0;z-index:2;box-shadow:0 0 0 8px var(--paper)}
 html #modal .xp05 label{font-weight:700;color:#004526;font-size:inherit;line-height:1.4}
+</style><style id="xp06">/* XOKO Profile 06 Change Phone (designer .xp06; password and code steps wait for an SMS service) */
+.xp06 {--ink:#004526;--red:#D80823;--paper:#FFFEFA;--mint:#E5F3EA;--muted:#526C60;--line:#D5E4DB;
+ color:var(--ink);background:var(--paper);font:500 16px/1.4 Inter,system-ui,sans-serif;
+ padding:20px 24px;min-width:0;max-width:100%;text-align:start;overflow-wrap:anywhere;container-type:inline-size}
+.xp06, .xp06 * {box-sizing:border-box}
+.xp06 [hidden]{display:none!important}
+.xp06 :where(h2,h3,p,fieldset){margin:0}
+.xp06 :is(small,.hint){display:block;font-size:14px;color:var(--muted)}
+.xp06 .stack{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.xp06 .row{display:flex;align-items:center;gap:12px;min-width:0}
+.xp06 .grow{flex:1;min-width:0}
+.xp06 .wrap{flex-wrap:wrap}
+.xp06 :is(button,input){font:inherit;color:inherit;min-width:0;min-height:44px;border:1px solid #799788;background:white;border-radius:12px;padding:9px 12px}
+.xp06 input{width:100%;font-size:16px}
+.xp06 label{display:block;font-weight:700}
+.xp06 label input{margin-top:5px;font-weight:500}
+.xp06 button{cursor:pointer;font-weight:700;border-color:var(--ink);touch-action:manipulation}
+.xp06 .primary{background:var(--ink);color:white;min-height:48px;width:100%}
+.xp06 .quiet{background:transparent;border-color:transparent}
+.xp06 .danger,.xp06 .error{color:var(--red)}
+.xp06 .danger{border-color:currentColor}
+.xp06 .error{font-size:14px}.xp06 .error:empty{display:none}
+.xp06 [aria-invalid=true]{border-color:var(--red)}
+.xp06 :focus-visible{outline:2px solid #004526;outline-offset:2px;box-shadow:0 0 0 2px white}
+@media (hover:hover){.xp06 button:enabled:hover{box-shadow:inset 0 0 0 2px #709986}}
+@media(max-width:540px),(orientation:landscape) and (max-height:520px){
+ .xp06 {padding:14px 16px;font-size:15px}
+ .xp06 .row{gap:8px} .xp06 .stack{gap:10px}
+ .xp06 :is(small,.hint){font-size:13px}
+}
+/* mapping: the existing +7 field inside the designer label */
+.xp06 .phw{position:relative;margin-top:5px}
+.xp06 .phw b{position:absolute;left:14px;top:22px;transform:translateY(-50%);font-weight:900;font-size:17px;color:var(--ink);pointer-events:none}
+.xp06 .phw input{padding-left:32px!important;margin-top:0}
+.xp06 .phhint{display:block;margin:6px 0 0;color:var(--muted);font-size:13px;line-height:1.35;font-weight:500}
+.xp06 .primary{position:sticky;bottom:0;z-index:2;box-shadow:0 0 0 8px var(--paper)}
+.xp06 .phw{width:100%;height:auto}
+.xp06 .phw input{width:100%!important}
+html #modal .xp06 .grow{text-align:start}
 </style><script>(function(){
 var D=document,H=D.documentElement,inF=window.top!==window;
 if(!inF&&!/[?&]embed=/.test(location.search)){location.replace('/'+location.hash);return}
