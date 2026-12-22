@@ -165,7 +165,198 @@ html.pcf #dsec .dpt .sc,html.pcf #dsec .dpt .ls{display:none}
 html.pcf #dsec .dpt span:first-child b,html.pcf #dsec .dpt span:nth-child(4) b{color:#D9071E}
 html.pcf #dsec .dpt span{display:block}
 html.pcf #dsec .dif p{margin:10px 0 12px;line-height:1.45}
-</style><style id="lgx">@media (orientation:portrait) and (max-width:620px){#v1 .hero svg{width:min(236px,68vw)!important}}@media (orientation:landscape) and (max-height:520px){#v1 .hero svg{width:min(236px,100%)!important}}</style><style id="r3">@media (orientation:portrait) and (max-width:620px) and (min-height:760px){#gl{grid-template-rows:repeat(3,auto)!important}}</style><style id="lgs">@media (orientation:portrait) and (max-width:620px) and (max-height:700px){#v1 .hero svg{width:min(130px,38vw)!important}}</style><style id="plyx">.mdl .ply{margin:-4px 0}.mdl .ply .pmsg:empty{display:none}.mdl .ply .pmsg{min-height:0;margin:8px 2px 0}.mdl .ply>.ph:nth-last-of-type(2){margin-bottom:0}.mdl .ply>.pmsg:not(:empty)+*{margin:0}</style></head><body class="pre">
+</style><style id="lgx">@media (orientation:portrait) and (max-width:620px){#v1 .hero svg{width:min(236px,68vw)!important}}@media (orientation:landscape) and (max-height:520px){#v1 .hero svg{width:min(236px,100%)!important}}</style><style id="r3">@media (orientation:portrait) and (max-width:620px) and (min-height:760px){#gl{grid-template-rows:repeat(3,auto)!important}}</style><style id="lgs">@media (orientation:portrait) and (max-width:620px) and (max-height:700px){#v1 .hero svg{width:min(130px,38vw)!important}}</style><style id="plyx">.mdl .ply{margin:-4px 0}.mdl .ply .pmsg:empty{display:none}.mdl .ply .pmsg{min-height:0;margin:8px 2px 0}.mdl .ply>.ph:nth-last-of-type(2){margin-bottom:0}.mdl .ply>.pmsg:not(:empty)+*{margin:0}</style><style id="stgd">/* XOKO Games | Settings only. Load after the existing styles.
+   Preserve existing header, close, Back, event handlers and translations.
+   Icons follow the live row order. Update the nth-child rules if rows move.
+   No external assets. Keep the existing emoji fallback on older browsers. */
+#mbd:has(> .stg) {padding:12px 24px;overflow:auto;scrollbar-width:thin;scrollbar-color:#658576 #fffefa;background:#fffefa}
+#mbd .stg {--ink:#004526;color:var(--ink);text-align:left}
+#mbd .stg .xsec {
+  margin:8px 0 2px;padding:0 0 4px;border-bottom:1px solid #c9ded2;
+  color:var(--ink);font-size:16px;line-height:20px;letter-spacing:.035em;font-weight:800;text-transform:uppercase
+}
+#mbd .stg .xsec:first-child {margin-top:0}
+#mbd .stg .srow {
+  display:flex;align-items:center;gap:12px;box-sizing:border-box;
+  padding:4px 0;margin:0;min-height:50px;height:auto;color:var(--ink);text-decoration:none
+}
+#mbd .stg .t {flex:1;min-width:0;font-size:17px;font-weight:700;line-height:21px;color:var(--ink);overflow-wrap:anywhere}
+#mbd .stg .t small {display:block;margin:1px 0 0;color:#526c60;font-size:14px;line-height:18px;font-weight:400}
+#mbd .stg .soon {display:inline-block;vertical-align:middle;margin-left:6px;padding:2px 6px;border-radius:6px;background:#edf0ef;color:#53615b;font-size:11px;line-height:14px}
+#mbd .stg .xft {margin:6px 0 0;padding:0;color:#526c60;font-size:13px;line-height:18px;text-align:left}
+#mbd .stg .ar {color:#526c60;font-size:22px}
+#mbd .stg .ic {display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border-radius:12px;background:#e5f3ea}
+@supports (mask-image:url("")) or (-webkit-mask-image:url("")) {
+  #mbd .stg .srow:nth-child(-n+14) > .ic {font-size:0}
+  #mbd .stg .ic::before {content:"";width:23px;height:23px;background:var(--ink);
+    -webkit-mask:var(--glyph) center/contain no-repeat;mask:var(--glyph) center/contain no-repeat}
+  #mbd .stg .srow:nth-child(2) .ic {--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M22%2012a10%2010%200%201%201-20%200%2010%2010%200%201%201%2020%200M2%2012h20M12%202C6%207%206%2017%2012%2022C18%2017%2018%207%2012%202%22%2F%3E%3C%2Fsvg%3E")}
+  #mbd .stg .srow:nth-child(4) .ic {--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%209h4l5-5v16l-5-5H3zM16%208q4%204%200%208M19%205q6%207%200%2014%22%2F%3E%3C%2Fsvg%3E")}
+  #mbd .stg .srow:nth-child(5) .ic {--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M8%2017V6l12-3v12M8%2010l12-3M8%2017a3%203%200%201%201-6%200%203%203%200%201%201%206%200M20%2015a3%203%200%201%201-6%200%203%203%200%201%201%206%200%22%2F%3E%3C%2Fsvg%3E")}
+  #mbd .stg .srow:nth-child(6) .ic {--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%202l2%206%207-3-4%206%205%203-7%201%201%207-5-5-6%204%202-7-5-3%206-1-2-7%206%205z%22%2F%3E%3C%2Fsvg%3E")}
+  #mbd .stg .srow:nth-child(7) .ic {--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%203h10v18H7zM4%207v10M20%207v10M1%2010v4M23%2010v4M11%2018h2%22%2F%3E%3C%2Fsvg%3E")}
+  #mbd .stg .srow:nth-child(8) .ic {--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2017h16l-2-4V9a6%206%200%200%200-12%200v4zM10%2020q2%203%204%200M12%202v1%22%2F%3E%3C%2Fsvg%3E")}
+  #mbd .stg .srow:nth-child(10) .ic {--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M9%2013V5a2%202%200%200%201%204%200v5l6%202q2%201%201%205l-2%205H9l-6-8q0-3%203-2l3%203M5%207Q4%202%208%201%22%2F%3E%3C%2Fsvg%3E")}
+  #mbd .stg .srow:nth-child(11) .ic {--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2018Q2%2016%202%2011Q2%203%2012%203T22%2011T12%2019H9L4%2022zM7%2011h.2M12%2011h.2M17%2011h.2%22%2F%3E%3C%2Fsvg%3E")}
+  #mbd .stg .srow:nth-child(13) .ic {--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2014v-3a9%209%200%200%201%2018%200v5q0%205-9%205M3%2011h4v6H3zM21%2011h-4v6h4z%22%2F%3E%3C%2Fsvg%3E")}
+  #mbd .stg .srow:nth-child(14) .ic {--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%202l9%204v5q0%207-9%2011Q3%2018%203%2011V6zM8%2012l3%203%205-6%22%2F%3E%3C%2Fsvg%3E")}
+}
+#mbd .stg .seg {display:flex;flex:none;padding:3px;background:#edf0ef;border-radius:12px}
+#mbd .stg .seg button {padding:7px 12px;font-size:14px;border:0;border-radius:9px;color:#28483a;background:transparent}
+#mbd .stg .seg button.on {background:var(--ink);color:white}
+#mbd .stg button.tg {position:relative;flex:0 0 50px;width:50px;height:28px;border:none;border-radius:20px;background:#cdd4d2;padding:0;cursor:pointer}
+#mbd .stg button.tg::after {content:none}
+#mbd .stg button.tg::before {content:"";position:absolute;inset:3px auto auto 3px;width:22px;height:22px;border-radius:50%;background:white;box-shadow:0 1px 3px #0002;transform:none;transition:transform .18s ease}
+#mbd .stg button.tg.on {background:var(--ink)}
+#mbd .stg button.tg.on::before {transform:translateX(22px)}
+#mbd .stg button.tg:is(.dis,:disabled) {opacity:.55;cursor:not-allowed}
+#mbd .stg :focus-visible {outline:2px solid #004526;outline-offset:3px}
+@media(max-width:540px),(max-height:520px){
+  #mbd:has(> .stg){padding:10px 14px}
+  #mbd .stg .srow {gap:8px;flex-wrap:wrap}
+  #mbd .stg .ic {flex-basis:32px;width:32px;height:32px}
+  #mbd .stg .t {font-size:15px;min-width:76px}
+  #mbd .stg .t small {font-size:13px}
+  #mbd .stg .seg {margin-left:auto}
+  #mbd .stg .seg button {padding:8px;font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){#mbd .stg button.tg::before{transition:none}}</style><style id="xinst">/* XOKO Games | Install app | Load after site CSS.
+Keep the shared dialog, header, close and Back controls. Set #mt to
+Install XOKO Games. Put the following structure inside #mbd.
+Reuse your existing device detection, event handlers and translations.
+Update aria-pressed on selection and render the selected instructions.
+Use data-icon="share" for iPhone, "menu" for Android and "install" for PC.
+The illustration is decorative. Keep actual instructions as visible text.
+
+<div class="x-install">
+  <div class="xi-tabs" role="group" aria-label="Device">
+    <button type="button" data-icon="iphone" aria-pressed="false">iPhone</button>
+    <button type="button" data-icon="android" aria-pressed="false">Android</button>
+    <button type="button" data-icon="computer" aria-pressed="true">Computer</button>
+  </div>
+  <ol aria-live="polite">
+    <li>Open <b>xokogames.com</b> in Chrome or Edge.</li>
+    <li>Click the install icon in the address bar.
+      <div class="xi-bar" aria-hidden="true">xokogames.com
+        <span data-icon="install"></span>
+      </div>
+    </li>
+    <li>Confirm by clicking <b>Install</b>.</li>
+  </ol>
+  <p class="xi-tip">No install icon? Check your browser menu for an install option.</p>
+</div>
+*/
+#mbd .x-install {
+  --green:#004526;
+  --mint:#e5f3ea;
+  color:#142d21;
+  background:#fffefa;
+  font:inherit;
+  font-size:17px;
+  line-height:1.45;
+  text-align:start;
+  overflow-wrap:anywhere;
+  container-type:inline-size;
+}
+.x-install *,.x-install *::before {box-sizing:border-box}
+.x-install .xi-tabs {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  border:1.5px solid var(--green);
+  border-radius:14px;
+  overflow:hidden;
+}
+.x-install .xi-tabs button {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:46px;
+  min-width:0;
+  padding:6px;
+  margin:0;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  background:transparent;
+  color:var(--green);
+  font:inherit;
+  font-size:16px;
+  font-weight:700;
+  cursor:pointer;
+}
+.x-install .xi-tabs button + button {border-inline-start:1px solid var(--green)}
+.x-install .xi-tabs button:hover {background:var(--mint)}
+.x-install .xi-tabs button:is(.on,[aria-pressed="true"],[aria-selected="true"]) {
+  background:var(--green);
+  color:white;
+}
+.x-install .xi-tabs button:focus-visible {outline:3px solid currentColor;outline-offset:-5px}
+.x-install ol {counter-reset:xi;list-style:none;padding:0;margin:20px 0}
+.x-install ol > li {
+  position:relative;
+  counter-increment:xi;
+  min-height:32px;
+  margin:0 0 16px;
+  padding:4px 0 0;
+  padding-inline-start:46px;
+}
+.x-install ol > li::before {
+  content:counter(xi);
+  position:absolute;
+  inset-inline-start:0;
+  top:0;
+  display:grid;
+  place-items:center;
+  width:32px;
+  height:32px;
+  border-radius:50%;
+  background:var(--green);
+  color:white;
+  font-size:16px;
+  font-weight:700;
+}
+.x-install .xi-bar,.x-install .xi-tip {
+  display:flex;
+  gap:10px;
+  align-items:center;
+  padding:10px 14px;
+  border-radius:14px;
+  background:var(--mint);
+  color:var(--green);
+  font-size:15px;
+}
+.x-install .xi-bar {direction:ltr;margin-top:12px;border:1px solid #90bca4;padding-block:6px}
+.x-install .xi-bar span {margin-left:auto;border:2px solid #d80823;border-radius:50%;padding:5px}
+.x-install .xi-tip {margin:0;padding:14px}
+.x-install .xi-tip::before {
+  content:"i";flex:none;border:2px solid;border-radius:50%;
+  width:21px;height:21px;text-align:center;line-height:17px;font-weight:bold;
+}
+.x-install [data-icon="iphone"] {--xi-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%202h10q2%200%202%202v16q0%202-2%202H7q-2%200-2-2V4q0-2%202-2M10%205h4M11%2019h2%22%2F%3E%3C%2Fsvg%3E")}
+.x-install [data-icon="android"] {--xi-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2010a8%208%200%200%201%2016%200zM7%204L5%201M17%204l2-3M9%207h.1M15%207h.1M5%2010v8h14v-8M2%2011v5M22%2011v5M9%2018v4M15%2018v4%22%2F%3E%3C%2Fsvg%3E")}
+.x-install [data-icon="computer"] {--xi-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M2%204h20v13H2zM12%2017v4M8%2021h8%22%2F%3E%3C%2Fsvg%3E")}
+.x-install [data-icon="install"] {--xi-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M2%204h6M16%204h6v13H2V4M12%2017v4M8%2021h8M12%202v11M8%209l4%204%204-4%22%2F%3E%3C%2Fsvg%3E")}
+.x-install [data-icon="share"] {--xi-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M8%209H4v13h16V9h-4M12%2015V2M7%207l5-5%205%205%22%2F%3E%3C%2Fsvg%3E")}
+.x-install [data-icon="menu"] {--xi-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%204h.3M12%2012h.3M12%2020h.3%22%2F%3E%3C%2Fsvg%3E")}
+.x-install [data-icon]::before {
+  content:"";display:block;width:22px;height:22px;flex:none;
+  background:currentColor;
+  -webkit-mask:var(--xi-icon) center/contain no-repeat;
+  mask:var(--xi-icon) center/contain no-repeat;
+}
+@container (max-width:460px) {
+  .x-install .xi-tabs button {flex-direction:column;gap:3px;font-size:13px;padding:8px 2px}
+  .x-install ol {font-size:15px;margin:14px 0}
+  .x-install ol > li {padding-inline-start:36px;margin-bottom:12px}
+  .x-install ol > li::before {width:27px;height:27px;font-size:14px}
+  .x-install .xi-bar,.x-install .xi-tip {font-size:14px;padding:8px;gap:6px}
+}
+@media (max-height:500px) {
+  .x-install ol {margin:12px 0}
+  .x-install ol > li {margin-bottom:10px}
+  .x-install .xi-tip {padding:9px}
+}</style></head><body class="pre">
 <div id="v1">
  <div class="top" id="top"><span class="lft hide" id="lft"><span class="av2" id="av2"></span><span class="who"><b id="wn"></b><small id="wi"></small></span></span><a class="btn" id="signin" href="/index.html"></a><span class="rt"><span class="coin hide" id="coinp"><svg viewBox="0 0 24 24" class="gc"><defs><linearGradient id="xkg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE27A"/><stop offset=".55" stop-color="#F2B72A"/><stop offset="1" stop-color="#C98A0B"/></linearGradient></defs><circle cx="12" cy="12" r="11" fill="#B77A05"/><circle cx="12" cy="12" r="9.8" fill="url(#xkg2)"/><circle cx="12" cy="12" r="7.6" fill="none" stroke="#B77A05" stroke-width="1" opacity=".75"/><path d="M8.4 8.4l7.2 7.2M15.6 8.4l-7.2 7.2" stroke="#00432D" stroke-width="2.7" stroke-linecap="round"/></svg><b id="coinv"></b></span></span></div>
  <div class="hero" id="hero"><svg id="lg" viewBox="0 150 1085 470" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="XOKO Games"></svg></div>
@@ -276,7 +467,7 @@ function settingsView(){
 function prefs(){try{return JSON.parse(localStorage.getItem('toor-prefs')||'{}')}catch(e){return {}}}
 var FIND_ROWS="<a class=\"srow lk\" href=\"https://t.me/toor_game_bot\" target=\"_blank\" rel=\"noopener\"><span class=\"ic\"><svg viewBox=\"0 0 24 24\" width=\"26\" height=\"26\" aria-hidden=\"true\"><path fill=\"#26A5E4\" d=\"M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z\"></path></svg></span><span class=\"t\">Telegram bot<small>Play, sign in, get help</small></span><span class=\"ar\">\u203a</span></a><a class=\"srow lk\" href=\"https://t.me/toor_game\" target=\"_blank\" rel=\"noopener\"><span class=\"ic\"><svg viewBox=\"0 0 24 24\" width=\"26\" height=\"26\" aria-hidden=\"true\"><path fill=\"#26A5E4\" d=\"M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z\"></path></svg></span><span class=\"t\">Telegram channel<small>News, tips and friends. Join us</small></span><span class=\"ar\">\u203a</span></a><a class=\"srow lk\" href=\"https://www.instagram.com/toor.game/\" target=\"_blank\" rel=\"noopener\"><span class=\"ic\"><svg viewBox=\"0 0 24 24\" width=\"26\" height=\"26\" aria-hidden=\"true\"><defs><linearGradient id=\"igG\" x1=\"0\" y1=\"1\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#FEDA75\"></stop><stop offset=\".3\" stop-color=\"#FA7E1E\"></stop><stop offset=\".55\" stop-color=\"#D62976\"></stop><stop offset=\".8\" stop-color=\"#962FBF\"></stop><stop offset=\"1\" stop-color=\"#4F5BD5\"></stop></linearGradient></defs><path fill=\"url(#igG)\" d=\"M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077\"></path></svg></span><span class=\"t\">Instagram<small>Follow TOOR news</small></span><span class=\"ar\">\u203a</span></a><a class=\"srow lk\" href=\"https://www.tiktok.com/@toorgame.ru\" target=\"_blank\" rel=\"noopener\"><span class=\"ic\"><svg viewBox=\"0 0 24 24\" width=\"26\" height=\"26\" aria-hidden=\"true\"><path fill=\"#000000\" d=\"M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z\"></path></svg></span><span class=\"t\">TikTok<small>Short videos and news</small></span><span class=\"ar\">\u203a</span></a><a class=\"srow lk\" href=\"https://www.facebook.com/TOOR.GAME\" target=\"_blank\" rel=\"noopener\"><span class=\"ic\"><svg viewBox=\"0 0 24 24\" width=\"26\" height=\"26\" aria-hidden=\"true\"><path fill=\"#0866FF\" d=\"M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z\"></path></svg></span><span class=\"t\">Facebook<small>Our Facebook page</small></span><span class=\"ar\">\u203a</span></a><a class=\"srow lk\" href=\"https://wa.me/79670564495\" target=\"_blank\" rel=\"noopener\"><span class=\"ic\"><svg viewBox=\"0 0 24 24\" width=\"26\" height=\"26\" aria-hidden=\"true\"><path fill=\"#25D366\" d=\"M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z\"></path></svg></span><span class=\"t\">WhatsApp<small>@toorgame \u00b7 Message us on WhatsApp</small></span><span class=\"ar\">\u203a</span></a><a class=\"srow lk\" href=\"https://t.me/toor_game_bot\" target=\"_blank\" rel=\"noopener\"><span class=\"ic\">\ud83d\udcac</span><span class=\"t\">Send feedback<small>Idea, question or problem</small></span><span class=\"ar\">\u203a</span></a>";
 function findNative(){var d=document.createElement('div');d.className='fnd';d.innerHTML=FIND_ROWS;mShow(L('Мы в сети','Find us'),d,null)}
-function installNative(){var T=function(e,r){return L(r,e)};var H='xokogames.com';const ua=navigator.userAgent||'';var cur=/iPhone|iPad|iPod/.test(ua)?'i':/Android/.test(ua)?'a':'d';var D={i:[T('iPhone · Safari','iPhone · Safari'),[T(`Open <b>${H}</b> in <b>Safari</b> on your iPhone.`,`Откройте <b>${H}</b> в <b>Safari</b> на iPhone.`),T('Tap the <b>menu</b> icon (<b>≡</b> or <b>⋯</b>) at the bottom of the screen.','Нажмите значок <b>меню</b> (<b>≡</b> или <b>⋯</b>) внизу экрана.'),T('Choose <b>“Share”</b> (a square with an arrow).','Выберите <b>«Поделиться»</b> (квадрат со стрелкой).'),T('Tap <b>“Show more”</b>.','Нажмите <b>«Показать больше»</b>.'),T('Tap <b>“Add to Home Screen”</b>.','Нажмите <b>«На экран “Домой”»</b>.'),T('Tap <b>“Add”</b>, then open XOKO Games from the new icon. It works like an app.','Нажмите <b>«Добавить»</b> и открывайте XOKO Games с новой иконки. Работает как приложение.')]],a:[T('Android · Chrome','Android · Chrome'),[T(`Open <b>${H}</b> in <b>Google Chrome</b> on your phone.`,`Откройте <b>${H}</b> в <b>Google Chrome</b> на телефоне.`),T('Tap the <b>⋮</b> menu (three dots) in the top right corner.','Нажмите меню <b>⋮</b> (три точки) в правом верхнем углу.'),T('Scroll the menu a little if needed.','При необходимости прокрутите меню вниз.'),T('Tap <b>“Install app”</b> (or <b>“Add to Home screen”</b>).','Нажмите <b>«Установить приложение»</b> (или <b>«Добавить на главный экран»</b>).'),T('Tap <b>“Install”</b> (or <b>“Add”</b>) to confirm.','Подтвердите: <b>«Установить»</b> (или <b>«Добавить»</b>).'),T('Open XOKO Games from the new icon on your home screen. It works like an app.','Открывайте XOKO Games с новой иконки на главном экране. Работает как приложение.')]],d:[T('Computer','Компьютер'),[T(`Open <b>${H}</b> in <b>Google Chrome</b> or <b>Edge</b>.`,`Откройте <b>${H}</b> в <b>Google Chrome</b> или <b>Edge</b>.`),T('Look at the right end of the address bar.','Посмотрите на правый край адресной строки.'),T('Click the install icon (a screen with a down arrow). If you do not see it, open the <b>⋮</b> menu and choose <b>“Install XOKO Games”</b>.','Нажмите значок установки (экран со стрелкой вниз). Если его нет — откройте меню <b>⋮</b> и выберите <b>«Установить XOKO Games»</b>.'),T('Click <b>“Install”</b>.','Нажмите <b>«Установить»</b>.'),T('XOKO Games opens in its own window and gets an icon on your desktop or in the Start menu.','XOKO Games откроется в отдельном окне и появится иконка на рабочем столе или в меню «Пуск».')]]};var w=document.createElement('div');w.className='ins';w.innerHTML='<div class="insg">'+['i','a','d'].map(function(k){return '<button type="button" data-ins="'+k+'">'+D[k][0]+'</button>'}).join('')+'</div><div class="insb"></div>';function draw(){var x=D[cur];w.querySelector('.insb').innerHTML='<ol class="insl">'+x[1].map(function(s,n){return '<li><i>'+(n+1)+'</i><span>'+s+'</span></li>'}).join('')+'</ol>';w.querySelectorAll('[data-ins]').forEach(function(b){b.classList.toggle('on',b.dataset.ins===cur)})}w.querySelectorAll('[data-ins]').forEach(function(b){b.onclick=function(){cur=b.dataset.ins;draw()}});draw();mShow(L('Добавьте XOKO Games на главный экран','Add XOKO to home screen'),w,null)}
+function installNative(){var T=function(e,r){return L(r,e)};var H='xokogames.com';const ua=navigator.userAgent||'';var cur=/iPhone|iPad|iPod/.test(ua)?'i':/Android/.test(ua)?'a':'d';var D={i:[T('iPhone · Safari','iPhone · Safari'),[T(`Open <b>${H}</b> in <b>Safari</b> on your iPhone.`,`Откройте <b>${H}</b> в <b>Safari</b> на iPhone.`),T('Tap the <b>menu</b> icon (<b>≡</b> or <b>⋯</b>) at the bottom of the screen.','Нажмите значок <b>меню</b> (<b>≡</b> или <b>⋯</b>) внизу экрана.'),T('Choose <b>“Share”</b> (a square with an arrow).','Выберите <b>«Поделиться»</b> (квадрат со стрелкой).'),T('Tap <b>“Show more”</b>.','Нажмите <b>«Показать больше»</b>.'),T('Tap <b>“Add to Home Screen”</b>.','Нажмите <b>«На экран “Домой”»</b>.'),T('Tap <b>“Add”</b>, then open XOKO Games from the new icon. It works like an app.','Нажмите <b>«Добавить»</b> и открывайте XOKO Games с новой иконки. Работает как приложение.')]],a:[T('Android · Chrome','Android · Chrome'),[T(`Open <b>${H}</b> in <b>Google Chrome</b> on your phone.`,`Откройте <b>${H}</b> в <b>Google Chrome</b> на телефоне.`),T('Tap the <b>⋮</b> menu (three dots) in the top right corner.','Нажмите меню <b>⋮</b> (три точки) в правом верхнем углу.'),T('Scroll the menu a little if needed.','При необходимости прокрутите меню вниз.'),T('Tap <b>“Install app”</b> (or <b>“Add to Home screen”</b>).','Нажмите <b>«Установить приложение»</b> (или <b>«Добавить на главный экран»</b>).'),T('Tap <b>“Install”</b> (or <b>“Add”</b>) to confirm.','Подтвердите: <b>«Установить»</b> (или <b>«Добавить»</b>).'),T('Open XOKO Games from the new icon on your home screen. It works like an app.','Открывайте XOKO Games с новой иконки на главном экране. Работает как приложение.')]],d:[T('Computer','Компьютер'),[T(`Open <b>${H}</b> in <b>Google Chrome</b> or <b>Edge</b>.`,`Откройте <b>${H}</b> в <b>Google Chrome</b> или <b>Edge</b>.`),T('Look at the right end of the address bar.','Посмотрите на правый край адресной строки.'),T('Click the install icon (a screen with a down arrow). If you do not see it, open the <b>⋮</b> menu and choose <b>“Install XOKO Games”</b>.','Нажмите значок установки (экран со стрелкой вниз). Если его нет — откройте меню <b>⋮</b> и выберите <b>«Установить XOKO Games»</b>.'),T('Click <b>“Install”</b>.','Нажмите <b>«Установить»</b>.'),T('XOKO Games opens in its own window and gets an icon on your desktop or in the Start menu.','XOKO Games откроется в отдельном окне и появится иконка на рабочем столе или в меню «Пуск».')]]};var TL={i:'iPhone',a:'Android',d:T('Computer','Компьютер')},TI={i:'iphone',a:'android',d:'computer'};var w=document.createElement('div');w.className='x-install';w.innerHTML='<div class="xi-tabs" role="group" aria-label="'+T('Device','Устройство')+'">'+['i','a','d'].map(function(k){return '<button type="button" data-ins="'+k+'" data-icon="'+TI[k]+'" aria-pressed="false">'+TL[k]+'</button>'}).join('')+'</div><ol aria-live="polite"></ol><p class="xi-tip"></p>';function draw(){var x=D[cur];var IC={i:[2,'share'],a:[1,'menu']};w.querySelector('ol').innerHTML=x[1].map(function(s,n){var extra='';if(cur==='d'&&n===2)extra='<div class="xi-bar" aria-hidden="true">xokogames.com<span data-icon="install"></span></div>';return '<li>'+s+extra+'</li>'}).join('');var tp=w.querySelector('.xi-tip');tp.style.display=cur==='d'?'':'none';tp.textContent=T('No install icon? Check your browser menu for an install option.','Нет значка установки? Поищите пункт установки в меню браузера.');w.querySelectorAll('[data-ins]').forEach(function(b){var on=b.dataset.ins===cur;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')})}w.querySelectorAll('[data-ins]').forEach(function(b){b.onclick=function(){cur=b.dataset.ins;draw()}});draw();mShow(L('Установить XOKO Games','Install XOKO Games'),w,null)}
 function settingsNative(){
  var DF={snd:1,vib:1,shk:1,mus:0,ntf:0,dbl:0,bub:1},P={};try{P=JSON.parse(localStorage.getItem('toor-prefs')||'{}')||{}}catch(e){}
  for(var k in DF)if(P[k]===undefined)P[k]=DF[k];
