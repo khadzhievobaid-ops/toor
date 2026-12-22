@@ -1404,6 +1404,10 @@ html #modal .xp .pacts .ghost{border:1px solid currentColor!important;color:#D80
  html #modal .xp .pbody.xp02b .srow .t small,html #modal .xp .xphd.xp02h .pnm small{font-size:13px!important}
 }
 @media(max-width:350px){html #modal .xp .xphd.xp02h .pav{width:52px;height:52px}html #modal .xp .xphd.xp02h .pcoin{padding:5px 8px;font-size:13px;min-height:36px}}
+/* fill the whole window inside the shell: no white strip above Back */
+html.emb #modal .mbox,html.emb #modal .mbox:has(#mbody.xbody){max-height:100dvh!important;height:100dvh!important}
+/* Sign out stays pinned at the bottom of the Profile window */
+@media (min-height:480px){html #modal .xp .pacts:has(>button:only-child){position:sticky;bottom:0;z-index:4;margin-top:0;padding:10px var(--pad,24px);background:#FFFEFA;border-top:1px solid #D5E4DB}}
 </style><script>(function(){
 var D=document,H=D.documentElement,inF=window.top!==window;
 if(!inF&&!/[?&]embed=/.test(location.search)){location.replace('/'+location.hash);return}
