@@ -50,11 +50,12 @@ const db = { users: readJson('users.json', {}), sessions: readJson('sessions.jso
 // one-time welcome bonus: +BONUS coins for a confirmed email, +BONUS for a linked Telegram (once per account, once per address / Telegram id)
 const BONUS = 50;
 function mailKey(e) { let [l, d] = String(e || '').toLowerCase().trim().split('@'); if (!d) return ''; l = l.split('+')[0]; if (d === 'googlemail.com') d = 'gmail.com'; if (d === 'gmail.com') l = l.replace(/\./g, ''); return l + '@' + d; }
+function clog(u, a, k, o) { if (!u) return; u.cl = Array.isArray(u.cl) ? u.cl : []; u.cl.push(Object.assign({ t: Date.now(), a, k }, o || {})); if (u.cl.length > 60) u.cl.splice(0, u.cl.length - 60); }
 function giveBonus(u, kind, key) {
   key = String(key || ''); if (!key || !u) return 0;
   u.bx = u.bx || {}; if (u.bx[kind]) return 0;
   for (const x of Object.values(db.users)) if (x.bx && x.bx[kind] === key) return 0;
-  u.bx[kind] = key; u.coins = (u.coins || 0) + BONUS; return BONUS;
+  u.bx[kind] = key; u.coins = (u.coins || 0) + BONUS; clog(u, BONUS, kind === 'mail' ? 'bm' : 'bt'); return BONUS;
 }
 const saveUsers = () => saveJson('users.json', db.users);
 // Backups: users.json, sessions.json, tables.json are copied to DATA/backups/YYYY-MM-DD (at start, then every 6 hours; the same day is refreshed). The last 14 days are kept. A copy is not overwritten if the new users.json has less than half of the users of the saved one (protects against a damaged file).
@@ -258,7 +259,7 @@ function payOut(t) {
       else if (r.b && r.b[i] && r.p[i] === -10) c += COIN.zero10;
     }
     c = Math.round(c * mul);
-    u.coins = (u.coins || 0) + c; t.pay[i] = c;
+    u.coins = (u.coins || 0) + c; t.pay[i] = c; clog(u, c, 'g', { p, b: mul < 1 ? 1 : 0 });
   }
   saveUsers();
   saveGameRecords(t, T, WIN, LOSE, pl);
@@ -457,6 +458,7 @@ const server = http.createServer(async (req, res) => {
       if (!u) startSession(res, nu);
       return json(res, 200, { user: publicUser(nu) });
     }
+    if (p === '/api/coinlog') { if (!u) return json(res, 401, { error: 'Sign in first' }); return json(res, 200, { log: (Array.isArray(u.cl) ? u.cl : []).slice(-50).reverse() }); }
     if (p === '/api/games') { if (!u) return json(res, 401, { error: 'Sign in first' }); return json(res, 200, { games: readGames(u.id, 100) }); }
     if (p === '/api/feedback' && req.method === 'POST') {
       const b = await body(req); const tx = String(b.text || '').trim();
@@ -516,7 +518,7 @@ const server = http.createServer(async (req, res) => {
       if (!t.verified) return json(res, 400, { error: 'This player has not confirmed the account yet' });
       if (!(amt >= 1)) return json(res, 400, { error: 'Enter the number of coins' });
       if ((u.coins || 0) < amt) return json(res, 400, { error: 'Not enough coins' });
-      u.coins -= amt; t.coins = (t.coins || 0) + amt; saveUsers();
+      u.coins -= amt; t.coins = (t.coins || 0) + amt; clog(u, -amt, 's', { n: t.name, num: t.num }); clog(t, amt, 'r', { n: u.name, num: u.num }); saveUsers();
       gifts.set(t.id, (gifts.get(t.id) || []).concat([{ name: u.name, amt }]).slice(-5));
       return json(res, 200, { user: publicUser(u) });
     }
@@ -586,7 +588,7 @@ const server = http.createServer(async (req, res) => {
       u.decks = Array.isArray(u.decks) ? u.decks : [];
       if (u.decks.includes(d)) return json(res, 200, { user: publicUser(u) });
       if ((u.coins || 0) < price) return json(res, 400, { error: 'Not enough coins: this costs ' + price + ' 🪙. Win games to earn coins.' });
-      u.coins -= price; u.decks.push(d); saveUsers();
+      u.coins -= price; u.decks.push(d); clog(u, -price, 'd', { d }); saveUsers();
       return json(res, 200, { user: publicUser(u) });
     }
     if (p === '/api/register' && req.method === 'POST') {
@@ -802,7 +804,7 @@ const server = http.createServer(async (req, res) => {
         const text = String(b.text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 120);
         if (!text) return json(res, 400, { error: 'Empty message' });
         if (limited('chat:' + u.id, 6, 8000)) return json(res, 429, { error: 'Too many messages, wait a moment' });
-        const to = b.to && x.t.seats.some(s => s && s.uid === b.to) ? String(b.to) : null; const sk = /^\[s:([a-z]+)\]$/.exec(text); const cost = CHAT_EMOJI.includes(text) ? EMOJI_COST : sk && CHAT_STICKERS.includes(sk[1]) ? STICKER_COST : 0; if (cost) { if ((u.coins || 0) < cost) return json(res, 402, { error: `Not enough coins: this costs ${cost} 🪙. Win games to earn coins.`, coins: u.coins || 0 }); u.coins -= cost; saveUsers(); }
+        const to = b.to && x.t.seats.some(s => s && s.uid === b.to) ? String(b.to) : null; const sk = /^\[s:([a-z]+)\]$/.exec(text); const cost = CHAT_EMOJI.includes(text) ? EMOJI_COST : sk && CHAT_STICKERS.includes(sk[1]) ? STICKER_COST : 0; if (cost) { if ((u.coins || 0) < cost) return json(res, 402, { error: `Not enough coins: this costs ${cost} 🪙. Win games to earn coins.`, coins: u.coins || 0 }); u.coins -= cost; clog(u, -cost, 'c'); saveUsers(); }
         const c = { u: u.id, n: u.name, t: text, ts: now(), to };
         x.chat.push(c); if (x.chat.length > 200) x.chat.splice(0, x.chat.length - 200);
         for (const s of x.subs) if (!to || s.uid === to || s.uid === u.id) send(s.res, 'chat', c);
