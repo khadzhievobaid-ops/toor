@@ -1330,9 +1330,9 @@ async function draw(rec){
  });
  
  x.textAlign='center';x.fillStyle='#526c60';x.font='700 14px '+FF;x.fillText('xokogames.com',bw/2,head+4*rowH+3*7+site/2);return c}
-async function share(rec){const c=await draw(rec);c.toBlob(async function(b){const f=new File([b],'TOOR-result.png',{type:'image/png'});
- if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'TOOR'});return}catch(e){if(e&&e.name==='AbortError')return}}
- const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='TOOR-result.png';document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},500)},'image/png')}
+async function share(rec){const c=await draw(rec);c.toBlob(async function(b){const f=new File([b],'xokogames-result.png',{type:'image/png'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Xokogames - '+(window.XOKO_GAME||'TOOR')});return}catch(e){if(e&&e.name==='AbortError')return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='xokogames-result.png';document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},500)},'image/png')}
 function openResult(rec,fromHist){window.__rsBack=!!fromHist;modal('<div class="xs" data-fx="1"><div class="xhd"><b>🏁 Game result</b></div><div class="xgr"><div class="xgr-scroll" tabindex="0">'+sheetHTML(rec)+'</div><button type="button" id="rsSave">📥 Save image</button>'+(fromHist?'<button type="button" class="xgr-back" data-rsback="1">Back</button>':'')+'</div></div>');document.getElementById('mbody').classList.add('xbody');document.getElementById('rsSave').onclick=function(){share(rec)}}
 function rsBack(){window.__rsBack=false;const b=document.querySelector('[data-hm="profile"]');if(b){b.click();return}const x=document.getElementById('mclose');if(x)x.click()}
 document.addEventListener('click',function(e){if(window.__rsBack&&e.target&&e.target.closest&&e.target.closest('#mclose,[data-rsback]')){e.stopPropagation();e.preventDefault();rsBack()}},true);
