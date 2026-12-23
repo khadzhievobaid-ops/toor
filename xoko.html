@@ -1263,7 +1263,7 @@ function stk(){var t=$('top'),h=document.querySelector('#v1 .hero'),g=document.q
 fit();stk();addEventListener('resize',function(){fit();stk()});addEventListener('load',function(){stk();fit()});addEventListener('orientationchange',function(){[80,350,900,1600,2600].forEach(function(t){setTimeout(function(){fit();stk()},t)})});if(window.visualViewport)visualViewport.addEventListener('resize',function(){fit()});if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){fit()});[400,1200].forEach(function(t){setTimeout(fit,t)});
 $('signin').onclick=function(e){e.preventDefault();profileView()};
 $('soonh').onclick=function(){listView('games')};(function(){var g=$('gl'),w=document.createElement('div');w.id='glw';g.parentNode.insertBefore(w,g);w.appendChild(g);
- function mk(c,t,d){var b=document.createElement('button');b.type='button';b.className='gar '+c;b.textContent=t;b.setAttribute('aria-label',d>0?'Next':'Back');b.onclick=function(){g.scrollBy({left:matchMedia('(orientation:portrait) and (max-width:620px)').matches?d*(g.clientWidth+8):d*g.clientWidth*0.8,behavior:'smooth'})};w.appendChild(b);return b}
+ function mk(c,t,d){var b=document.createElement('button');b.type='button';b.className='gar '+c;b.textContent=t;b.setAttribute('aria-label',d>0?'Next':'Back');b.onclick=function(){if(matchMedia('(orientation:portrait) and (max-width:620px)').matches){var k=[].filter.call(g.children,function(e){return !e.classList.contains('pgf')}),rw=matchMedia('(max-height:600px)').matches?2:3,pp=rw*2,np=Math.ceil(k.length/pp),x0=k[0].offsetLeft,pit=k[pp]?k[pp].offsetLeft-x0:g.clientWidth+8,cur=Math.round(g.scrollLeft/pit),to=Math.max(0,Math.min(np-1,cur+d));g.scrollTo({left:Math.round(to*pit),behavior:'smooth'})}else g.scrollBy({left:d*g.clientWidth*0.8,behavior:'smooth'})};w.appendChild(b);return b}
  var bl=mk('l','\u2039',-1),br=mk('r','\u203A',1);
  function up(){var l=g.scrollLeft<8,r=g.scrollLeft+g.clientWidth>=g.scrollWidth-8,pc=matchMedia('(min-width:1025px) and (min-height:521px), (orientation:portrait) and (max-width:620px), (orientation:landscape) and (max-height:520px)').matches;bl.hidden=pc?false:l;br.hidden=pc?false:r;bl.disabled=pc&&l;br.disabled=pc&&r}
  g.addEventListener('scroll',up,{passive:true});setTimeout(up,50);window.addEventListener('resize',up);
@@ -1277,6 +1277,9 @@ $('soonh').onclick=function(){listView('games')};(function(){var g=$('gl'),w=doc
  g.dispatchEvent(new Event('scroll'))}
  [].forEach.call(document.querySelectorAll('.gar'),function(b){var o=b.onclick;b.onclick=function(e){if(document.documentElement.classList.contains('pcf')){var g=$('gl');g.scrollBy({left:(b.classList.contains('r')?1:-1)*(g.clientWidth+GP),behavior:'smooth'})}else if(o)o.call(b,e)}});
  pg();setTimeout(pg,200);setTimeout(pg,900);addEventListener('resize',function(){setTimeout(pg,0)})})();
+
+(function(){var g=document.getElementById('gl'),t=0;if(!g)return;function fx(){if(!matchMedia('(orientation:portrait) and (max-width:620px)').matches)return;var k=[].filter.call(g.children,function(e){return !e.classList.contains('pgf')}),pp=(matchMedia('(max-height:600px)').matches?2:3)*2;if(!k[pp])return;var pit=k[pp].offsetLeft-k[0].offsetLeft,np=Math.ceil(k.length/pp),to=Math.max(0,Math.min(np-1,Math.round(g.scrollLeft/pit)))*pit;if(Math.abs(g.scrollLeft-to)>1.5)g.scrollTo({left:Math.round(to),behavior:'smooth'})}
+g.addEventListener('scroll',function(){clearTimeout(t);t=setTimeout(fx,180)},{passive:true})})();
 
 /* ---- background TOOR app (the game engine + real profile code), hidden ---- */
 var app=document.createElement('iframe'),appReady=false,appQ=[],appMode='idle',slot=null,pfwait=false;
