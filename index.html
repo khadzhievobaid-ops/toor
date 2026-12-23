@@ -1444,7 +1444,7 @@ async function share(rec){const c=await draw(rec);c.toBlob(async function(b){con
 function openResult(rec,fromHist){window.__rsBack=!!fromHist;modal('<div class="xs" data-fx="1"><div class="xhd"><b>🏁 Game result</b></div><div class="xgr"><div class="xgr-scroll" tabindex="0">'+sheetHTML(rec)+'</div><button type="button" id="rsSave">📥 Save image</button>'+(fromHist?'<button type="button" class="xgr-back" data-rsback="1">Back</button>':(document.documentElement.classList.contains('emb')?'':'<button type="button" class="xgr-back xgr-tb" data-rsclose="1">‹ Back</button>'))+'</div></div>');document.getElementById('mbody').classList.add('xbody');document.getElementById('rsSave').onclick=function(){share(rec)}}
 function rsBack(){window.__rsBack=false;const b=document.querySelector('[data-hm="profile"]');if(b){b.click();return}const x=document.getElementById('mclose');if(x)x.click()}
 document.addEventListener('click',function(e){if(window.__rsBack&&e.target&&e.target.closest&&e.target.closest('#mclose,[data-rsback]')){e.stopPropagation();e.preventDefault();rsBack()}},true);
-function T0(t){const R={Games:'Игры',Wins:'Победы','Win rate':'Процент побед',Game:'Игра',Result:'Результат',Points:'Очки',Date:'Дата',Player:'Игрок'};return window.TOOR_LANG==='ru'&&R[t]?R[t]:t}
+function T0(t){const R={Games:'Игры',Wins:'Победы','Win rate':'Процент побед',Game:'Игра',Result:'Результат',Points:'Очки',Date:'Дата',Player:'Игрок',Winner:'Победитель'};return window.TOOR_LANG==='ru'&&R[t]?R[t]:t}
 function renderHist(h){const gs=window.__hg||[],F=window.__hfl||(window.__hfl={g:'',r:'',p:''});
  document.querySelectorAll('.xp10 select[data-f]').forEach(function(x){x.value=F[x.dataset.f]||''});if(window.__gddSync)window.__gddSync();
  const lim=F.p==='t'?new Date().setHours(0,0,0,0):F.p?Date.now()-({w:7,m:30}[F.p])*864e5:0,base=[];
@@ -1454,9 +1454,9 @@ function renderHist(h){const gs=window.__hg||[],F=window.__hfl||(window.__hfl={g
  document.querySelectorAll('.pcups [data-hf]').forEach(function(b){b.classList.toggle('on',b.dataset.hf===F.r);const c=b.querySelector('[data-hc]');if(c)c.textContent=cn[b.dataset.hf]});
  const rows=base.filter(function(x){const P=x[0].players,me=P[x[0].me]||P[0];return !F.r||me.medal===F.r});
  if(!rows.length){h.innerHTML='<p class="pempty">'+(F.gm&&F.gm!=='all'&&F.gm!=='toor'?'No games yet. This game is coming soon.':gs.length?'No games match these filters.':'No finished games yet. Your next games will appear here.')+'</p>';return}
- h.innerHTML='<table><thead><tr><th>'+T0('Player')+'</th><th>'+T0('Result')+'</th><th>'+T0('Points')+'</th><th>'+T0('Date')+'</th></tr></thead><tbody>'+rows.map(function(x){const g=x[0],k=x[1],P=g.players,me=P[g.me]||P[0],d=new Date(g.t),ic=me.medal==='c'?window.toorCap(26):window.toorCup(MED[me.medal][0],MED[me.medal][1],22);
+ h.innerHTML='<table><thead><tr><th>'+T0('Winner')+'</th><th>'+T0('Result')+'</th><th>'+T0('Points')+'</th><th>'+T0('Date')+'</th></tr></thead><tbody>'+rows.map(function(x){const g=x[0],k=x[1],P=g.players,me=P[g.me]||P[0],d=new Date(g.t),ic=me.medal==='c'?window.toorCap(26):window.toorCup(MED[me.medal][0],MED[me.medal][1],22);
   const wn=P.filter(function(p){return p.win}).map(function(p){return p.name.replace(/[<>&]/g,'')}).join(' & ');
-  return '<tr><td><button type="button" class="hgr" data-hg="'+k+'">🏆 '+wn+(g.bots?' 🤖':'')+' ›</button>'+(!F.gm||F.gm==='all'?'<small class="hgn">'+(g.game||'TOOR')+'</small>':'')+'</td><td>'+ic+'</td><td>'+me.total+'</td><td>'+d.toLocaleDateString()+'</td></tr>'}).join('')+'</tbody></table>'}
+  return '<tr><td><button type="button" class="hgr" data-hg="'+k+'"><i class="hgl">🏆</i><span class="hgm">'+wn+'</span><i class="hgr2">'+(g.bots?'🤖 ':'')+'›</i></button>'+(!F.gm||F.gm==='all'?'<small class="hgn">'+(g.game||'TOOR')+'</small>':'')+'</td><td>'+ic+'</td><td>'+me.total+'</td><td>'+d.toLocaleDateString()+'</td></tr>'}).join('')+'</tbody></table>'}
 function loadHist(h){fetch('/api/games',{credentials:'same-origin'}).then(function(r){if(!r.ok)throw new Error('x');return r.json()}).then(function(r){window.__hg=(r&&r.games)||[];renderHist(h)}).catch(function(){h.innerHTML='<p class="pempty">Could not load your games.</p>'})}
 new MutationObserver(function(){const h=document.getElementById('hgm');if(h&&!h.dataset.l){h.dataset.l='1';loadHist(h)}}).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('click',function(e){const t=e.target&&e.target.closest?e.target:null;if(!t)return;
@@ -2520,6 +2520,15 @@ document.addEventListener('click',function(e){const t=e.target;if(!t||!t.closest
 document.addEventListener('keydown',function(e){if(e.key==='Escape'){document.querySelectorAll('.gdd').forEach(function(d){const ul=d.querySelector('.xr-list');if(ul&&!ul.hidden){ul.hidden=true;e.stopPropagation()}})}},true);
 })()</script>
 <style id="xp40">
+.xp10 .pcups [data-hf]{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px}
+.xp10 .pcups [data-hf] svg{display:block;width:auto!important;height:32px!important;max-width:56px;margin:0}
+
+html .xp10 td .hgr{display:grid!important;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:6px;text-align:center}
+.xp10 .hgl{font-style:normal;justify-self:end}
+.xp10 .hgr2{font-style:normal;justify-self:start}
+.xp10 .hgm{text-align:center;overflow-wrap:anywhere;max-width:100%}
+.xp10 .hgn{text-align:center}
+
 html.emb #modal .xp:has(.ptabs button.on[data-pt="c"]) .pacts.cf{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 html.emb[data-view=portrait] #modal .xp:has(.ptabs button.on[data-pt="c"]) .pacts.cf{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 html.emb[data-view=pc] #modal .xp .pacts.cf>button{font-size:14px}
