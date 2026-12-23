@@ -943,7 +943,7 @@ function render(){
       const ap=avPh(S,i);const av=`<span class="av pav" style="background:${ap?`url(${ap}) center/cover`:`hsl(${hu},55%,42%)`}">${ap?'':x.bot&&FACES[nm]?FACES[nm]:x.bot?'🤖':esc(nm.trim().charAt(0).toUpperCase())}</span>`;
       const pp=p;let ic=capG;if(pp<=3&&!isL(i)){const[m1,m2,sz]=cupG[pp];ic=cup(m1,m2,sz)}
       const gain=S.pay&&S.pay[i]>0?S.pay[i]:0;
-      const balls=Array.from({length:13},(_,k)=>{const r=S.history[k];return r?`<i class="gb ${bcl(r,i)}">${r.p[i]>0&&r.m>=0?'+':''}${r.p[i]}</i>`:`<i class="gb">${k+1}</i>`}).join('')+`<i class="gb gt">${S.totals[i]}</i>`;
+      const balls=Array.from({length:13},(_,k)=>{const r=S.history[k];return r?`<i class="gb ${bcl(r,i)}">${r.p[i]>0&&r.m>=0?'+':''}${r.p[i]}</i>`:`<i class="gb">${k+1}</i>`}).join('');
       units+=`<div class="gu" style="--o:${dr&&p===3?2:p}"><div class="gc k${q} pl${pp}${win?' w':''}"><b class="gn">${esc(nm)}</b><span class="gi">${ic}${win?'<span class="gwin2">Winner</span>':''}</span>${av}<span class="gs">${S.totals[i]}</span>${win?'<span class="gwin">Winner</span>':''}${gain?`<span class="gchip">${coin}<em>+${gain}</em></span>`:''}</div><div class="gr k${q}">${balls}</div></div>`}
     const wi=[0,1,2,3].filter(isW),wn=wi.map(i=>((S.seats[i]||{}).name)||'Player').join(' & ');
     const title=wi.includes(mySeat())?'Congratulations, '+esc(wn)+'!':esc(wn)+(wi.length>1?' win!':' wins!');
@@ -1368,7 +1368,7 @@ body.t2.ingame #podium:empty{display:none}
 </style><style id="go4">
 #podium .gh h3::before,#podium .gh h3::after{content:'🌸';font-size:.6em;margin:0 .45em;vertical-align:.12em}
 @media (max-width:767px),(max-height:499px){
- #podium .gr,#podium .gr.k0,#podium .gr.k1,#podium .gr.k2,#podium .gr.k3{display:grid;grid-template-columns:1.45fr repeat(13,1fr);gap:3px;overflow:visible;padding:2px 0 4px;align-items:center;justify-content:stretch}
+ #podium .gr,#podium .gr.k0,#podium .gr.k1,#podium .gr.k2,#podium .gr.k3{display:grid;grid-template-columns:repeat(13,1fr);gap:3px;overflow:visible;padding:2px 0 4px;align-items:center;justify-content:stretch}
  #podium .gb{width:100%;height:auto;aspect-ratio:1/1;min-width:0;padding:0;font-size:clamp(8.5px,2.6vw,11px);letter-spacing:-.4px}
  #podium .gb.gt{position:static;order:-1;aspect-ratio:1.45/1;width:100%;min-width:0;padding:0;font-size:clamp(9px,2.7vw,11.5px)}
 }
@@ -2512,3 +2512,31 @@ document.addEventListener('click',function(e){const t=e.target;if(!t||!t.closest
  if(d){const ul=d.querySelector('.xr-list');if(ul&&!ul.hidden){ul.hidden=true;d.querySelector('.xr-btn').setAttribute('aria-expanded','false')}}},true);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'){const d=document.getElementById('gdd'),ul=d&&d.querySelector('.xr-list');if(ul&&!ul.hidden){ul.hidden=true;e.stopPropagation()}}},true);
 })()</script>
+<style id="xp40">
+body.t2.ingame #podium{background:#FCF8F2;color:#004526}
+body.t2.ingame #podium .gh small{color:#526C60}
+body.t2.ingame #podium .gh h3{color:#004526;text-shadow:none}
+body.t2.ingame #podium .gu{--pb:#f0f3f0}
+body.t2.ingame #podium .gu:has(.gc.k0){--pb:#e0efe8}
+body.t2.ingame #podium .gu:has(.gc.w){--pb:#b8e4c4}
+body.t2.ingame #podium .gu .gc{background:var(--pb);box-shadow:none;border:1px solid #D5E4DB}
+body.t2.ingame #podium .gn,body.t2.ingame #podium .gu .gs,body.t2.ingame #podium .gu .gc.pl3 .gs,body.t2.ingame #podium .gwin,body.t2.ingame #podium .gwin2{color:#004526}
+body.t2.ingame #podium .gc .pav{border-color:#004526}
+body.t2.ingame #podium .gchip{border:1.5px solid #004526;background:#FFFEFA}
+body.t2.ingame #podium .gchip em{color:#004526}
+body.t2.ingame #podium .gi svg{width:52px!important;height:36px!important;flex:none}
+@media (max-width:767px) and (min-height:500px){body.t2.ingame #podium .gi svg{width:48px!important;height:32px!important}body.t2.ingame #podium .gu{padding:6px 10px 4px!important}body.t2.ingame #podium .gw{gap:8px}body.t2.ingame #podium .go{gap:8px;padding-top:10px}}
+body.t2.ingame #podium .gbtn{font:700 16px Rubik,sans-serif;height:48px;min-height:48px;padding:0 24px;border-radius:14px;border:1.5px solid #004526;background:#004526;color:#fff}
+body.t2.ingame #podium .gbtn.p{background:#D9071E;border-color:#D9071E;font-weight:800;font-size:18px;box-shadow:0 4px 0 #8f0414;letter-spacing:.2px}
+body.t2.ingame #podium .gbtn.p::before{content:"\21BB";margin-right:10px;font-size:22px;line-height:1;font-weight:700;vertical-align:-2px}
+body.t2.ingame #podium .gbtn.p:active{transform:translateY(3px);box-shadow:0 1px 0 #8f0414}
+@media (max-width:767px),(max-height:499px){
+ body.t2.ingame #podium .gu{background:var(--pb)!important;border:1px solid #D5E4DB}
+ body.t2.ingame #podium .gu .gc{background:transparent;border:0}
+ body.t2.ingame #podium .gbtn{padding:0 16px;font-size:16px}
+}
+@media (max-height:499px) and (orientation:landscape){
+ body.t2.ingame #podium .gi svg{width:40px!important;height:28px!important}
+ body.t2.ingame #podium .gbtn{height:44px;min-height:44px;font-size:15px}
+}
+</style>
