@@ -1280,8 +1280,15 @@ $('soonh').onclick=function(){listView('games')};(function(){var g=$('gl'),w=doc
  [].forEach.call(document.querySelectorAll('.gar'),function(b){var o=b.onclick;b.onclick=function(e){if(document.documentElement.classList.contains('pcf')){var g=$('gl');g.scrollBy({left:(b.classList.contains('r')?1:-1)*(g.clientWidth+GP),behavior:'smooth'})}else if(o)o.call(b,e)}});
  pg();setTimeout(pg,200);setTimeout(pg,900);addEventListener('resize',function(){setTimeout(pg,0)})})();
 
-(function(){var g=document.getElementById('gl'),t=0;if(!g)return;function fx(){if(!matchMedia('(orientation:portrait) and (max-width:620px)').matches)return;var k=[].filter.call(g.children,function(e){return !e.classList.contains('pgf')}),pp=(matchMedia('(max-height:600px)').matches?2:3)*2;if(!k[pp])return;var pit=k[pp].offsetLeft-k[0].offsetLeft,np=Math.ceil(k.length/pp),to=Math.max(0,Math.min(np-1,Math.round(g.scrollLeft/pit)))*pit;if(Math.abs(g.scrollLeft-to)>1.5)g.scrollTo({left:Math.round(to),behavior:'smooth'})}
-g.addEventListener('scroll',function(){clearTimeout(t);t=setTimeout(fx,180)},{passive:true})})();
+(function(){var g=document.getElementById('gl');if(!g)return;var raf=0,tgt=null,D=350;
+function kids(){return [].filter.call(g.children,function(e){return !e.classList.contains('pgf')})}
+function pit(){var k=kids(),pc=document.documentElement.classList.contains('pcf');var ph=matchMedia('(orientation:portrait) and (max-width:620px)').matches,pp=pc?15:(ph?(matchMedia('(max-height:600px)').matches?2:3)*2:0);return(pp&&k[pp]&&k[0])?(k[pp].getBoundingClientRect().left-k[0].getBoundingClientRect().left)/sc():0}
+function sc(){var z=1,e=g;while(e&&e.nodeType===1){var q=parseFloat(getComputedStyle(e).zoom);if(q&&q!==1)z*=q;e=e.parentElement}return z||1}
+function dest(d){var k=kids(),max=Math.max(0,g.scrollWidth-g.clientWidth),b=tgt!==null?tgt:g.scrollLeft,p=pit(),to;if(p){var np=Math.max(1,Math.ceil(k.length/(document.documentElement.classList.contains('pcf')?15:(matchMedia('(max-height:600px)').matches?4:6))));to=Math.max(0,Math.min(np-1,Math.round(b/p)+d))*p}else{var x0=k[0]?k[0].getBoundingClientRect().left:0,w=b+d*g.clientWidth*0.8,bs=0,bd=1e9,z=sc();k.forEach(function(e){var x=(e.getBoundingClientRect().left-x0)/z,dd=Math.abs(x-w);if(dd<bd){bd=dd;bs=x}});to=bs}return Math.max(0,Math.min(max,to))}
+function stop(){if(raf){cancelAnimationFrame(raf);raf=0}tgt=null;g.style.removeProperty('scroll-snap-type')}
+function go(d){var to=dest(d),from=g.scrollLeft;if(Math.abs(to-from)<1&&tgt===null)return;if(raf){cancelAnimationFrame(raf);raf=0}tgt=to;g.style.setProperty('scroll-snap-type','none','important');if(matchMedia('(prefers-reduced-motion: reduce)').matches){g.scrollLeft=to;stop();return}var t0=performance.now();(function st(now){var p=Math.max(0,Math.min(1,(now-t0)/D)),e=1-Math.pow(1-p,3);g.scrollLeft=from+(to-from)*e;if(p<1)raf=requestAnimationFrame(st);else{g.scrollLeft=to;raf=0;tgt=null;g.style.removeProperty('scroll-snap-type')}})(t0)}
+[].forEach.call(document.querySelectorAll('.gar'),function(b){b.onclick=function(){go(b.classList.contains('r')?1:-1)}});
+['wheel','touchstart'].forEach(function(n){g.addEventListener(n,function(){if(raf)stop()},{passive:true})});g.addEventListener('mousedown',function(){if(raf)stop()})})();;
 
 /* ---- background TOOR app (the game engine + real profile code), hidden ---- */
 var app=document.createElement('iframe'),appReady=false,appQ=[],appMode='idle',slot=null,pfwait=false;
