@@ -1471,23 +1471,27 @@ function sheetHTML(rec){const P=rec.players,h=rec.h||[],inf=xgrInfo(rec),ord=ord
  return o+'<div class="xgr-site">xokogames.com</div></div>'}
 function xgrLoad(src){return new Promise(function(res){const im=new Image();im.onload=function(){res(im)};im.onerror=function(){res(null)};im.src=src})}
 async function draw(rec){
- const P=rec.players,h=rec.h||[],ord=order(P),inf=xgrInfo(rec),S=1080/460,bw=460,pw=424,cw=(394-24)/13,rowH=7+30+8+cw+12,site=41;
+ const P=rec.players,h=rec.h||[],ord=order(P),inf=xgrInfo(rec),S=1080/460,bw=460,pw=424,cw=(394-24)/13,AV=72,rowH=7+AV+8+cw+12,site=41;
  const FF='Inter,Rubik,Arial,sans-serif',m=document.createElement('canvas').getContext('2d');
  function wrap(t,font,mw){m.font=font;const out=[];let cur='';t.split(' ').forEach(function(w){const tr=cur?cur+' '+w:w;if(m.measureText(tr).width<=mw||!cur)cur=tr;else{out.push(cur);cur=w}});if(cur)out.push(cur);return out}
  const tl=wrap(inf.ttl,'800 24px '+FF,206),sl=wrap(inf.sub,'700 12px '+FF,206),blk=tl.length*28.8+5+sl.length*14.4,head=Math.max(84,blk+16);
  const Hh=Math.round((head+4*rowH+3*7+site)*S),c=document.createElement('canvas');c.width=1080;c.height=Hh;const x=c.getContext('2d');x.scale(S,S);
  x.fillStyle='#fcf9f4';x.fillRect(0,0,bw,Hh/S);x.textBaseline='middle';
- const imgs=await Promise.all(ord.map(function(i){return xgrLoad(xgrIcon(P[i]))}));const lg=await xgrLoad(XGR_LOGO);
+ const imgs=await Promise.all(ord.map(function(i){return xgrLoad(xgrIcon(P[i]))}));const avs=await Promise.all(ord.map(function(i){const u=xgrAvSrc(P[i]);return u?xgrLoad(u):Promise.resolve(null)}));const lg=await xgrLoad(XGR_LOGO);
  if(lg){const lw=103,lh=lw*(lg.naturalHeight||480)/(lg.naturalWidth||894);x.drawImage(lg,18,head/2-lh/2,lw,lh)}
  x.fillStyle='#004526';x.textAlign='center';let ty=head/2-blk/2;
  x.font='800 24px '+FF;tl.forEach(function(t,k){x.fillText(t,230,ty+14.4+k*28.8)});ty+=tl.length*28.8+5;
  x.font='700 12px '+FF;x.fillStyle='#526c60';sl.forEach(function(t,k){x.fillText(t,230,ty+7.2+k*14.4)});
  x.fillStyle='#004526';x.font='800 28px '+FF;x.textAlign='center';x.fillText('TOOR',390.5,head/2);
  ord.forEach(function(i,k){const p=P[i],y=head+k*(rowH+7);x.fillStyle=p.win?'#b8e4c4':(i===rec.me?'#e0efe8':'#f0f3f0');rr(x,18,y,pw,rowH,14);x.fill();
-  const im=imgs[k];if(im){const ar=(im.naturalWidth||1)/(im.naturalHeight||1),bw2=34,bh=30;let w=bw2,hh=bw2/ar;if(hh>bh){hh=bh;w=bh*ar}x.drawImage(im,33+(34-w)/2,y+7+(30-hh)/2,w,hh)}
-  x.textAlign='left';x.fillStyle='#004526';const nm=p.name+(i===rec.me?inf.you:'');let np=19;while(np>11){x.font='700 '+np+'px '+FF;if(x.measureText(nm).width<=280)break;np-=1}x.fillText(nm,76,y+22);
-  x.textAlign='right';x.font='800 26px '+FF;x.fillText(String(p.total),427,y+22);
-  for(let k2=0;k2<13;k2++){const q=xgrRound(h[k2],i),cx=33+k2*(cw+2)+cw/2,cy=y+7+30+8+cw/2,tn=q?q.tone:'none',col=XGR_COL[tn];x.beginPath();x.arc(cx,cy,cw/2,0,6.283);x.fillStyle=col[0];x.fill();x.fillStyle=col[1];x.font='700 12.7px Arial,sans-serif';x.textAlign='center';x.fillText(q?q.txt:String(k2+1),cx,cy+.5)}
+  const cy0=y+7+AV/2,ax=33;x.save();x.beginPath();x.arc(ax+AV/2,cy0,AV/2,0,6.283);x.clip();
+  if(avs[k]){x.drawImage(avs[k],ax,y+7,AV,AV)}else{let hu=p.hu;if(hu==null){hu=0;for(const ch of String(p.name))hu=(hu*31+ch.charCodeAt(0))%360}x.fillStyle='hsl('+hu+',55%,42%)';x.fillRect(ax,y+7,AV,AV);x.fillStyle='#fff';x.textAlign='center';x.font='800 30px '+FF;x.fillText(p.bot?'\ud83e\udd16':String(p.name||'?').trim().charAt(0).toUpperCase(),ax+AV/2,cy0+1)}
+  x.restore();x.beginPath();x.arc(ax+AV/2,cy0,AV/2-1,0,6.283);x.strokeStyle='#fff';x.lineWidth=2;x.stroke();
+  const im=imgs[k];if(im){const ar=(im.naturalWidth||1)/(im.naturalHeight||1),bw2=34,bh=34;let w=bw2,hh=bw2/ar;if(hh>bh){hh=bh;w=bh*ar}x.drawImage(im,113+(34-w)/2,cy0-hh/2,w,hh)}
+  x.textAlign='left';x.fillStyle='#004526';const nm=p.name+(i===rec.me?inf.you:''),idt=xgrId(p);let np=19;while(np>11){x.font='800 '+np+'px '+FF;if(x.measureText(nm).width<=200)break;np-=1}x.fillText(nm,155,cy0-(idt?9:0));
+  if(idt){x.font='700 12.5px '+FF;x.fillStyle='#526c60';x.fillText(idt,155,cy0+11);x.fillStyle='#004526'}
+  x.textAlign='right';x.font='800 26px '+FF;x.fillStyle='#004526';x.fillText(String(p.total),427,cy0);
+  for(let k2=0;k2<13;k2++){const q=xgrRound(h[k2],i),cx=33+k2*(cw+2)+cw/2,cy=y+7+AV+8+cw/2,tn=q?q.tone:'none',col=XGR_COL[tn];x.beginPath();x.arc(cx,cy,cw/2,0,6.283);x.fillStyle=col[0];x.fill();x.fillStyle=col[1];x.font='700 12.7px Arial,sans-serif';x.textAlign='center';x.fillText(q?q.txt:String(k2+1),cx,cy+.5)}
  });
  
  x.textAlign='center';x.fillStyle='#526c60';x.font='700 14px '+FF;x.fillText('xokogames.com',bw/2,head+4*rowH+3*7+site/2);return c}
