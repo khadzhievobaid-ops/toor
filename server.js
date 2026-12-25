@@ -216,7 +216,7 @@ const dayKey = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10
 const gameFile = uid => path.join(DATA, 'games', String(uid).replace(/[^\w-]/g, '') + '.jsonl');
 function saveGameRecords(t, T, WIN, LOSE, pl) {
   try {
-    const players = [0, 1, 2, 3].map(i => { const s = t.seats[i] || {}; return { name: s.name || 'Player', bot: !!s.bot, total: T[i], win: !!WIN[i], medal: (LOSE[i] && !WIN[i]) ? 'c' : String(Math.min(pl[i], 3)) }; });
+    const players = [0, 1, 2, 3].map(i => { const s = t.seats[i] || {}; const w = (!s.bot && s.uid) ? db.users[s.uid] : null; return { name: s.name || 'Player', bot: !!s.bot, num: (w && w.num) || 0, avv: (w && w.av) || '', total: T[i], win: !!WIN[i], medal: (LOSE[i] && !WIN[i]) ? 'c' : String(Math.min(pl[i], 3)) }; });
     const h = (t.history || []).map(r => ({ p: r.p, m: r.m, b: r.b }));
     const bots = t.seats.some(s => s && s.bot);
     fs.mkdirSync(path.join(DATA, 'games'), { recursive: true });

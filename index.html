@@ -331,11 +331,11 @@ html body #podium .gc .pav{width:calc(58*var(--u,1px));height:calc(58*var(--u,1p
 }
 </style>
 <style id="hrow">
-html body .xp10 td .hgr{width:100%;box-sizing:border-box;background:transparent!important;border:0!important;display:grid!important;grid-template-columns:22px minmax(0,1fr);align-items:center;column-gap:8px;text-align:left!important;min-height:44px;padding:6px 0}
+html body .xp10 td .hgr{width:100%;box-sizing:border-box;background:transparent!important;border:0!important;display:grid!important;grid-template-columns:22px minmax(0,max-content) 1fr;align-items:center;column-gap:8px;text-align:left!important;min-height:44px;padding:6px 0}
 html body .xp10 .hgl{justify-self:center;font-size:16px;line-height:1}
 html body .xp10 .hgm{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;padding:0;max-width:100%}
 html body .xp10 .hgn{display:inline;margin:0;font-size:11px;font-weight:700;color:#526C60;text-align:right;white-space:nowrap}
-html body .xp10 .hgr2{display:none}
+html body .xp10 .hgr2{justify-self:start;font-weight:800;font-size:18px;line-height:1}
 </style>
 <style id="hcols">
 html body .xp10 table.hgt{table-layout:fixed;width:100%}
@@ -1141,7 +1141,7 @@ function playCard(c){
   act({type:'play',card:c,pw:window.__pw||0});
 }
 
-let USER=null;
+let USER=null;Object.defineProperty(window,'__USER',{get:function(){return USER}});
 async function ensureUser(){
   const nm=$('nm').value.trim().slice(0,16);
   if(!nm){$('lmsg').textContent='Type your name first.';return false}
@@ -1476,11 +1476,16 @@ function xgrInfo(rec){const P=rec.players,ru=(typeof LANG!=='undefined'&&LANG===
  const nb=function(t){return t.replace(/ /g,'\u00A0')};const sub=nb(d.toLocaleDateString())+' · '+nb(d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))+(rec.bots?(ru?' · с\u00A0ботами':' · with\u00A0bots'):'');
  return{ttl:ttl,sub:sub,you:ru?' (Вы)':' (You)'}}
 function xgrIcon(p){const svg=p.medal==='c'?window.toorCap(96):window.toorCup(MED[p.medal][0],MED[p.medal][1],72);return 'data:image/svg+xml,'+encodeURIComponent(svg.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '))}
+function xgrFix(rec){const U=window.__USER||null;return (rec.players||[]).map(function(p,i){const q=Object.assign({},p);
+ if(q.bot&&!q.face&&window.FACES&&window.FACES[q.name])q.face=q.name;
+ if(!q.bot){if(!q.av&&q.num&&q.avv)q.av='/api/avatar/'+q.num+'?v='+q.avv;
+  if(U&&i===rec.me&&(!q.num||q.num===U.num)){if(!q.num)q.num=U.num;if(!q.av&&U.av)q.av='/api/avatar/'+U.num+'?v='+U.av}}
+ return q})}
 function xgrId(p){const ru=(typeof LANG!=='undefined'&&LANG==='ru');return p.num?'ID '+p.num:(p.bot?(ru?'Бот':'Bot'):'')}
 function xgrAv(p){const nm=String(p.name||'?');if(p.av)return '<span class="xgr-av" style="background:url('+xgrEsc(p.av)+') center/cover"></span>';if(p.face&&window.FACES&&window.FACES[p.face])return '<span class="xgr-av">'+window.FACES[p.face]+'</span>';let hu=p.hu;if(hu==null){hu=0;for(const ch of nm)hu=(hu*31+ch.charCodeAt(0))%360}return '<span class="xgr-av" style="background:hsl('+hu+',55%,42%)">'+(p.bot?'\ud83e\udd16':xgrEsc(nm.trim().charAt(0).toUpperCase()))+'</span>'}
 function xgrAvSrc(p){if(p.av)return p.av;if(p.face&&window.FACES&&window.FACES[p.face])return 'data:image/svg+xml,'+encodeURIComponent(window.FACES[p.face].replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" '));return null}
 function xgrRound(r,i){if(!r)return null;const t=XGR_TONE[bc(r,i)],v=r.p[i];return{tone:t,txt:(v>0&&r.m>=0?'+':'')+v}}
-function sheetHTML(rec){const P=rec.players,h=rec.h||[],inf=xgrInfo(rec),ord=order(P);
+function sheetHTML(rec){const P=xgrFix(rec),h=rec.h||[],inf=xgrInfo(rec),ord=order(P);
  let o='<div class="xgr-sheet"><div class="xgr-head"><img class="xgr-logo" src="'+XGR_LOGO+'" alt="XOKO Games"><div>'+xgrEsc(inf.ttl)+'<small>'+xgrEsc(inf.sub)+'</small></div><strong class="xgr-game">TOOR</strong></div>';
  ord.forEach(function(i){const p=P[i];o+='<div class="xgr-player'+(p.win?' is-winner':'')+(i===rec.me?' is-you':'')+'"><div class="xgr-line">'+xgrAv(p)+'<img class="xgr-cup" src="'+xgrIcon(p)+'" alt=""><span class="xgr-nm"><b>'+xgrEsc(p.name)+(i===rec.me?xgrEsc(inf.you):'')+'</b>'+(xgrId(p)?'<small>'+xgrEsc(xgrId(p))+'</small>':'')+'</span><strong>'+p.total+'</strong></div><div class="xgr-rounds" aria-label="Round scores">';
   for(let k=0;k<13;k++){const q=xgrRound(h[k],i);o+=q?'<span data-tone="'+q.tone+'">'+xgrEsc(q.txt)+'</span>':'<span data-tone="none">'+(k+1)+'</span>'}
@@ -1488,7 +1493,7 @@ function sheetHTML(rec){const P=rec.players,h=rec.h||[],inf=xgrInfo(rec),ord=ord
  return o+'<div class="xgr-site">xokogames.com</div></div>'}
 function xgrLoad(src){return new Promise(function(res){const im=new Image();im.onload=function(){res(im)};im.onerror=function(){res(null)};im.src=src})}
 async function draw(rec){
- const P=rec.players,h=rec.h||[],ord=order(P),inf=xgrInfo(rec),S=1080/460,bw=460,pw=424,cw=(394-24)/13,AV=72,rowH=7+AV+8+cw+12,site=41;
+ const P=xgrFix(rec),h=rec.h||[],ord=order(P),inf=xgrInfo(rec),S=1080/460,bw=460,pw=424,cw=(394-24)/13,AV=72,rowH=7+AV+8+cw+12,site=41;
  const FF='Inter,Rubik,Arial,sans-serif',m=document.createElement('canvas').getContext('2d');
  function wrap(t,font,mw){m.font=font;const out=[];let cur='';t.split(' ').forEach(function(w){const tr=cur?cur+' '+w:w;if(m.measureText(tr).width<=mw||!cur)cur=tr;else{out.push(cur);cur=w}});if(cur)out.push(cur);return out}
  const tl=wrap(inf.ttl,'800 24px '+FF,206),sl=wrap(inf.sub,'700 12px '+FF,206),blk=tl.length*28.8+5+sl.length*14.4,head=Math.max(84,blk+16);
