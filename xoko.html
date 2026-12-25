@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>html{background:#FCF8F2}</style>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html{background:#FCF8F2}</style>
 <title>XOKO Games</title>
 <meta name="description" content="Card games for friends. One account, many games. · Карточные игры с друзьями. Один аккаунт — много игр.">
 <link rel="icon" type="image/png" href="/xoko-favicon-64.png?v=1"><link rel="apple-touch-icon" href="/xoko-apple-touch-icon.png?v=1">
@@ -1498,5 +1498,5 @@ var de=document.documentElement,mdl=document.getElementById('mdl');
 function tc(c){var m=document.querySelector('meta[name="theme-color"]');if(!m){m=document.createElement('meta');m.name='theme-color';document.head.appendChild(m)}m.content=c}
 function sync(){try{var o=mdl&&!mdl.classList.contains('hide');tc(o?'#7E9F8C':'#FCF8F2');de.classList.toggle('mo',!!o)}catch(e){}}
 if(mdl){new MutationObserver(sync).observe(mdl,{attributes:true,attributeFilter:['class']});sync()}
-function gap(){try{var sa=(navigator.standalone===true)||matchMedia('(display-mode:standalone)').matches;var g=0;if(sa&&innerHeight>innerWidth){var sh=Math.max(screen.width,screen.height);g=Math.max(0,Math.min(120,sh-innerHeight))}de.style.setProperty('--xg',g+'px');de.classList.toggle('xgap',g>0)}catch(e){}}
+function gap(){try{var sa=(navigator.standalone===true)||matchMedia('(display-mode:standalone)').matches;var g=0;if(sa&&innerHeight>innerWidth){var sh=Math.max(screen.width,screen.height);g=0}de.style.setProperty('--xg',g+'px');de.classList.toggle('xgap',g>0)}catch(e){}}
 gap();addEventListener('resize',gap);addEventListener('orientationchange',function(){[100,400,1000,2000].forEach(function(t){setTimeout(gap,t)})});[300,1200,3000].forEach(function(t){setTimeout(gap,t)})})();</script></body></html>
