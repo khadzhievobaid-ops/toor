@@ -395,7 +395,7 @@ function sendMail(to, subject, text) {
     const steps = [[220, 'EHLO xokogames.com'], [250, 'AUTH LOGIN'], [334, b64(MAIL.user)], [334, b64(MAIL.pass)], [235, 'MAIL FROM:<' + addr + '>'], [250, 'RCPT TO:<' + to + '>'], [250, 'DATA'], [354, msg], [250, 'QUIT']];
     const sock = tlsLib.connect({ host: MAIL.host, port: MAIL.port, servername: MAIL.host, rejectUnauthorized: process.env.SMTP_TLS_REJECT !== '0' });
     let buf = '', i = 0, done = false;
-    const end = (err) => { if (done) return; done = true; try { sock.destroy(); } catch (e) { /* closed */ } err ? reject(err instanceof Error ? err : new Error(String(err))) : resolve(); };
+    const end = (err) => { if (done) return; done = true; try { sock.destroy(); } catch (e) { /* closed */ } if (err) reject(err instanceof Error ? err : new Error(String(err))); else { resolve(); saveSent(msg.slice(0, -3) + '\r\n'); } };
     sock.setTimeout(20000, () => end('SMTP timeout'));
     sock.on('error', end);
     sock.on('close', () => end(i >= steps.length ? null : 'SMTP closed early'));
@@ -411,6 +411,41 @@ function sendMail(to, subject, text) {
       if (i >= steps.length) setTimeout(() => end(null), 300);
     });
   });
+}
+// Keep a copy of every sent email in the mailbox's "Sent" folder (SMTP alone does not do this).
+// Best effort: it runs after the email is already sent and can never make sending fail.
+// .env (all optional): IMAP_SAVE=0 turns it off, IMAP_HOST (default imap.yandex.com), IMAP_PORT (993), IMAP_SENT (default Sent)
+function saveSent(raw) {
+  try {
+    if (process.env.IMAP_SAVE === '0' || !mailOn()) return;
+    const host = process.env.IMAP_HOST || (/yandex/i.test(MAIL.host) ? 'imap.yandex.com' : '');
+    if (!host) return;
+    const q = x => '"' + String(x).replace(/[\\"]/g, '\\$&') + '"';
+    const data = Buffer.from(raw, 'utf8');
+    const folder = process.env.IMAP_SENT || 'Sent';
+    const sock = tlsLib.connect({ host, port: +process.env.IMAP_PORT || 993, servername: host, rejectUnauthorized: process.env.IMAP_TLS_REJECT !== '0' });
+    let buf = '', step = 0, fin = false;
+    const end = why => { if (fin) return; fin = true; if (why) console.log('[mail] copy to Sent folder not saved: ' + why); try { sock.destroy(); } catch (e) { /* closed */ } };
+    sock.setTimeout(20000, () => end('timeout'));
+    sock.on('error', e => end(e.message));
+    sock.on('close', () => end(step >= 4 ? '' : 'connection closed early'));
+    sock.on('data', d => {
+      buf += d.toString('utf8');
+      if (step === 0 && /^\* (OK|PREAUTH)/m.test(buf)) { buf = ''; step = 1; sock.write('a1 LOGIN ' + q(MAIL.user) + ' ' + q(MAIL.pass) + '\r\n'); }
+      else if (step === 1 && /^a1 (OK|NO|BAD)/m.test(buf)) {
+        if (!/^a1 OK/m.test(buf)) return end('login refused (is IMAP switched on for this mailbox?)');
+        buf = ''; step = 2; sock.write('a2 APPEND ' + q(folder) + ' (\\Seen) {' + data.length + '}\r\n');
+      }
+      else if (step === 2 && /^(\+ |a2 (NO|BAD))/m.test(buf)) {
+        if (!/^\+ /m.test(buf)) return end('Sent folder not accepted: ' + buf.trim().slice(0, 120));
+        buf = ''; step = 3; sock.write(data); sock.write('\r\n');
+      }
+      else if (step === 3 && /^a2 (OK|NO|BAD)/m.test(buf)) {
+        const ok = /^a2 OK/m.test(buf); buf = ''; step = 4; sock.write('a3 LOGOUT\r\n');
+        setTimeout(() => end(ok ? '' : 'save refused'), 200);
+      }
+    });
+  } catch (e) { console.log('[mail] copy to Sent folder failed: ' + e.message); }
 }
 const emailCodes = new Map(); const pwCodes = new Map(); const mailAddCodes = new Map();
 const maskMail = e => { const [n, d] = String(e).split('@'); return (n.slice(0, 2) + '***@' + d); };
