@@ -1047,7 +1047,8 @@ html.pcf .xg-nav .xg-arrows .gar:disabled{background:#b9c3be!important;box-shado
 </style><style id="xhq">.xh .xh-quick>summary{min-height:46px;padding:6px 4px 8px 0;transition:background-color .18s ease}
 .xh .xh-quick>summary::after{width:30px;height:30px;border:0;border-radius:50%;background:#E5F3EA url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23004526' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center/18px no-repeat;transform:none}
 .xh .xh-quick[open]>summary::after{transform:rotate(180deg)}
-@media(hover:hover){.xh summary:hover{background-color:#d9ede1}.xh .xh-quick>summary:hover{background-color:#F2F8F4}}#lft:not(.hide),#coinp:not(.hide){cursor:pointer}</style></head><body class="pre">
+@media(hover:hover){.xh summary:hover{background-color:#d9ede1}.xh .xh-quick>summary:hover{background-color:#F2F8F4}}#lft:not(.hide),#coinp:not(.hide){cursor:pointer}</style><style id="fanfix">@media (orientation:landscape) and (max-height:520px){html body .toor .tx{flex:0 0 auto}html body .toor .pfan{flex:1 1 0;margin-left:14px}}@media (max-width:620px) and (orientation:portrait){html body .toor .pfan{height:112px}}</style>
+</head><body class="pre">
 <div id="v1">
  <div class="top" id="top"><span class="lft hide" id="lft"><span class="av2" id="av2"></span><span class="who"><b id="wn"></b><small id="wi"></small></span></span><a class="btn" id="signin" href="/index.html"></a><span class="rt"><span class="coin hide" id="coinp"><svg viewBox="0 0 24 24" class="gc"><defs><linearGradient id="xkg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE27A"/><stop offset=".55" stop-color="#F2B72A"/><stop offset="1" stop-color="#C98A0B"/></linearGradient></defs><circle cx="12" cy="12" r="11" fill="#B77A05"/><circle cx="12" cy="12" r="9.8" fill="url(#xkg2)"/><circle cx="12" cy="12" r="7.6" fill="none" stroke="#B77A05" stroke-width="1" opacity=".75"/><path d="M8.4 8.4l7.2 7.2M15.6 8.4l-7.2 7.2" stroke="#00432D" stroke-width="2.7" stroke-linecap="round"/></svg><b id="coinv"></b></span></span></div>
  <div class="hero" id="hero"><svg id="lg" viewBox="0 150 1085 470" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="XOKO Games"></svg></div>
@@ -1376,7 +1377,7 @@ function pcPaint(){
  if(wide){W=bn.clientWidth;H=bn.clientHeight}
  sv.setAttribute('viewBox','0 0 '+W+' '+H);
  var mv=pcEase(pcP/.48),sp=pcEase((pcP-.48)/.52),L2=function(a,b,t){return a+(b-a)*t};
- var land=!wide&&innerWidth>innerHeight,rf=land?[130,520,104,88]:[84,352,70,60],ss0=Math.min(H/rf[0],W/rf[1]);
+ var land=!wide&&innerWidth>innerHeight,port=!wide&&!land,rf=land?[130,520,104,88]:port?[112,352,70,84]:[84,352,70,60],ss0=Math.min(H/rf[0],W/rf[1]);
  var k1=(wide?H*.7778:rf[2]*ss0)/163,k2=(wide?H*.6667:rf[3]*ss0)/163;
  pcCards.forEach(function(c,i){var x,y,a,sc;
   c.style.display=(i>3&&!sp)?'none':'';
@@ -1385,14 +1386,14 @@ function pcPaint(){
    if(wide){x0=W-(345-90*i)*k1;x1=W*(1-.055-.21)+W*.21*[.17,.5,.83][i]}
    else{x0=W*.16+W*.51*[.18,.5,.82][i];x1=W*.65+W*.33*[.18,.5,.82][i]}
    var y0=H/2,a0=wide?[-12,-3,4][i]:[-10,-3,4][i],a1=wide?[-12,0,12][i]:[-10,-3,4][i];
-   x=L2(x0,x1,mv);y=L2(y0,H/2,mv);a=L2(a0,a1,mv);sc=k1}
+   x=L2(x0,x1,mv);y=L2(y0,H/2,mv);a=L2(a0,a1,mv);sc=k1;c.style.opacity=port?String(1-sp):''}
   else{
    var j=i-9,xs=wide?W-75*k1:W*.75,ys=H/2,as=wide?13:10;
-   var xc=wide?W*.49:W*.305,yc=H/2+163*k2*(wide?-.08:-.07)-(wide?6:3)*Math.sin(Math.PI*mv);
+   var xc=wide?W*.49:port?W*.5:W*.305,yc=H/2+163*k2*(wide?-.08:-.07)-(wide?6:3)*Math.sin(Math.PI*mv);
    var sx=L2(xs,xc,mv),sy=L2(ys,yc,mv),sa=L2(as,0,mv),ss=L2(k1,k2,mv);
    var xf,yf,af;
    if(wide){xf=W*.49+j*W*.0291;yf=H/2+163*k2*(j*j*.0055-.08);af=j*2}
-   else{var lf=[9.2,4.25,.2,-2.95,-5.2,-6.55,-7,-6.55,-5.2,-2.95,.2,4.25,9.2][j+6];xf=W*.305+j*W*.61*.064;yf=H/2+163*k2*lf/100;af=j*1.7}
+   else{var lf=[9.2,4.25,.2,-2.95,-5.2,-6.55,-7,-6.55,-5.2,-2.95,.2,4.25,9.2][j+6];xf=(port?W*.5+j*W*.052:W*.305+j*W*.61*.064);yf=H/2+163*k2*lf/100;af=j*1.7}
    x=L2(sx,xf,sp);y=L2(sy,yf,sp);a=L2(sa,af,sp);sc=ss}
   c.setAttribute('transform','translate('+x+' '+y+') rotate('+a+') scale('+sc+')')})}
 function pcShow(next,now){
