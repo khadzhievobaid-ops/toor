@@ -357,8 +357,8 @@ function byNum(n) { n = parseInt(n, 10); return n ? Object.values(db.users).find
 function relOf(u, t) {
   if (u.id === t.id) return 'me';
   const a = FR(u);
-  if (a.f.includes(t.id)) return 'friend';
   if (a.b.includes(t.id)) return 'blocked';
+  if (a.f.includes(t.id)) return 'friend';
   if (a.i.includes(t.id)) return 'in';
   if (a.o.includes(t.id)) return 'out';
   return 'none';
@@ -562,8 +562,8 @@ const server = http.createServer(async (req, res) => {
       if (!u) return json(res, 401, { error: 'Sign in first' });
       const a = FR(u); const L = ids => ids.map(id => db.users[id]).filter(Boolean);
       return json(res, 200, {
-        friends: L(a.f).map(x => ({ ...cardOf(x), online: isOnline(x.id), ing: inGame(x.id) })).sort((p1, p2) => (p2.online - p1.online) || (p2.ing - p1.ing) || String(p1.name).localeCompare(String(p2.name))),
-        incoming: L(a.i).map(cardOf), outgoing: L(a.o).map(cardOf), blocked: L(a.b).map(cardOf)
+        friends: L(a.f).map(x => ({ ...cardOf(x), blocked: a.b.includes(x.id), online: isOnline(x.id), ing: inGame(x.id) })).sort((p1, p2) => (p1.blocked - p2.blocked) || (p2.online - p1.online) || (p2.ing - p1.ing) || String(p1.name).localeCompare(String(p2.name))),
+        incoming: L(a.i).map(cardOf), outgoing: L(a.o).map(cardOf), blocked: L(a.b.filter(id => !a.f.includes(id))).map(cardOf)
       });
     }
     if (p === '/api/gift' && req.method === 'POST') {
@@ -618,8 +618,8 @@ const server = http.createServer(async (req, res) => {
       } else if (op === 'decline') { without(A.i, t.id); without(B.o, u.id); }
       else if (op === 'cancel') { without(A.o, t.id); without(B.i, u.id); }
       else if (op === 'remove') { without(A.f, t.id); without(B.f, u.id); }
-      else if (op === 'block') { clear(); if (!A.b.includes(t.id)) A.b.push(t.id); }
-      else if (op === 'unblock') { without(A.b, t.id); }
+      else if (op === 'block') { for (const k of ['i', 'o']) { without(A[k], t.id); without(B[k], u.id); } without(B.f, u.id); if (!A.b.includes(t.id)) A.b.push(t.id); }
+      else if (op === 'unblock') { without(A.b, t.id); if (A.f.includes(t.id) && !B.f.includes(u.id) && B.f.length < FRMAX) B.f.push(u.id); }
       else return json(res, 400, { error: 'Bad action' });
       saveUsers();
       return json(res, 200, { rel: relOf(u, t), user: publicUser(u) });
