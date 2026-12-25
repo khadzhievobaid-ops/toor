@@ -678,10 +678,18 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/api/phone/set' && req.method === 'POST') {
       if (!u) return json(res, 401, { error: 'Sign in first' });
-      if (u.contact && u.contact.kind === 'phone') return json(res, 400, { error: 'Your phone is your sign-in' });
       if (limited('phs:' + u.id, 20, 3600e3)) return json(res, 429, { error: 'Too many tries. Wait a little.' });
-      const b = await body(req, 300);
+      const b = await body(req, 400);
       const raw = String(b.phone || '').trim();
+      if (u.contact && u.contact.kind === 'phone') { // sign-in phone: change it with the password, no SMS yet
+        if (!u.pass || !checkPass(String(b.pw || ''), u.pass)) return json(res, 400, { error: 'Wrong current password' });
+        const c2 = cleanContact(raw);
+        if (!c2 || c2.kind !== 'phone') return json(res, 400, { error: 'Type a valid phone number' });
+        if (c2.value === u.contact.value) return json(res, 400, { error: 'This is already your number' });
+        const o = findByContact(c2.value); if (o && o.id !== u.id) return json(res, 400, { error: 'This number is already used by another account' });
+        u.contact.value = c2.value; u.phoneOk = false; saveUsers();
+        return json(res, 200, { ok: true, user: publicUser(u) });
+      }
       if (!raw) { delete u.phone; saveUsers(); return json(res, 200, { ok: true, user: publicUser(u) }); }
       const c = cleanContact(raw);
       if (!c || c.kind !== 'phone') return json(res, 400, { error: 'Type a valid phone number' });
@@ -690,28 +698,34 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/api/mailadd/send' && req.method === 'POST') {
       if (!u || !u.contact) return json(res, 400, { error: 'Register first' });
-      if (mailOf(u)) return json(res, 400, { error: 'This account already has an email' });
+      const b = await body(req, 300); const chg = !!b.change;
+      if (mailOf(u) && !chg) return json(res, 400, { error: 'This account already has an email' });
+      if (chg && !mailOf(u)) return json(res, 400, { error: 'Add an email first' });
       if (!mailOn()) return json(res, 503, { error: 'Email codes are not available yet' });
-      const b = await body(req, 300); const c = cleanContact(b.email);
+      const c = cleanContact(b.email);
       if (!c || c.kind !== 'email') return json(res, 400, { error: 'Type a valid email' });
+      if (chg && c.value === mailOf(u)) return json(res, 400, { error: 'This is already your email' });
       if (findByContact(c.value)) return json(res, 400, { error: 'This email is already used by another account' });
       if (limited('mailadd:' + u.id, 3, 3600e3) || limited('mailaddip:' + ip, 30, 3600e3)) return json(res, 429, { error: 'Too many codes. Try later.' });
       const code = String(crypto.randomInt(100000, 1000000));
-      mailAddCodes.set(u.id, { code, email: c.value, at: now(), tries: 0 });
+      mailAddCodes.set(u.id, { code, email: c.value, at: now(), tries: 0, change: chg });
       try { await sendMail(c.value, 'XOKO: ' + code + ' — add your email / добавьте почту', mailGreet(u) + 'Player ID / ID игрока: ' + (u.num || (publicUser(u), u.num)) + '\n\nCode / Код: ' + code + '\n\nEnter this code in the game to add this email to your account. It works for 10 minutes.\nВведите этот код в игре, чтобы добавить эту почту к аккаунту. Код действует 10 минут.\n\nIf this was not you, ignore this email. / Если это были не вы, просто проигнорируйте письмо.\n\nxokogames.com'); }
       catch (e) { console.error('mail failed:', e.message); mailAddCodes.delete(u.id); return json(res, 502, { error: 'Could not send the email. Try later.' }); }
       return json(res, 200, { ok: true, to: maskMail(c.value) });
     }
     if (p === '/api/mailadd/check' && req.method === 'POST') {
-      if (!u || !u.contact || mailOf(u)) return json(res, 400, { error: 'Ask for a code first' });
+      if (!u || !u.contact) return json(res, 400, { error: 'Ask for a code first' });
       if (limited('mailaddchk:' + ip, 300, 3600e3)) return json(res, 429, { error: 'Too many tries. Wait a little.' });
       const b = await body(req, 300); const rec = mailAddCodes.get(u.id);
       if (!rec) return json(res, 400, { error: 'Ask for a code first' });
+      if (mailOf(u) && !rec.change) return json(res, 400, { error: 'Ask for a code first' });
       if (now() - rec.at > 600000) { mailAddCodes.delete(u.id); return json(res, 400, { error: 'The code expired. Send a new one.' }); }
       if (++rec.tries > 5) { mailAddCodes.delete(u.id); return json(res, 400, { error: 'Too many wrong tries. Send a new code.' }); }
       if (String(b.code || '').trim() !== rec.code) return json(res, 400, { error: 'Wrong code' });
       if (findByContact(rec.email)) { mailAddCodes.delete(u.id); return json(res, 400, { error: 'This email is already used by another account' }); }
-      mailAddCodes.delete(u.id); u.mail = rec.email; u.verified = true; giveBonus(u, 'mail', mailKey(rec.email)); saveUsers();
+      mailAddCodes.delete(u.id);
+      if (rec.change) { if (u.contact.kind === 'email') u.contact.value = rec.email; else u.mail = rec.email; u.verified = true; saveUsers(); return json(res, 200, { user: publicUser(u) }); }
+      u.mail = rec.email; u.verified = true; giveBonus(u, 'mail', mailKey(rec.email)); saveUsers();
       return json(res, 200, { user: publicUser(u) });
     }
     if (p === '/api/pw/change' && req.method === 'POST') {
