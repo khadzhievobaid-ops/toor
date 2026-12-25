@@ -369,6 +369,16 @@ const cardOf = x => ({ num: x.num, name: x.name, av: x.av || 0, ok: !!x.verified
 const tlsLib = require('tls');
 const MAIL = { host: process.env.SMTP_HOST || '', port: +process.env.SMTP_PORT || 465, user: process.env.SMTP_USER || '', pass: process.env.SMTP_PASS || '', from: process.env.SMTP_FROM || process.env.SMTP_USER || '' };
 const mailOn = () => !!(MAIL.host && MAIL.user && MAIL.pass);
+const mailEsc = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function mailHtml(text) {
+  const parts = String(text).split(/\n\n/).map(p => p.trim()).filter(Boolean);
+  const body = parts.map(p => {
+    if (/^Code \/ Код:/.test(p)) { const c = p.replace(/^Code \/ Код:\s*/, ''); return '<div style="margin:18px 0;padding:14px 18px;background:#E5F3EA;border-radius:12px;text-align:center"><div style="font-size:13px;color:#526C60;margin-bottom:4px">Code / Код</div><div style="font-size:32px;font-weight:800;letter-spacing:6px;color:#00432D">' + mailEsc(c) + '</div></div>'; }
+    if (/^xokogames\.com$/.test(p)) return '<p style="margin:18px 0 0"><a href="https://xokogames.com" style="color:#00432D;font-weight:700;text-decoration:none">xokogames.com</a></p>';
+    return '<p style="margin:0 0 12px;font-size:15px;line-height:1.5;color:#1d2b24">' + mailEsc(p).replace(/\n/g, '<br>') + '</p>';
+  }).join('');
+  return '<!DOCTYPE html><html><body style="margin:0;padding:0;background:#FCF8F2"><div style="max-width:480px;margin:0 auto;padding:24px 18px;font-family:Arial,Helvetica,sans-serif"><div style="text-align:center;margin-bottom:18px"><img src="https://xokogames.com/xoko-icon-192.png" width="72" height="72" alt="XOKO Games" style="border-radius:16px;border:0"><div style="font-size:18px;font-weight:800;color:#00432D;margin-top:8px">XOKO Games</div></div><div style="background:#FFFDF9;border:1px solid #D5E4DB;border-radius:16px;padding:20px">' + body + '</div></div></body></html>';
+}
 const mailGreet = u => { const n = String((u && u.name) || '').replace(/[\r\n<>]+/g, ' ').trim().slice(0, 40); return n ? 'Hello, ' + n + '! / Здравствуйте, ' + n + '!\n\n' : 'Hello! / Здравствуйте!\n\n'; };
 function sendMail(to, subject, text) {
   return new Promise((resolve, reject) => {
@@ -376,7 +386,12 @@ function sendMail(to, subject, text) {
     const b64 = x => Buffer.from(x, 'utf8').toString('base64');
     const addr = (MAIL.from.match(/<([^>]+)>/) || [null, MAIL.from])[1].trim();
     const fromHdr = /</.test(MAIL.from) ? MAIL.from : 'XOKO Games <' + addr + '>';
-    const msg = ['From: ' + fromHdr, 'To: <' + to + '>', 'Subject: =?UTF-8?B?' + b64(subject) + '?=', 'Date: ' + new Date().toUTCString(), 'Message-ID: <' + crypto.randomBytes(12).toString('hex') + '@' + (addr.split('@')[1] || 'xokogames.com') + '>', 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=utf-8', 'Content-Transfer-Encoding: base64', '', (b64(text).match(/.{1,76}/g) || []).join('\r\n'), '.'].join('\r\n');
+    const b64w = x => (b64(x).match(/.{1,76}/g) || []).join('\r\n');
+    const bnd = '=_xoko_' + crypto.randomBytes(8).toString('hex');
+    const msg = ['From: ' + fromHdr, 'To: <' + to + '>', 'Subject: =?UTF-8?B?' + b64(subject) + '?=', 'Date: ' + new Date().toUTCString(), 'Message-ID: <' + crypto.randomBytes(12).toString('hex') + '@' + (addr.split('@')[1] || 'xokogames.com') + '>', 'MIME-Version: 1.0', 'Content-Type: multipart/alternative; boundary="' + bnd + '"', '',
+      '--' + bnd, 'Content-Type: text/plain; charset=utf-8', 'Content-Transfer-Encoding: base64', '', b64w(text),
+      '--' + bnd, 'Content-Type: text/html; charset=utf-8', 'Content-Transfer-Encoding: base64', '', b64w(mailHtml(text)),
+      '--' + bnd + '--', '.'].join('\r\n');
     const steps = [[220, 'EHLO xokogames.com'], [250, 'AUTH LOGIN'], [334, b64(MAIL.user)], [334, b64(MAIL.pass)], [235, 'MAIL FROM:<' + addr + '>'], [250, 'RCPT TO:<' + to + '>'], [250, 'DATA'], [354, msg], [250, 'QUIT']];
     const sock = tlsLib.connect({ host: MAIL.host, port: MAIL.port, servername: MAIL.host, rejectUnauthorized: process.env.SMTP_TLS_REJECT !== '0' });
     let buf = '', i = 0, done = false;
