@@ -1373,6 +1373,8 @@ function playView(){
  function dim(){var on=!!($('pcd').value||'').trim();['pcr','pbt'].forEach(function(i){$(i).disabled=on})}
  $('pcd').addEventListener('input',dim);dim();
 }
+(function(){var v0=null;function ck(){fetch('/version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(!j||!j.v)return;if(v0===null){v0=j.v;return}if(j.v!==v0&&appMode==='idle'&&mdl.classList.contains('hide'))location.reload()}).catch(function(){})}
+ck();setInterval(ck,60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)ck()})})();
 var pcSel=false,pcP=0,pcF=0,pcCards=[];
 function isPC(){return true}
 function isWide(){return document.documentElement.classList.contains('pcf')}
