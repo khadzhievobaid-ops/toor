@@ -640,14 +640,14 @@ function updTurn(){
 setInterval(updTurn,500);
 function fitHand(){
   const hd=$('hand');if(!hd)return;const cs=[...hd.children];if(!cs.length)return;
-  const W=hd.clientWidth-24,cw=cs[0].offsetWidth,n=cs.length;
+  const W=hd.clientWidth-24,cw=cs[0].offsetWidth,n=cs.length;if(!cw)return;/* still hidden */
   const step=n>1?Math.min(cw+5,(W-cw)/(n-1)):0;
   hd.classList.toggle('tight',step<cw*.62);
   const spread=Math.min(30,n*2.6);
   cs.forEach((c,i)=>{c.style.marginLeft=i?(step-cw)+'px':'0';const rel=n>1?(i-(n-1)/2)/((n-1)/2):0;
     c.style.setProperty('--rot',(rel*spread/2).toFixed(2)+'deg');c.style.setProperty('--dy',(rel*rel*cw*0.22).toFixed(1)+'px')});
 }
-window.addEventListener('resize',()=>fitHand());
+window.addEventListener('resize',()=>fitHand());window.__fitHand=()=>fitHand();
 let pendingUpd=false;
 function applyUpd(){if(!pendingUpd)return;const inGame=S&&(S.phase==='play'||S.phase==='swap'||S.phase==='roundEnd');const mo=$('modal');if(!inGame&&(!mo||mo.hidden))location.reload()}
 async function checkVer(){
@@ -2423,3 +2423,44 @@ body.t2.ingame.chatopen #chat #to{padding-right:0!important}
 #xnc .xnok{background:#00432D;color:#fff;border:0;border-radius:10px;padding:9px 28px;font-weight:700;font-size:14px;cursor:pointer}</style>
 <style id="nm7">html body.t2.ingame .tag.pl b:not(.ownb){box-sizing:border-box;width:calc(4.7em + var(--av)*1.06);justify-content:center;white-space:nowrap;overflow:hidden}html body.t2.ingame .tag.pl b .nmx{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}html body.t2.ingame .tag.pl b .ptb.mine{flex:none}</style>
 <style id="c4fix">html #modal #mbody .xs>.xp04.c4ft{flex:0 0 auto;margin:0!important;padding:16px!important;background:#FFFEFA;border-top:1px solid #D5E4DB}html[data-view=landscape] #modal #mbody .xs>.xp04.c4ft{padding:12px!important}html #modal .xp04.c4ft .primary{position:static;box-shadow:none;margin:0!important;display:block;min-height:48px}html[data-view=landscape] #modal .xp04.c4ft .primary{min-height:44px;height:44px;padding:0 12px}</style>
+<style id="noscroll">/* the table always fills exactly the visible area: nothing to scroll or drag */
+html:has(body.t2.ingame){overflow:hidden!important;overscroll-behavior:none;height:100%}
+body.t2.ingame{position:fixed!important;inset:0;width:auto!important;height:auto!important;min-height:0!important;margin:0!important;overflow:hidden!important;overscroll-behavior:none;display:flex!important;flex-direction:column;padding-bottom:var(--sb,env(safe-area-inset-bottom,0px))!important}
+body.t2.ingame #score{display:none!important}
+body.t2.ingame #game{flex:1 1 0;min-height:0;box-sizing:border-box;width:100%;padding-bottom:10px!important}
+body.t2.ingame #game[hidden]{display:none!important}
+body.t2.ingame #game>#tbar{flex:none}
+body.t2.ingame #game>#table{flex:1 1 0;height:auto!important;min-height:0!important;box-sizing:border-box;grid-template-rows:auto minmax(0,1fr) auto!important}
+</style>
+<script id="tablefit">(function(){
+/* no dragging of the table on phones; panels that can scroll still do */
+function canScroll(e,dx,dy){for(;e&&e.nodeType===1&&e!==document.body;e=e.parentElement){var c=getComputedStyle(e);if(/auto|scroll/.test(c.overflowY)&&e.scrollHeight>e.clientHeight+1&&Math.abs(dy)>=Math.abs(dx))return true;if(/auto|scroll/.test(c.overflowX)&&e.scrollWidth>e.clientWidth+1&&Math.abs(dx)>=Math.abs(dy))return true;if(e.tagName==='INPUT'&&e.type==='range')return true}return false}
+var sx=0,sy=0;document.addEventListener('touchstart',function(e){var t=e.touches[0];sx=t.clientX;sy=t.clientY},{passive:true});
+document.addEventListener('touchmove',function(e){if(!document.body.classList.contains('ingame')||e.touches.length>1||!e.cancelable)return;var t=e.touches[0];if(!canScroll(e.target,t.clientX-sx,t.clientY-sy))e.preventDefault()},{passive:false});
+/* short screens: make cards and photos a little smaller until the whole hand fits */
+var tb=document.getElementById('table'),VARS=['--hw','--av','--fs','--pc'],key='',f=1,base=null,busy=false;if(!tb)return;
+function clear(){VARS.forEach(function(v){document.body.style.removeProperty(v)})}
+function read(){var p=document.createElement('div');p.style.cssText='position:absolute;visibility:hidden;height:0';document.body.appendChild(p);var o={};VARS.forEach(function(v){p.style.width='var('+v+')';o[v]=p.getBoundingClientRect().width});p.remove();return o}
+function over(){var hd=document.getElementById('hand');if(!hd||!hd.offsetHeight||!hd.firstElementChild)return 0;
+ var lim=tb.getBoundingClientRect().bottom-(parseFloat(getComputedStyle(tb).borderBottomWidth)||0),best=-1;
+ [].forEach.call(tb.querySelectorAll('.rail'),function(e){var b=e.getBoundingClientRect();if(b.width>b.height&&b.top>best)best=b.top});
+ if(best>hd.getBoundingClientRect().top)lim=best;
+ return hd.getBoundingClientRect().bottom-(parseFloat(getComputedStyle(hd).paddingBottom)||0)+hd.firstElementChild.offsetWidth*.3-lim}
+function fit(){if(busy)return;busy=true;try{
+ if(!document.body.classList.contains('ingame')){if(key){key='';clear()}return}
+ var hand=!!document.getElementById('hand'),k=[innerWidth,innerHeight,hand].join();
+ if(!tb.offsetHeight)return;
+ if(k!==key){clear();base=read();if(!(base['--hw']>8&&base['--pc']>8)){key='';return}key=k;f=1}
+ if(innerHeight<=520&&innerWidth>innerHeight)return;/* side view has its own layout */
+ for(var n=0;n<14&&over()>0&&f>.56;n++){f-=.04;VARS.forEach(function(v){document.body.style.setProperty(v,(base[v]*f).toFixed(2)+'px')})}
+ if(n&&window.dispatchEvent)window.__fitHand&&window.__fitHand()
+}finally{busy=false}}
+window.__tablefit=fit;
+/* winner page: on short screens everything gets a little smaller, so it never scrolls */
+var pod=document.getElementById('podium');
+function goFit(){var g=pod&&pod.querySelector('.go');if(!g||!pod.clientHeight)return;g.style.zoom='';for(var z=1;z>.5&&(pod.scrollHeight>pod.clientHeight+1||pod.scrollWidth>pod.clientWidth+1);){z-=.025;g.style.zoom=z.toFixed(3)}}
+if(pod){new MutationObserver(goFit).observe(pod,{childList:true});if(window.ResizeObserver)new ResizeObserver(goFit).observe(pod);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(goFit)}
+if(window.ResizeObserver){var ro=new ResizeObserver(function(){if(tb.offsetHeight&&window.__fitHand)window.__fitHand();fit()});ro.observe(tb);var s0=document.getElementById('seat0');if(s0)ro.observe(s0)}
+new MutationObserver(fit).observe(document.body,{attributes:true,attributeFilter:['class']});
+addEventListener('resize',function(){setTimeout(fit,60)});
+})()</script>
