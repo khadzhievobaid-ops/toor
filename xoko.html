@@ -1111,10 +1111,22 @@ html.xgap body{min-height:calc(100dvh + var(--xg,0px))}
 .gcar.low .cgb{height:1.75em}
 .gcar.nor .cgr{display:none}
 .xg-nav .xg-arrows .gar,.gar{opacity:1!important}
-.cgz{position:absolute;box-sizing:border-box;margin:0;padding:0;border:1.5px solid #004526;border-radius:50%;background:#FCF9F4;color:#004526;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:6;-webkit-tap-highlight-color:transparent}
-.cgz svg{width:46%;height:46%;fill:currentColor;display:block}
+.cgz{position:absolute;box-sizing:border-box;margin:0;padding:0;border:0;border-radius:50%;background:#004526;color:#fff;box-shadow:inset 0 -3px #D80823;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:6;-webkit-tap-highlight-color:transparent}
+.cgz svg{width:44%;height:44%;fill:currentColor;display:block}
 .cgz::after{content:"";position:absolute;inset:-6px}
 .cgz:focus-visible{outline:2px solid #D80823;outline-offset:2px}
+
+/* player box and coin box: one design, one size */
+#top{--tbw:178px;--tbh:52px;--tba:40px}
+#lft:not(.hide),#coinp:not(.hide){box-sizing:border-box;width:var(--tbw);height:var(--tbh);border:2px solid #00432D;border-radius:26px;flex:none}
+#lft:not(.hide){gap:10px;padding:0 14px 0 5px;overflow:hidden}
+#coinp:not(.hide){padding:0 14px;justify-content:center}
+#lft .av2{width:var(--tba);height:var(--tba);font-size:calc(var(--tba)*.44);box-shadow:none}
+#lft .who{flex:1 1 auto;line-height:1.15}
+#lft .who b{font-size:17px;max-width:none}
+#lft .who small{font-size:12.5px;white-space:nowrap}
+@media (max-width:760px){#top{--tbw:152px;--tbh:46px;--tba:35px}#lft:not(.hide){gap:8px}#lft .who b{font-size:16px}#lft .who small{font-size:12px}}
+@media (orientation:landscape) and (max-height:520px){#top{--tbw:152px;--tbh:40px;--tba:30px}#v1 #top{box-sizing:border-box;min-height:56.8px}#lft:not(.hide){gap:8px;border-radius:20px}#coinp:not(.hide){border-radius:20px}#lft .who b{font-size:15px}#lft .who small{font-size:11.5px}}
 </style></head><body class="pre">
 <div id="v1">
  <div class="top" id="top"><span class="lft hide" id="lft"><span class="av2" id="av2"></span><span class="who"><b id="wn"></b><small id="wi"></small></span></span><a class="btn" id="signin" href="/index.html"></a><span class="rt"><span class="coin hide" id="coinp"><svg viewBox="0 0 24 24" class="gc"><defs><linearGradient id="xkg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE27A"/><stop offset=".55" stop-color="#F2B72A"/><stop offset="1" stop-color="#C98A0B"/></linearGradient></defs><circle cx="12" cy="12" r="11" fill="#B77A05"/><circle cx="12" cy="12" r="9.8" fill="url(#xkg2)"/><circle cx="12" cy="12" r="7.6" fill="none" stroke="#B77A05" stroke-width="1" opacity=".75"/><path d="M8.4 8.4l7.2 7.2M15.6 8.4l-7.2 7.2" stroke="#00432D" stroke-width="2.7" stroke-linecap="round"/></svg><b id="coinv"></b></span></span></div>
@@ -1452,7 +1464,7 @@ var gcar=(function(){
  var pz=document.createElement('button'),stop=calm.matches;pz.type='button';pz.className='cgz';gs.appendChild(pz);
  function icon(){pz.innerHTML=stop?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5v17l14-8.5z"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg>';var t=stop?L('Запустить автопрокрутку','Start automatic scrolling'):L('Остановить автопрокрутку','Pause automatic scrolling');pz.setAttribute('aria-label',t);pz.title=t}
  pz.onclick=function(){stop=!stop;idle=0;icon()};icon();
- function place(){var x=0,y=0,e=bl;while(e&&e!==gs){x+=e.offsetLeft;y+=e.offsetTop;e=e.offsetParent}var s=bl.offsetWidth||32;pz.style.width=pz.style.height=s+'px';pz.style.left=(x-s-(innerHeight<=520?14:8))+'px';pz.style.top=y+'px'}
+ function place(){var x=0,y=0,e=bl;while(e&&e!==gs){x+=e.offsetLeft;y+=e.offsetTop;e=e.offsetParent}var s=bl.offsetWidth||32;pz.style.width=pz.style.height=s+'px';var q=getComputedStyle(bl);pz.style.background=q.backgroundColor;pz.style.boxShadow=q.boxShadow;pz.style.left=(x-s-(innerHeight<=520?14:8))+'px';pz.style.top=y+'px'}
  /* every 7 seconds, only while nobody is using it */
  var idle=0,hover=false,last=performance.now();
  car.addEventListener('mouseenter',function(){hover=matchMedia('(hover:hover)').matches});car.addEventListener('mouseleave',function(){hover=false;idle=0});
