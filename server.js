@@ -231,7 +231,7 @@ function saveGameRecords(t, T, WIN, LOSE, pl) {
     const bots = t.seats.some(s => s && s.bot);
     fs.mkdirSync(path.join(DATA, 'games'), { recursive: true });
     for (const i of [0, 1, 2, 3]) {
-      const s = t.seats[i]; if (!s || s.bot) continue;
+      const s = t.seats[i]; if (!s || s.bot || s.away) continue; // left and did not come back: not in his history
       const u = db.users[s.uid]; if (!u || !u.contact) continue; // registered players only
       fs.appendFileSync(gameFile(u.id), JSON.stringify({ t: Date.now(), me: i, bots, pay: (t.pay && t.pay[i]) || 0, players, h }) + '\n');
     }
@@ -252,11 +252,10 @@ function payOut(t) {
   const mul = t.seats.some(s => s && s.bot) ? COIN.botMul : 1; // games with bots pay 25%
   const today = dayKey();
   for (const i of [0, 1, 2, 3]) {
-    const s = t.seats[i]; if (!s || s.bot) continue;
+    const s = t.seats[i]; if (!s || s.bot || s.away) continue; // left and did not come back: no coins, no cups, no history
     const u = db.users[s.uid]; if (!u) continue;
     u.stats = u.stats || { games: 0, wins: 0 };
     u.stats.games++; if (WIN[i]) u.stats.wins++; else if (LOSE[i]) u.stats.cp = (u.stats.cp || 0) + 1; else if (pl[i] === 2) u.stats.s2 = (u.stats.s2 || 0) + 1; else if (pl[i] === 3) u.stats.s3 = (u.stats.s3 || 0) + 1;
-    if (s.away) continue; // left the game early: no coins
     if (u.coinDay !== today) { u.coinDay = today; u.coinGames = 0; }
     let c = 0;
     if (u.coinGames < COIN.finishGames) c += COIN.finish;
