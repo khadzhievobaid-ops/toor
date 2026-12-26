@@ -2473,6 +2473,11 @@ body.t2.ingame #game[hidden]{display:none!important}
 body.t2.ingame #game>#tbar{flex:none}
 body.t2.ingame #game>#table{flex:1 1 0;height:auto!important;min-height:0!important;box-sizing:border-box;grid-template-rows:auto minmax(0,1fr) auto!important}
 </style>
+<style id="barc">/* top bar: same round corners as the table, sizes unchanged */
+body.t2.ingame:is(.td-w,.td-a,.td-b,.td-n,.td-r):is(.td-w,.td-a,.td-b,.td-n,.td-r) #tbar{border-radius:40px}body.t2.ingame:is(.td-w,.td-a,.td-b,.td-n,.td-r):is(.td-w,.td-a,.td-b,.td-n,.td-r) #tbar .chip,body.t2.ingame:is(.td-w,.td-a,.td-b,.td-n,.td-r):is(.td-w,.td-a,.td-b,.td-n,.td-r) #tbar button{border-radius:16px!important}
+@media(max-width:767px){body.t2.ingame:is(.td-w,.td-a,.td-b,.td-n,.td-r):is(.td-w,.td-a,.td-b,.td-n,.td-r) #tbar{border-radius:30px}}
+@media(max-height:520px) and (orientation:landscape){body.t2.ingame:is(.td-w,.td-a,.td-b,.td-n,.td-r):is(.td-w,.td-a,.td-b,.td-n,.td-r) #tbar{border-radius:24px}}
+</style>
 <script id="tablefit">(function(){
 /* no dragging of the table on phones; panels that can scroll still do */
 function canScroll(e,dx,dy){for(;e&&e.nodeType===1&&e!==document.body;e=e.parentElement){var c=getComputedStyle(e);if(/auto|scroll/.test(c.overflowY)&&e.scrollHeight>e.clientHeight+1&&Math.abs(dy)>=Math.abs(dx))return true;if(/auto|scroll/.test(c.overflowX)&&e.scrollWidth>e.clientWidth+1&&Math.abs(dx)>=Math.abs(dy))return true;if(e.tagName==='INPUT'&&e.type==='range')return true}return false}
