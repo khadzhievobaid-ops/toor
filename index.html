@@ -2490,11 +2490,12 @@ html body.t2.ingame #tbar{grid-template-columns:1fr 1.4fr auto 1.15fr 1.1fr;gap:
 html body.t2.ingame #tbar .chip,html body.t2.ingame #tbar button{font-size:14px!important;padding-left:5px!important;padding-right:5px!important}
 }
 </style>
+<style id="leavetap">@media (orientation:landscape) and (max-height:520px){html body.t2.ingame #tbar #leaveT{position:relative;overflow:visible}html body.t2.ingame #tbar #leaveT::after{content:"";position:absolute;top:-9px;right:-6px;bottom:-9px;left:-6px}}</style>
 <script id="tablefit">(function(){
 /* no dragging of the table on phones; panels that can scroll still do */
 function canScroll(e,dx,dy){for(;e&&e.nodeType===1&&e!==document.body;e=e.parentElement){var c=getComputedStyle(e);if(/auto|scroll/.test(c.overflowY)&&e.scrollHeight>e.clientHeight+1&&Math.abs(dy)>=Math.abs(dx))return true;if(/auto|scroll/.test(c.overflowX)&&e.scrollWidth>e.clientWidth+1&&Math.abs(dx)>=Math.abs(dy))return true;if(e.tagName==='INPUT'&&e.type==='range')return true}return false}
 var sx=0,sy=0;document.addEventListener('touchstart',function(e){var t=e.touches[0];sx=t.clientX;sy=t.clientY},{passive:true});
-document.addEventListener('touchmove',function(e){if(!document.body.classList.contains('ingame')||e.touches.length>1||!e.cancelable)return;var t=e.touches[0];if(!canScroll(e.target,t.clientX-sx,t.clientY-sy))e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',function(e){if(!document.body.classList.contains('ingame')||e.touches.length>1||!e.cancelable)return;var t=e.touches[0],bt=e.target.closest&&e.target.closest('button,a,.chip');if(bt&&Math.abs(t.clientX-sx)<12&&Math.abs(t.clientY-sy)<12)return;if(!canScroll(e.target,t.clientX-sx,t.clientY-sy))e.preventDefault()},{passive:false});
 /* short screens: make cards and photos a little smaller until the whole hand fits */
 var tb=document.getElementById('table'),VARS=['--hw','--av','--fs','--pc'],key='',f=1,base=null,busy=false;if(!tb)return;
 function clear(){VARS.forEach(function(v){document.body.style.removeProperty(v)})}
