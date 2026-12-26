@@ -131,7 +131,7 @@ function play(n, seat, c) {
 // The bot knows only what a player can know: its own hand, the cards on the table, which cards
 // are still out (counted, never whose they are) and who has shown an empty suit.
 // It deals the unknown cards at random many times, plays each deal to the end and keeps the best card.
-const BOT_MS = 25, BOT_DEALS = 60;
+const BOT_MS = 40, BOT_DEALS = 160;
 const id = c => SUITS.indexOf(suit(c)) * 13 + rv(c);          // C 0-12, D 13-25, S 26-38, H 39-51
 const P = Array.from({ length: 52 }, (_, x) => (x >= 39 ? 1 : x === 21 ? 3 : x === 9 ? 5 : x === 36 ? 9 : 0));
 const X_JC = 9, X_QS = 36;
@@ -148,7 +148,7 @@ function quick(hand, trick, left, first) {
       if (s === 2 && left[X_QS] && !hand.includes(X_QS)) risk = r > 10 ? 9 : 0;
       if (out < 5) risk += 2;
       let v = (out ? lo / out : 1) * risk + P[x] * (out ? 0.8 : 1) - r * 0.06;
-      if (!out) v += 2;
+      if (!out) v += 4;                                                   // last card of its suit: it always takes the trick
       if (s !== 3 && len[s] < 3) v -= (3 - len[s]) * 0.5;                // empty the short suit
       if (v < bs) { bs = v; best = x; }
     }
@@ -177,6 +177,7 @@ function quick(hand, trick, left, first) {
   }
   const last = trick.length === 3;
   if (underP >= 0 && (last || under === underP)) return underP;
+  if (last && under < 0 && s === 3) return Math.max(...hand.filter(x => su(x) === 3));       // must take it: the biggest heart goes
   if (last) return sum === 0 ? (hiSafe >= 0 ? hiSafe : lo) : (under >= 0 ? under : (hiSafe >= 0 ? hiSafe : lo));
   if (under >= 0) return under;
   if (!sum && s !== 3 && hiSafe >= 0) {
@@ -186,11 +187,37 @@ function quick(hand, trick, left, first) {
   return lo;
 }
 
+// The move of a player who collects everything for -30.
+function collect(hand, trick, left, first) {
+  if (!trick.length) {                                                  // lead the card that is hardest to beat, from the longest suit
+    let best = -1, bs = -1e9; const len = [0, 0, 0, 0]; for (const x of hand) len[su(x)]++;
+    for (const x of hand) {
+      let hi = 0; for (let k = x + 1; k < su(x) * 13 + 13; k++) if (left[k] && !hand.includes(k)) hi++;
+      const v = -hi * 10 + len[su(x)];
+      if (v > bs) { bs = v; best = x; }
+    }
+    return best;
+  }
+  const s = su(trick[0]), same = hand.filter(x => su(x) === s);
+  if (same.length) {
+    let top = -1, sum = 0; for (const x of trick) { sum += P[x]; if (su(x) === s && x > top) top = x; }
+    const over = same.filter(x => x > top), last = trick.length === 3;
+    if (over.length) return last ? Math.min(...over) : Math.max(...over);
+    return same.reduce((a, x) => ((P[x] > 0) - (P[a] > 0) || x - a) < 0 ? x : a);
+  }
+  return hand.reduce((a, x) => ((P[x] > 0) - (P[a] > 0) || x % 13 - a % 13) < 0 ? x : a);   // throw small cards without points
+}
+
 // Plays one imagined deal to the end and returns how good the round is for "me" (higher is better).
-function finish(hands, trick, turn, taken, tricks, qs, zeros, left, me, firstCard) {
+// w: how much the points of every other player matter to the bot (the leaders of the game matter most).
+function finish(hands, trick, turn, taken, tricks, qs, zeros, left, me, firstCard, w4, exact, grab) {
+  if (exact) {
+    const hd = hands[turn]; hd.splice(hd.indexOf(firstCard), 1);
+    return endgame(hands, trick, turn, firstCard, taken, qs, zeros, w4)[me];
+  }
   let c = firstCard, lead = (turn - trick.length + 4) % 4;
   for (;;) {
-    if (c < 0) c = quick(hands[turn], trick, left, !tricks);
+    if (c < 0) c = grab && turn === me && !taken.some((v, i) => v && i !== me) ? collect(hands[turn], trick, left, !tricks) : quick(hands[turn], trick, left, !tricks);
     const hd = hands[turn]; hd.splice(hd.indexOf(c), 1); left[c] = 0; trick.push(c); c = -1; turn = (turn + 1) % 4;
     if (trick.length < 4) continue;
     let w = 0, sum = 0; const s = su(trick[0]);
@@ -200,8 +227,38 @@ function finish(hands, trick, turn, taken, tricks, qs, zeros, left, me, firstCar
     if (!hands[0].length && !hands[1].length && !hands[2].length && !hands[3].length) break;
   }
   const r = scoreRound({ taken, qs, zeros: [...zeros] });
-  let o = 0; for (let i = 0; i < 4; i++) if (i !== me) o += r.p[i];
-  return o / 3 - r.p[me];
+  return worth(r.p, me, w4);
+}
+
+function worth(p, me, w4) {
+  let o = 0, t = 0; for (let i = 0; i < 4; i++) if (i !== me) { o += p[i] * w4[i]; t += w4[i]; }
+  return o / t - p[me];
+}
+
+// The last three tricks are calculated to the end: every player picks what is best for himself.
+function endgame(hands, trick, seat, c, taken, qs, zeros, w4) {
+  trick = [...trick, c]; let next = (seat + 1) % 4;
+  if (trick.length === 4) {
+    const lead = next, s = su(trick[0]); let w = 0, sum = 0;
+    for (let i = 0; i < 4; i++) { sum += P[trick[i]]; if (su(trick[i]) === s && trick[i] > trick[w]) w = i; }
+    next = (lead + w) % 4;
+    if (sum) { taken = [...taken]; taken[next] += sum; }
+    if (trick.includes(X_QS)) qs = next;
+    trick = [];
+    if (!hands[next].length) {
+      const r = scoreRound({ taken, qs, zeros: [...zeros] });
+      return [0, 1, 2, 3].map(i => worth(r.p, i, w4));
+    }
+  }
+  const hd = hands[next]; let can = hd;
+  if (trick.length) { const f = hd.filter(x => su(x) === su(trick[0])); if (f.length) can = f; }
+  let best = null;
+  for (const x of can) {
+    const hs = [...hands]; hs[next] = hd.filter(y => y !== x);
+    const v = endgame(hs, trick, next, x, taken, qs, zeros, w4);
+    if (!best || v[next] > best[next]) best = v;
+  }
+  return best;
 }
 
 // Deals the unknown cards to the other three, respecting suits they are known to have run out of.
@@ -223,6 +280,31 @@ function guess(pool, need, voids) {
   return null;
 }
 
+// Is -30 a real chance? Checked only while nobody else has a point and the hand is strong.
+const ALL_NEED = 14;
+function tryAll(n, seat, h, table) {
+  if (n.taken.some((v, i) => v && i !== seat)) return null;
+  const mine = n.hands[seat].map(id), got = n.taken[seat];
+  if (got < 6 && mine.filter(x => x % 13 >= 10).length * 13 < mine.length * 5) return null;
+  const need = [0, 1, 2, 3].map(i => (i === seat ? 0 : n.hands[i].length)), pool = [];
+  for (let i = 0; i < 4; i++) if (i !== seat) for (const c of n.hands[i]) pool.push(id(c));
+  pool.sort((a, b) => a - b);
+  const none = [0, 0, 0, 0], voids = [0, 1, 2, 3].map(i => (n.vd || [])[i] || none), left0 = new Uint8Array(52);
+  for (const x of mine) left0[x] = 1; for (const x of pool) left0[x] = 1;
+  const ids = h.map(id), a = ids.map(() => 0), b = ids.map(() => 0), w4 = [1, 1, 1, 1], done = n.tricks.reduce((x, y) => x + y, 0);
+  const t0 = Date.now(); let d = 0;
+  while (d < 40 && (d < 4 || Date.now() - t0 < 20)) {
+    const g = guess(pool, need, voids); if (!g) return null;
+    for (let k = 0; k < ids.length; k++) for (const grab of [0, 1]) {
+      const hands = g.map((x, i) => (i === seat ? [...mine] : [...x]));
+      (grab ? b : a)[k] += finish(hands, [...table], seat, [...n.taken], done, n.qs, n.zeros, left0.slice(), seat, ids[k], w4, false, grab);
+    }
+    d++;
+  }
+  const A = Math.max(...a) / d, B = Math.max(...b) / d;
+  return B > A + ALL_NEED ? h[b.indexOf(Math.max(...b))] : null;      // the others defend better than imagined, so ask for a clear gain
+}
+
 function botPick(n, seat) {
   const h = n.hands[seat].filter(c => legal(n, seat, c));
   if (h.length < 2) return h[0];
@@ -230,6 +312,7 @@ function botPick(n, seat) {
   const led = table.length ? su(table[0]) : -1;
   const sum = table.reduce((a, x) => a + P[x], 0);
   let opts = h;
+  const go = tryAll(n, seat, h, table); if (go) return go;
   // Last to play and no points on the table.
   if (table.length === 3 && !sum && h.some(c => su(id(c)) === led)) {
     const top = Math.max(...table.filter(x => su(x) === led));
@@ -243,7 +326,9 @@ function botPick(n, seat) {
   if (table.length && !all && h.includes('QS') && su(X_QS) !== led) return 'QS';
   // Somebody holds every point so far and is heading for -30.
   const who = n.taken.findIndex(v => v > 0), shoot = who >= 0 && who !== seat && n.taken[who] >= 10 && n.taken.every((v, i) => i === who || !v);
-  if (shoot && n.taken[who] >= 16 && table.length === 3 && sum) {       // last to play: take a cheap trick and break it
+  const danger = shoot && n.taken[who] >= 14;
+  const now = table.length ? n.trick.reduce((a, p) => (suit(p.c) === suit(n.trick[0].c) && rv(p.c) > rv(a.c) ? p : a)).s : -1;   // who is taking this trick now
+  if (shoot && n.taken[who] >= 16 && table.length === 3 && sum && now === who) {       // last to play: take a cheap trick and break it
     const top = Math.max(...table.filter(x => su(x) === led));
     const win = h.filter(c => su(id(c)) === led && id(c) > top && sum + pts(c) <= 7).sort((a, b) => pts(a) - pts(b) || rv(b) - rv(a));
     if (win.length) return win[0];
@@ -257,19 +342,51 @@ function botPick(n, seat) {
       if (opts.length === 1) return opts[0];
     }
   }
+  // Fixed card sense (not while somebody, or the bot itself, is collecting everything for -30).
+  if (!all && (!danger || (table.length === 3 && now !== who))) {
+    const others = []; for (let i = 0; i < 4; i++) if (i !== seat) for (const c of n.hands[i]) others.push(id(c));
+    const biggest = cs => cs.reduce((a, c) => (id(c) > id(a) ? c : a));
+    if (!table.length) {
+      // Only this bot still has the suit: leading it takes the trick for sure and the others drop their points on it.
+      if (others.some(x => P[x])) {
+        const o = opts.filter(c => others.some(x => su(x) === su(id(c))));
+        if (o.some(c => pts(c) < 2)) opts = o;
+      }
+      // Q♠ is with another player: never open with K♠ or A♠, open with the biggest spade below Q♠ and keep the small ones.
+      if (others.includes(X_QS)) {
+        const o = opts.filter(c => !(su(id(c)) === 2 && id(c) > X_QS));
+        if (o.some(c => pts(c) < 2)) opts = o;
+        const low = opts.filter(c => su(id(c)) === 2 && id(c) < X_QS);
+        if (low.length > 1 && !(n.vd || []).some((v, i) => i !== seat && v[2])) { const b = biggest(low); opts = opts.filter(c => !low.includes(c) || c === b); }
+      }
+    } else if (h.some(c => su(id(c)) === led)) {
+      // These cards lose the trick for sure: give the points away, otherwise let the biggest one go.
+      const top = Math.max(...table.filter(x => su(x) === led)), under = opts.filter(c => id(c) < top);
+      const gift = under.filter(c => pts(c) > 1);
+      if (gift.length) return gift[0];
+      if (table.length === 3) return biggest(under.length ? under : opts);      // last to play: never take points without need; if it must take, the biggest card goes
+      if (under.length > 1) { const b = biggest(under); opts = opts.filter(c => !under.includes(c) || c === b); }
+    } else {
+      // Has none of this suit: from every suit only the biggest card (or J♣, 10♦) may go, the small ones stay.
+      opts = opts.filter(c => pts(c) > 1 || !opts.some(d => su(id(d)) === su(id(c)) && pts(d) < 2 && id(d) > id(c)));
+    }
+    if (opts.length === 1) return opts[0];
+  }
   const mine = n.hands[seat].map(id), need = [0, 1, 2, 3].map(i => (i === seat ? 0 : n.hands[i].length));
   const pool = []; for (let i = 0; i < 4; i++) if (i !== seat) for (const c of n.hands[i]) pool.push(id(c));
   pool.sort((a, b) => a - b);                                         // which cards are out, not who holds them
   const vd = n.vd || [], voids = [0, 1, 2, 3].map(i => vd[i] || [0, 0, 0, 0]);
   const left0 = new Uint8Array(52); for (const x of mine) left0[x] = 1; for (const x of pool) left0[x] = 1;
   const done = n.tricks.reduce((a, b) => a + b, 0), ids = opts.map(id), score = ids.map(() => 0);
+  const low = Math.min(...n.totals.filter((_, i) => i !== seat)), span = 30 + 15 * Math.max(0, 13 - n.round);
+  const w4 = n.totals.map(v => Math.exp((low - v) / span)), exact = mine.length <= 3 && done > 0;
   const t0 = Date.now(); let deals = 0;
   while (deals < BOT_DEALS && (deals < 4 || Date.now() - t0 < BOT_MS)) {
     const g = guess(pool, need, voids) || guess(pool, need, [0, 1, 2, 3].map(() => [0, 0, 0, 0]));
     if (!g) break;
     for (let k = 0; k < ids.length; k++) {
       const hands = g.map((x, i) => (i === seat ? [...mine] : [...x]));
-      score[k] += finish(hands, [...table], seat, [...n.taken], done, n.qs, n.zeros, left0.slice(), seat, ids[k]);
+      score[k] += finish(hands, [...table], seat, [...n.taken], done, n.qs, n.zeros, left0.slice(), seat, ids[k], w4, exact);
     }
     deals++;
   }
