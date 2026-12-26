@@ -1135,7 +1135,7 @@ function esc(x){return String(x).replace(/[&<>"]/g,function(c){return {'&':'&amp
 var mdl=$('mdl'),mt=$('mt'),mbd=$('mbd'),mbk=$('mbk');
 var curBack=null,pfUser=null;$('mbt').textContent=L('Назад','Back');
 function mShow(title,node,back){mdl.firstChild.classList.remove('pf','guest-auth');mdl.firstChild.style.width='';mt.textContent=title;mbd.innerHTML='';if(typeof node==='string')mbd.innerHTML=node;else mbd.appendChild(node);curBack=back||null;mbk.onclick=function(){if(appMode==='win'&&subOn){appSend({x:'subback'})}else if(curBack)curBack();else mHide()};$('mxx').onclick=function(){mHide()};if(node&&node.tagName==='IFRAME'){mbd.setAttribute('data-ld',L('Загрузка…','Loading…'));node.style.visibility='hidden';var rd=function(e){if(e.source===node.contentWindow&&e.origin===location.origin){node.style.visibility='';window.removeEventListener('message',rd)}};window.addEventListener('message',rd);setTimeout(function(){node.style.visibility=''},6000);setTimeout(function(){if(!node.isConnected)return;var ok=false;try{var d=node.contentDocument,m=d&&d.getElementById('modal');ok=!!(m&&!m.hidden&&d.querySelector('#mbody').innerText.length>5)}catch(e){}if(ok)return;var k=node.dataset.k||'profile',bt=document.createElement('button');bt.type='button';bt.className='go';bt.textContent=L('Открыть на странице TOOR','Open on the TOOR page');bt.onclick=function(){goGame(k)};var bx=document.createElement('div');bx.style.cssText='position:absolute;inset:0;display:grid;place-items:center;background:#FFFDF9;z-index:3';bx.appendChild(bt);mbd.appendChild(bx)},9000)}else mbd.removeAttribute('data-ld');mdl.classList.remove('hide');document.body.style.overflow='hidden';mbd.scrollTop=0}
-function mHide(){subOn=false;mdl.classList.remove('fitwait');app.style.opacity='';var was=mdl.firstChild.classList.contains('pf');if(appMode==='win'){appMode='idle';slot=null;appSend({x:'close'});appHide();if(retPage){retPage=false;setTimeout(pageOpen,0)}}mdl.firstChild.classList.remove('pf');mdl.classList.add('hide');if(was&&typeof pfUser==='string'&&pfUser.charAt(0)==='s'){if(pfUser!=='s'+JSON.stringify(prefs()))location.reload()}else if(was)fetch('/api/me',{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(m){var n=m&&m.user?m.user.num:null;if(n!==pfUser)location.reload();else if(m&&m.user)setUser(m.user)}).catch(function(){});document.body.style.overflow='';mbd.innerHTML='';curBack=null}
+function mHide(){subOn=false;mdl.classList.remove('fitwait');app.style.opacity='';var was=mdl.firstChild.classList.contains('pf');if(appMode==='win'){appMode='idle';slot=null;appSend({x:'close'});appHide();if(retPage){retPage=false;setTimeout(pageOpen,0)}}mdl.firstChild.classList.remove('pf');mdl.classList.add('hide');if(was&&typeof pfUser==='string'&&pfUser.charAt(0)==='s'){if(pfUser!=='s'+JSON.stringify(prefs()))location.reload()}else if(was)askMe();document.body.style.overflow='';mbd.innerHTML='';curBack=null}
 mdl.addEventListener('click',function(e){if(e.target===mdl)mHide()});document.addEventListener('keydown',function(e){if(e.key==='Escape')mHide()});
 function goGame(open){try{if(open)sessionStorage.setItem('xoko-open',open)}catch(e){}location.href='/index.html'}
 var KT={games:L('Все игры','All games'),rules:L('Правила','How to play'),rating:L('Рейтинг','Rating')};
@@ -1344,10 +1344,10 @@ setVV();window.addEventListener('resize',setVV);window.addEventListener('orienta
 setInterval(fitGuest,700);
 function pageOpen(){if(appMode==='game')return;if(!mdl.classList.contains('hide')){appMode='idle';slot=null;mdl.firstChild.classList.remove('pf');mdl.classList.add('hide');mbd.innerHTML='';curBack=null}pcShow(true)}
 function enterGame(){if(appMode==='game')return;if(!mdl.classList.contains('hide')){appMode='idle';slot=null;mdl.firstChild.classList.remove('pf');mdl.classList.add('hide');mbd.innerHTML='';curBack=null}appMode='game';appSend({x:'mode',v:'game'});place();appShow();document.body.style.overflow='hidden'}
-function leaveGame(){if(appMode!=='game')return;appMode='idle';appHide();appSend({x:'mode',v:'modal'});document.body.style.overflow='';pcShow(true,true);try{playView()}catch(_){}fetch('/api/me',{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(m){if(m&&m.user)setUser(m.user)}).catch(function(){})}
+function leaveGame(){if(appMode!=='game')return;appMode='idle';appHide();appSend({x:'mode',v:'modal'});document.body.style.overflow='';pcShow(true,true);try{playView()}catch(_){}askMe()}
 window.addEventListener('message',function(e){if(e.origin!==location.origin||e.source!==app.contentWindow)return;var d=e.data||{};
  if(d.x==='ready'){appReady=true;var q=appQ;appQ=[];q.forEach(function(o){app.contentWindow.postMessage(o,location.origin)});if(appMode==='game')appSend({x:'mode',v:'game'})}
- else if(d.x==='coins'){try{if(typeof d.v==='number'){var cv=document.getElementById('coinv');if(cv)cv.textContent=d.v;if(window.USER)USER.coins=d.v}}catch(e){}}
+ else if(d.x==='user'){acN++;window.__meDone=1;syncUser(d.u||null)}
  else if(d.x==='ready-win'){if(appMode==='win'){place();appShow()}}
  else if(d.x==='game')enterGame();
  else if(d.x==='home')leaveGame();
@@ -1440,6 +1440,13 @@ function pick(i){var kids=$('gl').children;if(cur>=0)kids[cur].classList.remove(
  $('t1').textContent=L('Скоро','Coming soon');$('t2').textContent=(T.d&&T.d[g.id])||L('Следи за новостями.','Stay tuned.');
  hF.innerHTML=sprite(g.c[0])+sprite(g.c[1])+sprite(OT4[(i+3)%12].c[0])+sprite(OT4[(i+7)%12].c[1]);hP.style.visibility='hidden';hx.classList.remove('an');void hx.offsetWidth;hx.classList.add('an')}
 [].forEach.call($('gl').children,function(c,i){c.style.cursor='pointer';c.onclick=function(){var g=OT4[i];if(!g)return;detail('games',g);curBack=null}});
+function clearUser(){
+ USER=null;$('lft').classList.add('hide');var A=$('av2');A.style.background='';A.style.color='';A.textContent='';$('wn').textContent='';$('wi').textContent='';
+ $('coinp').classList.add('hide');$('coinv').textContent='';$('signin').classList.remove('hide');
+}
+var acN=0;
+function syncUser(u){if(u)setUser(u);else clearUser();if(typeof pfUser==='number'||pfUser===null)pfUser=u?u.num:null}
+function askMe(cb){var n=acN;fetch('/api/me',{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.json()}).then(function(m){if(m&&n===acN)syncUser(m.user||null);if(cb)cb()}).catch(function(){if(cb)cb()})}
 function setUser(u){
  USER=u;var n=(u.name||'').trim()||L('игрок','player');
  $('lft').classList.remove('hide');var A=$('av2');A.textContent=n.charAt(0).toUpperCase();if(u.av&&u.num){A.style.background='url(/api/avatar/'+u.num+'?v='+u.av+') center/cover #00432D';A.style.color='transparent'}else{A.style.background='';A.style.color=''};$('wn').textContent=n;$('wi').textContent=u.num?'ID '+u.num:'';
@@ -1492,11 +1499,7 @@ function start(){
 }
 if(window.__XOKO_VIDEO){var r0=els.lg.getBoundingClientRect();natCY=r0.top+r0.height/2+scrollY;natCX=r0.left+r0.width/2;natW=r0.width;document.body.classList.remove('pre');$('skip').style.display='none';window.XOKO={seek:function(t){seekCards(t);page(t)}};return}
 // signed in? then show the games page
-fetch('/api/me',{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.json()}).then(function(m){
- window.__meDone=1;if(m&&m.user){
-  setUser(m.user);start();
- }else start();
-}).catch(function(){start()});
+askMe(function(){window.__meDone=1;start()});
 })();
 </script><script>(function(){var lg=document.getElementById('lg'),tp=[];if(lg)lg.addEventListener('click',function(){var n=Date.now();tp=tp.filter(function(t){return n-t<3000});tp.push(n);if(tp.length>=5){try{localStorage.dbg=localStorage.dbg?'':'1'}catch(e){}location.reload()}});var on=/[?&]dbg=1/.test(location.search);try{on=on||localStorage.dbg==='1'}catch(e){}if(!on)return;var d=document.createElement('div');d.style.cssText='position:fixed;left:2px;top:2px;z-index:2147483647;background:rgba(0,0,0,.8);color:#7f7;font:10px/1.25 monospace;padding:3px 5px;pointer-events:none;white-space:pre;border-radius:4px';document.body.appendChild(d);function R(s){var e=document.querySelector(s);if(!e)return'-';var b=e.getBoundingClientRect();return Math.round(b.left)+','+Math.round(b.top)+' '+Math.round(b.width)+'x'+Math.round(b.height)}function u(){var v=window.visualViewport,de=document.documentElement;d.textContent=['in '+innerWidth+'x'+innerHeight+' out '+outerWidth+'x'+outerHeight,'cl '+de.clientWidth+'x'+de.clientHeight+' scr '+screen.width+'x'+screen.height,'vv '+(v?Math.round(v.width)+'x'+Math.round(v.height)+' s'+v.scale.toFixed(2)+' o'+Math.round(v.offsetLeft)+','+Math.round(v.offsetTop):'-'),'ori '+window.orientation+' '+(matchMedia('(orientation:landscape)').matches?'L':'P')+' dpr '+devicePixelRatio,'xg '+getComputedStyle(de).getPropertyValue('--xg')+' sa '+navigator.standalone+' '+matchMedia('(display-mode:standalone)').matches+' mdlH '+(document.getElementById('mdl')?Math.round(document.getElementById('mdl').getBoundingClientRect().height):'-'),'k '+getComputedStyle(de).getPropertyValue('--k')+' cls '+de.className,'pnl '+R('#pnl'),'mnu '+R('#mnu'),'v1 '+R('#v1'),'sy '+scrollY+' sh '+de.scrollHeight].join('\n')}u();setInterval(u,300)})()</script><script>(function(){
 var de=document.documentElement,mdl=document.getElementById('mdl');

@@ -190,6 +190,16 @@ function myTable(uid) { let best = null; for (const [c, x] of tables) { const t 
 const online = (x, uid) => [...x.subs].some(s => s.uid === uid);
 
 function send(res, event, data) { res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); }
+// name or photo changed: show it at the tables where this player sits
+function seatSync(u) {
+  let any = false;
+  for (const x of tables.values()) {
+    let sit = false;
+    for (const z of x.t.seats) if (z && !z.bot && z.uid === u.id) { sit = true; if (z.name !== u.name) { z.name = u.name; any = true; } }
+    if (sit) broadcast(x);
+  }
+  if (any) saveTables();
+}
 function broadcast(x) {
   for (const s of x.subs) {
     const seat = seatOf(x.t, s.uid);
@@ -543,15 +553,15 @@ const server = http.createServer(async (req, res) => {
       if (limited('av:' + u.id, 8, 3600e3)) return json(res, 429, { error: 'Too many changes, try later' });
       const b = await body(req, 120000); const f = path.join(AVDIR, String(u.id).replace(/[^A-Za-z0-9_-]/g, '') + '.jpg');
       const ph = Array.isArray(u.ph) ? u.ph.slice(0, 4) : []; while (ph.length < 4) ph.push(0);
-      if (b.del) { const n = parseInt(b.del, 10); if (n >= 1 && n <= 4 && ph[n - 1]) { try { fs.unlinkSync(phFile(u, n)); } catch (e) { /* none */ } ph[n - 1] = 0; u.ph = ph; saveUsers(); } return json(res, 200, { user: publicUser(u) }); }
-      if (b.use) { const n = parseInt(b.use, 10); if (!(n >= 1 && n <= 4) || !ph[n - 1] || !fs.existsSync(phFile(u, n))) return json(res, 400, { error: 'No such photo' }); fs.copyFileSync(phFile(u, n), f); u.av = Date.now(); saveUsers(); return json(res, 200, { user: publicUser(u) }); }
-      if (!b.img) { try { fs.unlinkSync(f); } catch (e) { /* none */ } u.av = 0; saveUsers(); return json(res, 200, { user: publicUser(u) }); }
+      if (b.del) { const n = parseInt(b.del, 10); if (n >= 1 && n <= 4 && ph[n - 1]) { try { fs.unlinkSync(phFile(u, n)); } catch (e) { /* none */ } ph[n - 1] = 0; u.ph = ph; saveUsers(); seatSync(u); } return json(res, 200, { user: publicUser(u) }); }
+      if (b.use) { const n = parseInt(b.use, 10); if (!(n >= 1 && n <= 4) || !ph[n - 1] || !fs.existsSync(phFile(u, n))) return json(res, 400, { error: 'No such photo' }); fs.copyFileSync(phFile(u, n), f); u.av = Date.now(); saveUsers(); seatSync(u); return json(res, 200, { user: publicUser(u) }); }
+      if (!b.img) { try { fs.unlinkSync(f); } catch (e) { /* none */ } u.av = 0; saveUsers(); seatSync(u); return json(res, 200, { user: publicUser(u) }); }
       const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(b.img));
       if (!m) return json(res, 400, { error: 'Photo must be a JPEG' });
       const buf = Buffer.from(m[1], 'base64');
       if (buf.length < 500 || buf.length > 80000 || buf[0] !== 0xFF || buf[1] !== 0xD8 || buf[2] !== 0xFF || buf[buf.length - 2] !== 0xFF || buf[buf.length - 1] !== 0xD9) return json(res, 400, { error: 'Bad photo' });
       if (b.save) { const i = ph.findIndex(x => !x); if (i < 0) return json(res, 400, { error: 'You already have 4 photos. Delete one first.' }); fs.writeFileSync(phFile(u, i + 1), buf); ph[i] = Date.now(); u.ph = ph; }
-      fs.writeFileSync(f, buf); u.av = Date.now(); saveUsers();
+      fs.writeFileSync(f, buf); u.av = Date.now(); saveUsers(); seatSync(u);
       return json(res, 200, { user: publicUser(u) });
     }
     if (p.startsWith('/api/player/') && req.method === 'GET') {
@@ -628,7 +638,7 @@ const server = http.createServer(async (req, res) => {
       if (!u) return json(res, 401, { error: 'Sign in first' });
       const b = await body(req); const n = cleanName(b.name);
       if (!n) return json(res, 400, { error: 'Type a name' });
-      u.name = n; saveUsers();
+      u.name = n; saveUsers(); seatSync(u);
       return json(res, 200, { user: publicUser(u) });
     }
     if (p === '/api/top') {
@@ -656,7 +666,7 @@ const server = http.createServer(async (req, res) => {
       if (other && (!u || other.id !== u.id)) return json(res, 409, { error: 'This email or phone is already registered. Sign in instead.' });
       const me = u || newUser(b.name);
       if (b.name) me.name = cleanName(b.name) || me.name;
-      me.contact = c; me.pass = hashPass(String(b.password)); saveUsers();
+      me.contact = c; me.pass = hashPass(String(b.password)); saveUsers(); seatSync(me);
       if (!u) startSession(res, me);
       const code = tgCode('confirm', me.id);
       return json(res, 200, { user: publicUser(me), telegram: `https://t.me/${BOT_NAME}?start=c_${code}` });
