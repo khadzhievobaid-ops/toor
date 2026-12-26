@@ -288,6 +288,7 @@ const EMOJI_COST = 20, STICKER_COST = 50; const CHAT_EMOJI = ['😂','🤣','�
     case 'bot': {
       const i = +a.seat;
       if (t.phase !== 'lobby' || !isHost || !(i >= 0 && i < 4) || t.seats[i]) return 'Not allowed';
+      if (t.seats.filter(z => z && z.bot).length >= 3) return 'One seat is for a player'; // 3 bots at most
       t.seats[i] = { uid: 'bot' + i, name: ['Dima', 'Mike', 'Alex'].find(b => !t.seats.some(z => z && z.bot && z.name === b)) || 'Bot', bot: true };
       break;
     }
@@ -299,6 +300,7 @@ const EMOJI_COST = 20, STICKER_COST = 50; const CHAT_EMOJI = ['😂','🤣','�
     }
     case 'start':
       if (t.phase !== 'lobby' || !t.seats.every(Boolean) || (me < 0 && !isHost)) return 'Need 4 players';
+      if (t.seats.every(z => z.bot)) return 'One seat is for a player';
       G.resetGame(t); t.paid = false; G.startRound(t);
       break;
     case 'next':

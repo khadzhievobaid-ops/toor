@@ -669,7 +669,7 @@ function render(){
     if(!x){
       h=`<div class="tag"><b>Empty seat</b></div>`;
       if(S.phase==='lobby'&&my<0)h+=`<button class="sit" data-sit="${i}">Sit here</button>`;
-      if(S.phase==='lobby'&&S.host===me)h+=`<button class="sit ghost" data-bot="${i}">Add bot</button>`;
+      if(S.phase==='lobby'&&S.host===me&&S.seats.filter(z=>z&&z.bot).length<3)h+=`<button class="sit ghost" data-bot="${i}">Add bot</button>`;
     }else{
       const you=i===my?' (you)':'';
       const lastP=S.history.length?S.history[S.history.length-1].p[i]:0;const PL=S.phase==='play'||S.phase==='swap'||S.phase==='roundEnd';const tv=S.phase==='roundEnd'?lastP:S.taken[i];const info=(rel===0&&PL)?'':S.phase==='lobby'?'ready':S.phase==='over'?`Total ${S.totals[i]}`:S.phase==='roundEnd'?`This round ${lastP}`:`This round ${S.taken[i]}`;
@@ -1282,14 +1282,14 @@ window.__renderHist=renderHist;window.toorResult={draw:draw,share:share,open:ope
 })()</script>
 <script>(function(){const host=document.getElementById('podium');if(!host||matchMedia('(prefers-reduced-motion:reduce)').matches)return;let raf=0,cv=null,ctx,W=0,H=0,petals=[],parts=[],last=0,nextFw=0;const PC=['#ff9ec4','#8fd6ff','#ffd640','#ff7a18','#ffffff','#9dffb8','#f48fb1'],FP=[['#ff9ec4','#ffd1e1','#ffffff'],['#8fd6ff','#d6f1ff','#ffffff'],['#ffb36b','#ffe0c2','#ffffff'],['#ffffff','#e9f7ee','#c9f5d9']];
 function mk(){const w=Math.random()*3.5+3.5;return{x:Math.random()*W,y:-10-Math.random()*H,w:w,h:w*1.9,r:Math.random()*6.28,vr:(Math.random()-.5)*.12,vx:(Math.random()-.5)*.5,vy:Math.random()*.9+.7,c:PC[Math.floor(Math.random()*PC.length)],ph:Math.random()*6.28}}
-function size(){if(!cv)return;const r=host.getBoundingClientRect();W=cv.width=Math.max(1,Math.round(r.width));H=cv.height=Math.max(1,Math.round(r.height))}
+function size(){if(!cv)return;const r=host.getBoundingClientRect();const w=Math.round(r.width),h=Math.round(r.height);if(w<40||h<40){W=H=0;return}/* page not laid out yet */if(w===W&&h===H&&cv.width===w&&cv.height===h)return;const fresh=!W;W=cv.width=w;H=cv.height=h;if(fresh){petals=Array.from({length:70},mk);parts=[]}}
 function burst(){const sc=Math.max(.7,Math.min(1.5,Math.min(W,H)/520)),x=W*(.12+Math.random()*.76),y=H*(.1+Math.random()*.4),pom=Math.random()<.3,pal=pom?FP[0]:FP[Math.floor(Math.random()*FP.length)],n=pom?80:64;for(let i=0;i<n;i++){const a=i/n*6.28+Math.random()*.2,v=(pom?Math.random()*1.2+1.4:Math.random()*2+3.2)*sc;parts.push({x:x,y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,d:pom?.03:.011,g:pom?.02:.035,k:pom?.985:.982,w:pom?2.6:1.8,t:pom?2.2:4,c:pal[Math.floor(Math.random()*pal.length)]})}}
 function stop(){cancelAnimationFrame(raf);raf=0;cv=null}
-function tick(t){raf=requestAnimationFrame(tick);if(!cv||!cv.isConnected){stop();return}const dt=Math.min(40,t-last||16)/16;last=t;ctx.clearRect(0,0,W,H);
+function tick(t){raf=requestAnimationFrame(tick);if(!cv||!cv.isConnected){stop();return}const dt=Math.min(40,t-last||16)/16;last=t;size();if(!W||!H)return;ctx.clearRect(0,0,W,H);
 for(const p of petals){p.x+=(p.vx+Math.sin(p.ph+=.02)*.5)*dt;p.y+=p.vy*dt;p.r+=p.vr*dt;if(p.y>H+30){Object.assign(p,mk(),{y:-20})}ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.c;ctx.globalAlpha=.9;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.restore()}
 if(t>nextFw){burst();nextFw=t+700+Math.random()*900}
 ctx.lineCap='round';for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=q.g*dt;const dr=Math.pow(q.k,dt);q.vx*=dr;q.vy*=dr;q.l-=q.d*dt;if(q.l<=0){parts.splice(i,1);continue}ctx.globalAlpha=Math.min(1,q.l*1.3);ctx.strokeStyle=q.c;ctx.lineWidth=q.w;ctx.beginPath();ctx.moveTo(q.x-q.vx*q.t,q.y-q.vy*q.t);ctx.lineTo(q.x,q.y);ctx.stroke()}ctx.globalAlpha=1}
-function start(){cv=document.getElementById('gofx');if(!cv||raf)return;ctx=cv.getContext('2d');size();petals=Array.from({length:70},mk);parts=[];nextFw=0;last=0;raf=requestAnimationFrame(tick)}
+function start(){cv=document.getElementById('gofx');if(!cv||raf)return;ctx=cv.getContext('2d');W=H=0;petals=[];parts=[];cv.width=cv.height=0;size();nextFw=0;last=0;raf=requestAnimationFrame(tick)}
 new MutationObserver(function(){const c=document.getElementById('gofx');if(c&&c!==cv){stop();start()}else if(!c&&raf)stop()}).observe(host,{childList:true});addEventListener('resize',size);
 document.addEventListener('click',function(e){const b=e.target.closest&&e.target.closest('[data-go]');if(!b)return;const x=document.getElementById(b.dataset.go==='again'?'again':'leaveT');if(x)x.click()});
 if(document.getElementById('gofx'))start()})()</script>
