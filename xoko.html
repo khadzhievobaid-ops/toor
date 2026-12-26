@@ -1060,7 +1060,7 @@ html.xgap .mnu{margin-bottom:calc(-1*min(var(--xg,0px),env(safe-area-inset-botto
 html.mo{background:#7E9F8C!important}
 html.xgap body{min-height:calc(100dvh + var(--xg,0px))}
 </style>
-</head><body class="pre">
+<style id="plydim">.ply .go{transition:opacity .15s,filter .15s}.ply .go:disabled{opacity:.38!important;filter:grayscale(.45);cursor:not-allowed!important;transform:none!important}</style></head><body class="pre">
 <div id="v1">
  <div class="top" id="top"><span class="lft hide" id="lft"><span class="av2" id="av2"></span><span class="who"><b id="wn"></b><small id="wi"></small></span></span><a class="btn" id="signin" href="/index.html"></a><span class="rt"><span class="coin hide" id="coinp"><svg viewBox="0 0 24 24" class="gc"><defs><linearGradient id="xkg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE27A"/><stop offset=".55" stop-color="#F2B72A"/><stop offset="1" stop-color="#C98A0B"/></linearGradient></defs><circle cx="12" cy="12" r="11" fill="#B77A05"/><circle cx="12" cy="12" r="9.8" fill="url(#xkg2)"/><circle cx="12" cy="12" r="7.6" fill="none" stroke="#B77A05" stroke-width="1" opacity=".75"/><path d="M8.4 8.4l7.2 7.2M15.6 8.4l-7.2 7.2" stroke="#00432D" stroke-width="2.7" stroke-linecap="round"/></svg><b id="coinv"></b></span></span></div>
  <div class="hero" id="hero"><svg id="lg" viewBox="0 150 1085 470" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="XOKO Games"></svg></div>
@@ -1370,6 +1370,8 @@ function playView(){
  $('pcr').onclick=function(){snd('create')};$('pbt').onclick=function(){snd('bots')};
  $('pjn').onclick=function(){var c=($('pcd').value||'').trim();if(!/^\d{4,6}$/.test(c)){$('pmsg').textContent=L('В коде 4 цифры.','The code has 4 numbers.');return}snd('join')};
  $('pcd').addEventListener('keydown',function(e){if(e.key==='Enter')$('pjn').click()});
+ function dim(){var on=!!($('pcd').value||'').trim();['pcr','pbt'].forEach(function(i){$(i).disabled=on})}
+ $('pcd').addEventListener('input',dim);dim();
 }
 var pcSel=false,pcP=0,pcF=0,pcCards=[];
 function isPC(){return true}
