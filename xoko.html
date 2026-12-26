@@ -1347,6 +1347,7 @@ function enterGame(){if(appMode==='game')return;if(!mdl.classList.contains('hide
 function leaveGame(){if(appMode!=='game')return;appMode='idle';appHide();appSend({x:'mode',v:'modal'});document.body.style.overflow='';pcShow(true,true);try{playView()}catch(_){}fetch('/api/me',{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(m){if(m&&m.user)setUser(m.user)}).catch(function(){})}
 window.addEventListener('message',function(e){if(e.origin!==location.origin||e.source!==app.contentWindow)return;var d=e.data||{};
  if(d.x==='ready'){appReady=true;var q=appQ;appQ=[];q.forEach(function(o){app.contentWindow.postMessage(o,location.origin)});if(appMode==='game')appSend({x:'mode',v:'game'})}
+ else if(d.x==='coins'){try{if(typeof d.v==='number'){var cv=document.getElementById('coinv');if(cv)cv.textContent=d.v;if(window.USER)USER.coins=d.v}}catch(e){}}
  else if(d.x==='ready-win'){if(appMode==='win'){place();appShow()}}
  else if(d.x==='game')enterGame();
  else if(d.x==='home')leaveGame();
