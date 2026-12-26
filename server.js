@@ -874,7 +874,7 @@ const server = http.createServer(async (req, res) => {
         const text = String(b.text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 120);
         if (!text) return json(res, 400, { error: 'Empty message' });
         if (limited('chat:' + u.id, 6, 8000)) return json(res, 429, { error: 'Too many messages, wait a moment' });
-        const to = b.to && x.t.seats.some(s => s && s.uid === b.to) ? String(b.to) : null; const sk = /^\[s:([a-z]+)\]$/.exec(text); const cost = CHAT_EMOJI.includes(text) ? EMOJI_COST : sk && CHAT_STICKERS.includes(sk[1]) ? STICKER_COST : 0; if (cost) { if ((u.coins || 0) < cost) return json(res, 402, { error: `Not enough coins: this costs ${cost} 🪙. Win games to earn coins.`, coins: u.coins || 0 }); u.coins -= cost; clog(u, -cost, 'c'); saveUsers(); }
+        const to = b.to && x.t.seats.some(s => s && s.uid === b.to) ? String(b.to) : null; const sk = /^\[s:([a-z]+)\]$/.exec(text); const unit = CHAT_EMOJI.includes(text) ? EMOJI_COST : sk && CHAT_STICKERS.includes(sk[1]) ? STICKER_COST : 0; const nrec = to ? 1 : Math.max(1, x.t.seats.filter(s => s && s.uid !== u.id).length); const cost = unit * nrec; if (cost) { if ((u.coins || 0) < cost) return json(res, 402, { error: `Not enough coins: this costs ${cost} 🪙. Win games to earn coins.`, coins: u.coins || 0 }); u.coins -= cost; clog(u, -cost, 'c'); saveUsers(); }
         const c = { u: u.id, n: u.name, t: text, ts: now(), to };
         x.chat.push(c); if (x.chat.length > 200) x.chat.splice(0, x.chat.length - 200);
         for (const s of x.subs) if (!to || s.uid === to || s.uid === u.id) send(s.res, 'chat', c);

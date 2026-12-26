@@ -1083,6 +1083,7 @@ function renderTo(){
   const slots=[1,2,3].map(k=>(base+k)%4).map(i=>({x:S.seats[i],i}));
   if(toUid&&!slots.some(o=>o.x&&o.x.uid===toUid))toUid='';
   $('to').innerHTML='<span>Send to:</span>'+[`<button type="button" data-to="" class="${toUid?'':'on'}">Everyone</button>`].concat(slots.map(o=>o.x?`<button type="button" data-to="${esc(o.x.uid)}" class="${toUid===o.x.uid?'on':''}">${esc(o.x.name||'Player')}</button>`:`<button type="button" disabled>Empty seat</button>`)).join('');
+  {const n=toUid?1:Math.max(1,slots.filter(o=>o.x).length);[['emo',20],['stks',50]].forEach(([id,c])=>{const el=$(id)&&$(id).querySelector('.pr');if(!el)return;const tn=[...el.childNodes].reverse().find(q=>q.nodeType===3);if(tn)tn.nodeValue=' '+(c*n);else el.textContent='🪙 '+(c*n)})}
 }
 function addMsg(m){
   if(!m||typeof m.t!=='string')return;
