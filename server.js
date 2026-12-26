@@ -274,8 +274,11 @@ function payOut(t) {
   saveGameRecords(t, T, WIN, LOSE, pl);
 }
 
-const EMOJI_COST = 20, STICKER_COST = 50; const CHAT_EMOJI = ['😂','🤣','😍','🥰','😘','😎','🤩','😭','😡','🤔','🙏','👍','👏','🔥','🎉']; const CHAT_STICKERS = ['tea','cheers','cold','coffee','drink','gg','gift','love','luck','cake','win','hurry','rose']; function act(x, u, a) {
-  const t = x.t, me = seatOf(t, u.id), before = G.actor(t);
+const EMOJI_COST = 20, STICKER_COST = 50; const CHAT_EMOJI = ['😂','🤣','😍','🥰','😘','😎','🤩','😭','😡','🤔','🙏','👍','👏','🔥','🎉']; const CHAT_STICKERS = ['tea','cheers','cold','coffee','drink','gg','gift','love','luck','cake','win','hurry','rose'];
+// Sends a last message to some of the people at a table and ends their connection.
+function tell(x, ev, who) { for (const z of [...x.subs]) if (who(z)) { send(z.res, ev, {}); x.subs.delete(z); setTimeout(() => { try { z.res.end(); } catch (e) { /* gone */ } }, 300); } }
+function act(x, u, a) {
+  const t = x.t, before = G.actor(t); let me = seatOf(t, u.id);
   const isHost = t.host === u.id;
   switch (a.type) {
     case 'sit': {
@@ -293,12 +296,25 @@ const EMOJI_COST = 20, STICKER_COST = 50; const CHAT_EMOJI = ['😂','🤣','�
     }
     case 'leave': {
       const i = +a.seat, s = t.seats[i];
-      if (t.phase !== 'lobby' || !s || !(s.uid === u.id || (s.bot && isHost))) return 'Not allowed';
+      // the host keeps his own seat; he can take away bots and players, the others can only stand up
+      if (t.phase !== 'lobby' || !s || (isHost ? s.uid === u.id : s.uid !== u.id)) return 'Not allowed';
       t.seats[i] = null;
+      if (isHost && !s.bot) tell(x, 'kicked', z => z.uid === s.uid);
       break;
     }
+    case 'quit': // left the waiting room: the seat is free again
+      if (t.phase !== 'lobby' || isHost) return 'Not allowed';
+      if (me < 0) return null;
+      t.seats[me] = null; me = -1;
+      break;
+    case 'close': // the host closes the waiting room for everybody
+      if (t.phase !== 'lobby' || !isHost) return 'Not allowed';
+      tables.delete(t.code); saveTables(); tell(x, 'closed', () => true);
+      return null;
     case 'start':
-      if (t.phase !== 'lobby' || !t.seats.every(Boolean) || (me < 0 && !isHost)) return 'Need 4 players';
+      if (!isHost) return 'Only the host can start the game';
+      if (t.phase !== 'lobby' || !t.seats.every(Boolean)) return 'Need 4 players';
+      if (t.seats.some(z => !z.bot && z.uid !== u.id && !online(x, z.uid))) return 'A player is offline';
       if (t.seats.every(z => z.bot)) return 'One seat is for a player';
       G.resetGame(t); t.paid = false; G.startRound(t);
       break;
@@ -876,7 +892,7 @@ const server = http.createServer(async (req, res) => {
       }
       const b = await body(req);
       if (m[2] === 'act') {
-        if (mustRegister(u) && b.type !== 'leave') return json(res, 403, { error: 'register' });
+        if (mustRegister(u) && b.type !== 'leave' && b.type !== 'quit' && b.type !== 'close') return json(res, 403, { error: 'register' });
         if (limited('act:' + u.id, 30, 5000)) return json(res, 429, { error: 'Slow down' });
         const err = act(x, u, b);
         return err ? json(res, 400, { error: err }) : json(res, 200, { ok: true });
