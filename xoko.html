@@ -1296,7 +1296,7 @@ html.tab body #v1 #dsec .dif{font-size:calc(var(--u,1)*20px)}
 html.tab body #v1 #dsec .dpt b{font:bold calc(var(--u,1)*42px)/2.8 Georgia,serif;width:2.15em;border-radius:calc(var(--u,1)*8px)}
 html.tab body #v1 #dsec .dpt :is(.ls,.ls.rd){padding:0 1.1em;font-size:1em;line-height:1.85}
 html.tab body #v1 #dsec .dr{border-top:1px solid #bed3c7;padding-top:calc(var(--u,1)*18px)}
-html.tab body #v1 #dsec .dr p{margin:.5em 0;line-height:1.5}</style><style id="sbd">/* iPhone app opened from the icon: page starts under the clock (status bar "default"); solid bar keeps the top sharp */
+html.tab body #v1 #dsec .dr p{margin:.5em 0;line-height:1.5}</style><style id="turning">html.turning :is(#top,#v1,#mnu){opacity:0!important;transition:none!important}html :is(#top,#v1,#mnu){transition:opacity .16s ease-out}</style><style id="sbd">/* iPhone app opened from the icon: page starts under the clock (status bar "default"); solid bar keeps the top sharp */
 #sbar{display:none}html.sbd #sbar{display:block;position:fixed;left:0;right:0;top:0;height:44px;background-color:#FCF8F2;z-index:0;pointer-events:none}
 html.sbd.tab body #v1{padding-top:8px!important}
 /* popup open: a 6px strip in the overlay colour lies on top, so iPhone paints the clock line in the same colour */
@@ -1664,11 +1664,12 @@ var gcar=(function(){
 /* ---- after turning the phone iOS can give the new sizes late and without any event: check, and repair the page ---- */
 (function(){
  if(!matchMedia('(any-pointer:coarse)').matches)return;
- var last='',seen='',runs=0,size='';
+ var last='',seen='',runs=0,size='',cov=0,fast=0;
  function ins(p){try{var d=document.createElement('div');d.style.cssText='position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding-top:env(safe-area-inset-'+p+',0px)';document.body.appendChild(d);var v=parseFloat(getComputedStyle(d).paddingTop)||0;d.remove();return Math.round(v)}catch(e){return 0}}
  function key(){var g=$('gl'),c=document.documentElement.classList;return [innerWidth,innerHeight,matchMedia('(orientation:portrait)').matches,ins('top'),ins('bottom'),ins('left'),sbd(),c.contains('sbd'),c.contains('pcf'),c.contains('tab'),Math.round($('mnu').getBoundingClientRect().top),g?g.offsetWidth:0,g?g.offsetHeight:0,gcar?gcar.car.className:''].join()}
  function off(){return typeof appMode!=='undefined'&&appMode==='game'||document.hidden||document.body.classList.contains('pre')}
  function repair(){try{if(window.__gap)window.__gap();fit();stk();if(scrollX||(scrollY&&document.documentElement.classList.contains('nolk')))scrollTo(0,0);if(gcar){gcar.free();gcar.layout(true)}pcPaint();syncDbk();if(window.__place)window.__place()}catch(e){}}
+ window.__rep=function(){repair();last=seen=key();fast=performance.now()+4000;setTimeout(quick,120)};
  function wake(){/* makes iOS measure the page and the touch areas again */
   var e=document.documentElement;e.style.minHeight='calc(100% + 1px)';void e.offsetHeight;requestAnimationFrame(function(){e.style.minHeight='';void e.offsetHeight})}
  function check(){if(off()){last='';return}
@@ -1676,9 +1677,21 @@ var gcar=(function(){
   var k=key();if(k===last&&!(gcar&&gcar.car.__bad&&runs<4))return;
   if(k!==seen){seen=k;return}/* wait until the sizes stand still */
   if(runs>=6){last=k;return}runs++;repair();last=seen=key()}
- setInterval(check,800);
- function turned(){[700,1800,3500,5500].forEach(function(t){setTimeout(function(){if(off())return;wake();repair();last=seen=key()},t)})}
- addEventListener('orientationchange',turned);try{matchMedia('(orientation:portrait)').addEventListener('change',turned)}catch(e){}
+ setInterval(function(){if(!cov&&performance.now()>fast)check()},800);
+ /* turning: the page is hidden for a moment, measured again until the sizes stand still, then shown ready */
+ var de=document.documentElement,por=innerHeight>innerWidth;
+ function show(){cov=0;de.classList.remove('turning');fast=performance.now()+7000;quick()}
+ function quick(){if(cov||performance.now()>fast)return;check();setTimeout(quick,120)}
+ function turned(){if(off()){de.classList.remove('turning');cov=0;return}
+  var id=cov=performance.now(),prev='',same=0,woke=false;de.classList.add('turning');runs=0;
+  setTimeout(function step(){if(cov!==id)return;if(off()){cov=0;de.classList.remove('turning');return}
+   var t=performance.now()-id;if(!woke&&t>150){woke=true;wake()}
+   var up=innerHeight>innerWidth,ok=up===matchMedia('(orientation:portrait)').matches&&(window.orientation===undefined||up===(Math.abs(window.orientation)!==90)||!iph());
+   var k=[innerWidth,innerHeight,ins('top'),ins('bottom'),ins('left'),sbd()].join();same=ok&&k===prev?same+1:0;prev=k;
+   if(t>320&&same>=4||t>(ok?1500:2800)){repair();last=seen=key();requestAnimationFrame(function(){repair();last=seen=key();show()});return}
+   setTimeout(step,45)},45)}
+ addEventListener('orientationchange',function(){por=innerHeight>innerWidth;turned()});
+ addEventListener('resize',function(){var u=innerHeight>innerWidth;if(u!==por){por=u;if(!cov)turned()}});
  addEventListener('pageshow',function(e){if(e.persisted)turned()});document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(function(){last=''},300)})
 })();
 
@@ -1712,7 +1725,7 @@ setVV();window.addEventListener('resize',setVV);window.addEventListener('orienta
 setInterval(fitGuest,700);
 function pageOpen(){if(appMode==='game')return;if(!mdl.classList.contains('hide')){appMode='idle';slot=null;mdl.firstChild.classList.remove('pf');mdl.classList.add('hide');mbd.innerHTML='';curBack=null}pcShow(true)}
 function enterGame(){if(appMode==='game')return;if(!mdl.classList.contains('hide')){appMode='idle';slot=null;mdl.firstChild.classList.remove('pf');mdl.classList.add('hide');mbd.innerHTML='';curBack=null}appMode='game';document.documentElement.classList.add('gm');appSend({x:'mode',v:'game'});document.body.style.overflow='hidden';settle();appShow();requestAnimationFrame(settle);[120,500,1200].forEach(function(t){setTimeout(settle,t)})}
-function leaveGame(){if(appMode!=='game')return;appMode='idle';document.documentElement.classList.remove('gm');appHide();appSend({x:'mode',v:'modal'});document.body.style.overflow='';pcShow(true,true);try{playView()}catch(_){}askMe()}
+function leaveGame(){if(appMode!=='game')return;appMode='idle';document.documentElement.classList.remove('gm');if(window.__rep)window.__rep();appHide();appSend({x:'mode',v:'modal'});document.body.style.overflow='';pcShow(true,true);try{playView()}catch(_){}askMe()}
 window.addEventListener('message',function(e){if(e.origin!==location.origin||e.source!==app.contentWindow)return;var d=e.data||{};
  if(d.x==='ready'){appReady=true;var q=appQ;appQ=[];q.forEach(function(o){app.contentWindow.postMessage(o,location.origin)});if(appMode==='game')appSend({x:'mode',v:'game'})}
  else if(d.x==='user'){acN++;window.__meDone=1;syncUser(d.u||null)}
