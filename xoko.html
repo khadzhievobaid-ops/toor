@@ -1249,7 +1249,8 @@ html.ipl body #v1 .toor{box-sizing:border-box;min-height:var(--th,0)}
 <style id="sbd">/* iPhone app opened from the icon: page starts under the clock (status bar "default"); solid bar keeps the top sharp */
 #sbar{display:none}html.sbd #sbar{display:block;position:fixed;left:0;right:0;top:0;height:44px;background-color:#FCF8F2;z-index:0;pointer-events:none}
 html.sbd.tab body #v1{padding-top:8px!important}
-html.mo #sbar{background-color:var(--strip,#FCF8F2)}
+/* popup open: a 6px strip in the overlay colour lies on top, so iPhone paints the clock line in the same colour */
+html.sbd.mo #sbar{height:6px;z-index:2147483000;background-color:var(--strip,#FCF8F2)}
 @media (orientation:landscape) and (max-height:520px){html.sbd #sbar{display:none}}
 @media (orientation:portrait) and (max-width:620px){html.sbd #top{position:relative;z-index:1}html.iph body #dsec .dr strong{display:none}html.iph body #dsec .dr p{line-height:1.75;margin-top:9px}}
 @media (orientation:portrait) and (max-width:620px) and (min-height:700px){html.sbd body #mnu#mnu{bottom:calc(4px + env(safe-area-inset-bottom,0px))!important}html.sbd body .toor.toor .pfan{height:calc(150px + var(--tx,0px))}}</style></head><body class="pre"><div id="sbar" aria-hidden="true"></div>
