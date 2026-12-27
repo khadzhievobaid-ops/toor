@@ -1620,7 +1620,7 @@ var gcar=(function(){
   if(two&&!tb){car.classList.add('nor');car.style.setProperty('--cp',rh<84?.78:1);var f2=best(7,13)||7;tries(f2);paint();access();place();return}
   var hi=pc?19.5:up?19:18,want=pc?14:up?14:13.5,f=0,c=[1,.86,.72,.58];
   for(var i=0;i<c.length;i++){car.style.setProperty('--cp',c[i]);var g=best(9,hi);if(g>f+.4||!f){f=g;var cc=c[i]}if(f>=want)break}
-  car.style.setProperty('--cp',cc);if(!f||!tries(f)){car.classList.add('nor');f=best(8,hi)||9;tries(f)}
+  car.style.setProperty('--cp',cc);if(!f||!tries(f)){car.classList.add('nor');f=best(8,hi)||9;car.__bad=!tries(f)}else car.__bad=false;
   paint();access();place()}
  function go(d,auto){
   var from=pos,to=(goal!==null?goal:Math.round(pos))+d;idle=0;if(!bw)return;goal=to;if(raf)cancelAnimationFrame(raf);raf=0;
@@ -1657,9 +1657,30 @@ var gcar=(function(){
  layout();if(window.ResizeObserver)new ResizeObserver(function(){layout()}).observe(gl);
  addEventListener('resize',function(){setTimeout(layout,0);setTimeout(layout,250)});addEventListener('orientationchange',function(){[120,400,1000].forEach(function(t){setTimeout(layout,t)})});
  [250,1000].forEach(function(t){setTimeout(layout,t)});if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){layout(true)});
- return{layout:layout,place:place,go:go}
+ return{layout:layout,place:place,go:go,car:car,free:function(){if(drag&&!drag.on)drag=null}}
 })();
 
+
+/* ---- after turning the phone iOS can give the new sizes late and without any event: check, and repair the page ---- */
+(function(){
+ if(!matchMedia('(any-pointer:coarse)').matches)return;
+ var last='',seen='',runs=0,size='';
+ function ins(p){try{var d=document.createElement('div');d.style.cssText='position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding-top:env(safe-area-inset-'+p+',0px)';document.body.appendChild(d);var v=parseFloat(getComputedStyle(d).paddingTop)||0;d.remove();return Math.round(v)}catch(e){return 0}}
+ function key(){var g=$('gl'),c=document.documentElement.classList;return [innerWidth,innerHeight,matchMedia('(orientation:portrait)').matches,ins('top'),ins('bottom'),ins('left'),sbd(),c.contains('sbd'),c.contains('pcf'),c.contains('tab'),Math.round($('mnu').getBoundingClientRect().top),g?g.offsetWidth:0,g?g.offsetHeight:0,gcar?gcar.car.className:''].join()}
+ function off(){return typeof appMode!=='undefined'&&appMode==='game'||document.hidden||document.body.classList.contains('pre')}
+ function repair(){try{if(window.__gap)window.__gap();fit();stk();if(scrollX||(scrollY&&document.documentElement.classList.contains('nolk')))scrollTo(0,0);if(gcar){gcar.free();gcar.layout(true)}pcPaint();syncDbk();if(window.__place)window.__place()}catch(e){}}
+ function wake(){/* makes iOS measure the page and the touch areas again */
+  var e=document.documentElement;e.style.minHeight='calc(100% + 1px)';void e.offsetHeight;requestAnimationFrame(function(){e.style.minHeight='';void e.offsetHeight})}
+ function check(){if(off()){last='';return}
+  var z=innerWidth+'x'+innerHeight;if(z!==size){size=z;runs=0}
+  var k=key();if(k===last&&!(gcar&&gcar.car.__bad&&runs<4))return;
+  if(k!==seen){seen=k;return}/* wait until the sizes stand still */
+  if(runs>=6){last=k;return}runs++;repair();last=seen=key()}
+ setInterval(check,800);
+ function turned(){[700,1800,3500,5500].forEach(function(t){setTimeout(function(){if(off())return;wake();repair();last=seen=key()},t)})}
+ addEventListener('orientationchange',turned);try{matchMedia('(orientation:portrait)').addEventListener('change',turned)}catch(e){}
+ addEventListener('pageshow',function(e){if(e.persisted)turned()});document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(function(){last=''},300)})
+})();
 
 /* ---- background TOOR app (the game engine + real profile code), hidden ---- */
 var app=document.createElement('iframe'),appReady=false,appQ=[],appMode='idle',slot=null,pfwait=false;
