@@ -693,6 +693,7 @@ function render(){
   updTurn();
   // center
   const c=$('center');c.querySelectorAll('.played').forEach(e=>e.remove());
+  {let b=$('swb');const w=S.phase==='swap'&&S.swap?S.swap:null;if(!w){if(b)b.remove()}else{const m=mySeat(),F=esc(nameOf(w.from)),G=esc(nameOf(w.to)),k=[S.round,w.from,w.to,m,window.TOOR_LANG].join('|');if(!b){b=document.createElement('div');b.id='swb';b.setAttribute('role','status');$('table').appendChild(b)}if(b.dataset.k!==k){b.dataset.k=k;b.dataset.noT='1';const x=w.to===m?[RU('You get Q♠','Q♠ теперь у вас'),RU(`It was ${F}’s only spade, and you have the most spades.`,`У игрока ${F} она была единственной пикой, а у вас пик больше всех.`),RU(`Choose any card for ${F}`,`Выберите карту для ${F}`)]:w.from===m?[RU(`Your Q♠ goes to ${G}`,`Ваша Q♠ уходит к ${G}`),RU(`It was your only spade. ${G} has the most spades.`,`Это была ваша единственная пика. У игрока ${G} пик больше всех.`),RU(`${G} gives you a card…`,`${G} отдаёт вам карту…`)]:[RU(`Q♠ goes to ${G}`,`Q♠ уходит к ${G}`),RU(`It was ${F}’s only spade. ${G} has the most spades.`,`У игрока ${F} она была единственной пикой. У игрока ${G} пик больше всех.`),RU(`${G} gives ${F} a card…`,`${G} отдаёт карту: ${F}…`)];b.innerHTML=`<i aria-hidden="true">${cardHTML('QS',false)}</i><div><b>${x[0]}</b><p>${x[1]}</p><u>${x[2]}</u></div>`}}}
   let plays=S.trick,note='',fly=null;
   if(!plays.length&&S.last){
     note=`${nameOf(S.last.w)} takes ${S.last.p} point${S.last.p===1?'':'s'}`;
@@ -752,7 +753,7 @@ function render(){
     
   }else if(S.phase==='swap'){
     const f=S.swap.from,t=S.swap.to;
-    st=`Q♠ was the only spade of ${nameOf(f)}, so it goes to ${nameOf(t)} (most spades). `+(t===my?`Choose any card to give ${nameOf(f)}.`:`${nameOf(t)} is choosing a card to give back…`);
+    st=t===my?RU('Your turn: give a card','Отдайте карту'):f===my?RU(`${nameOf(t)} gives you a card`,`${nameOf(t)} отдаёт вам карту`):RU(`${nameOf(t)} gives a card`,`${nameOf(t)} отдаёт карту`);
   }else if(S.phase==='play'){
     st=(S.turn===my?(S.trick.length&&S.hands[my].some(x=>suit(x)===suit(S.trick[0].c))?`Your turn: play a ${SYM[suit(S.trick[0].c)]}`:'Your turn: play any card'):`${nameOf(S.turn)} is playing…`);
   }else if(S.phase==='roundEnd'){
@@ -2523,3 +2524,11 @@ if(window.ResizeObserver){var ro=new ResizeObserver(function(){if(tb.offsetHeigh
 new MutationObserver(fit).observe(document.body,{attributes:true,attributeFilter:['class']});
 addEventListener('resize',function(){setTimeout(fit,60)});
 })()</script>
+<style id="swbox">#swb{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);z-index:40;box-sizing:border-box;width:min(330px,74%);display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:#FFFDF9;border:2px solid #D90B1C;box-shadow:0 10px 28px rgba(0,0,0,.4);color:#00432D;pointer-events:none;text-align:left;font-family:inherit}
+#swb i{flex:none;font-style:normal;display:block}#swb i .card{--w:44px;margin:0!important;transform:none!important;position:static!important}
+#swb b{display:block;font-size:17px;line-height:1.2;font-weight:800;color:#00432D}#swb p{margin:4px 0 6px;font-size:13px;line-height:1.3;color:#3d5a4d}#swb u{display:block;text-decoration:none;font-size:14px;line-height:1.25;font-weight:800;color:#D90B1C}
+@media (orientation:landscape) and (max-height:520px){#swb{width:300px;padding:8px 12px;top:42%}#swb b{font-size:15px}#swb p{font-size:12px;margin:2px 0 4px}#swb u{font-size:13px}#swb i .card{--w:36px}}
+@media (min-width:760px) and (min-height:560px){#swb{width:400px;padding:16px 18px;gap:16px}#swb b{font-size:20px}#swb p{font-size:15px}#swb u{font-size:16px}#swb i .card{--w:56px}}
+@media (orientation:portrait) and (max-width:620px) and (min-height:700px){#swb{top:34.5%}}
+@media (orientation:portrait) and (max-width:620px) and (max-height:600px){#swb p{display:none}#swb{top:46%}#swb b{margin-bottom:6px}}
+@media (orientation:portrait) and (min-width:760px){#swb{top:62%}}</style>
