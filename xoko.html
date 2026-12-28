@@ -1636,7 +1636,7 @@ function installNative(){var ua=navigator.userAgent||'',own=/iPhone|iPad|iPod/.t
 function settingsNative(){
  var DF={snd:1,vib:1,shk:1,mus:0,ntf:0,dbl:0,bub:1},P={};try{P=JSON.parse(localStorage.getItem('toor-prefs')||'{}')||{}}catch(e){}
  for(var k in DF)if(P[k]===undefined)P[k]=DF[k];
- function sv(){try{var o=JSON.parse(localStorage.getItem('toor-prefs')||'{}')||{};for(var k in DF)o[k]=P[k];if(P.lang)o.lang=P.lang;localStorage.setItem('toor-prefs',JSON.stringify(o))}catch(e){}}
+ function sv(){try{var o=JSON.parse(localStorage.getItem('toor-prefs')||'{}')||{};for(var k in DF)o[k]=P[k];if(P.lang)o.lang=P.lang;localStorage.setItem('toor-prefs',JSON.stringify(o))}catch(e){}/* the game uses it at once */try{var gw=document.getElementById('appf').contentWindow;if(gw.__prefs)gw.__prefs()}catch(e){}}
  var soon='<span class="soon">'+L('СКОРО','SOON')+'</span>';
  function tg(k,d){return '<button type="button" class="tg'+(P[k]?' on':'')+(d?' dis':'')+'" data-pk="'+k+'" '+(d?'disabled':'')+' aria-pressed="'+(P[k]?'true':'false')+'"></button>'}
  function row(ic,t,sub,r){return '<div class="srow'+(t.indexOf(soon)<0?'':' off')+'"><span class="ic">'+ic+'</span><span class="t">'+t+(sub?'<small>'+sub+'</small>':'')+'</span>'+r+'</div>'}
