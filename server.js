@@ -659,7 +659,7 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { user: publicUser(u) });
     }
     if (p === '/api/top') {
-      const list = Object.values(db.users).filter(x => x.stats && x.stats.games > 0).map(x => ({ id: x.id, num: x.num || 0, name: x.name, games: x.stats.games, wins: x.stats.wins || 0, s2: x.stats.s2 || 0, s3: x.stats.s3 || 0, cp: x.stats.cp || 0 })).sort((a, b) => b.wins - a.wins || a.games - b.games);
+      const list = Object.values(db.users).filter(x => x.stats && x.stats.games > 0).map(x => ({ id: x.id, num: x.num || 0, name: x.name, games: x.stats.games, wins: x.stats.wins || 0, s2: x.stats.s2 || 0, s3: x.stats.s3 || 0, cp: x.stats.cp || 0 })).sort((a, b) => b.wins - a.wins || b.s2 - a.s2 || b.s3 - a.s3 || a.games - b.games); // gold, silver, bronze, then fewer games
       const mi = u ? list.findIndex(x => x.id === u.id) : -1;
       return json(res, 200, { top: list.slice(0, 20).map((x, i) => ({ rank: i + 1, num: x.num, name: x.name, games: x.games, wins: x.wins, s2: x.s2, s3: x.s3, cp: x.cp, me: !!u && x.id === u.id })), me: mi >= 0 ? { rank: mi + 1, games: list[mi].games, wins: list[mi].wins, s2: list[mi].s2, s3: list[mi].s3, cp: list[mi].cp } : null, total: list.length });
     }
