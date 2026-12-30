@@ -111,9 +111,24 @@ function byNumOrMail(b) { if (b && b.email) { const c = cleanContact(b.email); r
 /* recovery code: only its fingerprint is saved. u.rc = the player's own code, u.rh = a one-time code sent by the bot or by support, 3 days */
 const RC_ABC = '23456789ABCDEFGHJKMNPQRSTVWXYZ', RC_HELP = 3 * 864e5, rcTickets = new Map();
 const rcClean = s => String(s || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
-function rcMake(u, k) { let c = ''; for (let i = 0; i < 16; i++) c += RC_ABC[crypto.randomInt(RC_ABC.length)]; u[k] = { h: sha(u.id + ':' + c), at: now() }; saveUsers(); return c.match(/.{4}/g).join('-'); }
+const RC_KEY = crypto.scryptSync(String(process.env.RC_KEY || BOT_TOKEN || 'xoko-test'), 'xoko-recovery', 32);
+function rcEnc(uid, t) { const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', RC_KEY, iv); c.setAAD(Buffer.from(String(uid))); const d = Buffer.concat([c.update(t, 'utf8'), c.final()]); return Buffer.concat([iv, c.getAuthTag(), d]).toString('base64'); }
+function rcDec(uid, e) { try { const b = Buffer.from(String(e), 'base64'), c = crypto.createDecipheriv('aes-256-gcm', RC_KEY, b.subarray(0, 12)); c.setAAD(Buffer.from(String(uid))); c.setAuthTag(b.subarray(12, 28)); return Buffer.concat([c.update(b.subarray(28)), c.final()]).toString('utf8'); } catch { return ''; } }
+function rcMake(u, k) { let c = ''; for (let i = 0; i < 16; i++) c += RC_ABC[crypto.randomInt(RC_ABC.length)]; u[k] = { h: sha(u.id + ':' + c), at: now() }; if (k === 'rc') u.rc.e = rcEnc(u.id, c); saveUsers(); return c.match(/.{4}/g).join('-'); }
+const bdNow = () => { const d = new Date(now() + 3 * 3600e3); return { d: d.getUTCDate(), m: d.getUTCMonth() + 1, y: d.getUTCFullYear() }; };
+const BD_GIFT = 0; // coins, the owner chooses the number
+function bdCheck(u) { const b = u && u.bd; if (!b || !u.contact) return; const t = bdNow(), leap = (t.y % 4 === 0 && t.y % 100 !== 0) || t.y % 400 === 0, bd = b.m === 2 && b.d === 29 && !leap ? 28 : b.d; if (b.m !== t.m || bd !== t.d || u.bdy === t.y || now() - (b.at || 0) < 7 * 864e5) return; u.bdy = t.y; u.bdn = BD_GIFT || 1; if (BD_GIFT) { u.coins = (u.coins || 0) + BD_GIFT; clog(u, BD_GIFT, 'b'); } saveUsers(); }
+function rcAuto(u) { return u && u.contact && !u.rc ? { recovery: rcMake(u, 'rc') } : {}; }
 function rcOk(u, code) { const h = sha(u.id + ':' + rcClean(code)); return !!((u.rc && u.rc.h === h) || (u.rh && u.rh.h === h && now() - u.rh.at < RC_HELP)); }
 function byWho(b) { if (b && b.phone) { const c = cleanContact(b.phone); return c && c.kind === 'phone' ? findByContact(c.value) : null; } return byNumOrMail({ num: b && b.num }); }
+const rcSelf = new Map(); // uid -> 6 digits, to check a signed-in player who has no password
+function endOthers(uid) { let n = 0; for (const [k, s] of Object.entries(db.sessions)) if (s.uid === uid) { delete db.sessions[k]; n++; } if (n) saveSessions(); }
+function pwNotice(x) { // the owner hears about every reset
+  if (!x.num) publicUser(x);
+  const ru = 'Пароль вашего аккаунта XOKO Games изменён. ID игрока: ' + x.num + '.\nВсе другие устройства вышли из аккаунта.\nЕсли это были не вы, сразу напишите нам: support@xokogames.com', en = 'The password of your XOKO Games account was changed. Player ID: ' + x.num + '.\nAll other devices were signed out.\nIf this was not you, write to us at once: support@xokogames.com';
+  if (x.tg && x.tg.id && BOT_TOKEN) tgRetry('sendMessage', { chat_id: x.tg.id, text: x.tg.lang === 'en' ? en : ru + '\n\n' + en }).catch(e => console.error('notice tg', e.message));
+  if (mailOn() && mailOf(x) && x.verified) sendMail(mailOf(x), 'XOKO: пароль изменён / password changed', ru + '\n\n' + en).catch(e => console.error('notice mail', e.message));
+}
 function rcHelp(x, via, lang, id) { // a player asks for help in a messenger. Telegram already connected: the bot sends the code itself. If not: the owner gets the code and sends it to the REGISTERED number only
   const code = rcMake(x, 'rh'), ru = lang === 'ru'; if (!x.num) publicUser(x);
   const msg = ru ? 'XOKO Games: восстановление пароля.\nВаш код: ' + code + '\nОткройте xokogames.com → Профиль → Забыли пароль? → Код восстановления. Код действует 3 дня.\nЕсли вы не просили код, ничего не делайте и никому его не говорите.' : 'XOKO Games: password recovery.\nYour code: ' + code + '\nOpen xokogames.com → Profile → Forgot password? → Recovery code. The code works for 3 days.\nIf you did not ask for it, do nothing and do not share it.';
@@ -130,8 +145,8 @@ function guestDaysLeft(u) { return Math.max(0, GUEST_DAYS - Math.floor((now() - 
 function warnLeft(u) { if (u.verified) return 0; const d = Math.floor((now() - u.createdAt) / 864e5); return d >= GUEST_FREE_DAYS ? Math.max(0, GUEST_DAYS - d) : 0; }
 function mustRegister(u) { return !u.verified && now() - u.createdAt > GUEST_DAYS * 864e5; }
 function newNum() { const used = new Set(Object.values(db.users).map(x => x.num)); for (let k = 0; k < 500; k++) { const n = crypto.randomInt(1000, 10000); if (!used.has(n)) return n; } let n = 10000; while (used.has(n)) n++; return n; } function publicUser(u) { if (!u.num) { u.num = newNum(); saveUsers(); }
-  return { id: u.id, num: u.num, name: u.name, verified: !!u.verified, guest: !u.contact, contact: u.contact ? (u.contact.kind === 'telegram' ? 'Telegram' + (u.tg && u.tg.username ? ' @' + u.tg.username : '') : u.contact.value) : null,
-    telegram: !!u.tg, phone: (u.contact && u.contact.kind === 'phone') ? u.contact.value : (u.phone || ''), phoneFixed: !!(u.contact && u.contact.kind === 'phone'), email: mailOf(u), wl: warnLeft(u), bm: !!(u.bx && u.bx.mail), bt: !!(u.bx && u.bx.tg), canAddMail: !!(mailOn() && u.contact && !mailOf(u)), hasPw: !!u.pass, hasRc: !!u.rc, canMail: !!(mailOn() && u.contact && u.contact.kind === 'email'), av: u.av || 0, frq: (u.fr && Array.isArray(u.fr.i)) ? u.fr.i.length : 0, coins: u.coins || 0, guestDaysLeft: guestDaysLeft(u), mustRegister: mustRegister(u),
+  return { id: u.id, num: u.num, name: u.name, verified: !!u.verified, guest: !u.contact, kind: u.contact ? u.contact.kind : '', tgn: u.tg && u.tg.username ? u.tg.username : '', contact: u.contact ? (u.contact.kind === 'telegram' ? 'Telegram' + (u.tg && u.tg.username ? ' @' + u.tg.username : '') : u.contact.value) : null,
+    telegram: !!u.tg, phone: (u.contact && u.contact.kind === 'phone') ? u.contact.value : (u.phone || ''), phoneFixed: !!(u.contact && u.contact.kind === 'phone'), email: mailOf(u), wl: warnLeft(u), bm: !!(u.bx && u.bx.mail), bt: !!(u.bx && u.bx.tg), canAddMail: !!(mailOn() && u.contact && !mailOf(u)), hasPw: !!u.pass, hasRc: !!u.rc, bd: u.bd ? { d: u.bd.d, m: u.bd.m } : null, bdOk: !u.bd || now() - u.bd.at > 365 * 864e5, bdn: u.bdn || 0, canMail: !!(mailOn() && u.contact && u.contact.kind === 'email'), av: u.av || 0, frq: (u.fr && Array.isArray(u.fr.i)) ? u.fr.i.length : 0, coins: u.coins || 0, guestDaysLeft: guestDaysLeft(u), mustRegister: mustRegister(u),
     decks: Array.isArray(u.decks) ? u.decks : [], stats: u.stats || { games: 0, wins: 0 }, ph: Array.isArray(u.ph) ? u.ph.slice(0, 4) : [0, 0, 0, 0] };
 }
 
@@ -547,6 +562,7 @@ const server = http.createServer(async (req, res) => {
     if (u) seenAt.set(u.id, now());
 
     // --- accounts ---
+    if (p === '/api/me' && u) bdCheck(u);
     if (p === '/api/me') return json(res, 200, { gift: u ? popGifts(u.id) : [], inv: u ? (invites.get(u.id) || []).filter(i => now() - i.at < 600000 && tables.has(i.code) && tables.get(i.code).t.phase === 'lobby').map(i => ({ name: i.name, num: i.num, code: i.code, who: tables.get(i.code).t.seats.filter(z => z && !z.bot).map(z => z.name), bots: tables.get(i.code).t.seats.filter(z => z && z.bot).length })) : [], user: u ? publicUser(u) : null, rt: u ? myTable(u.id) : null, bot: BOT_NAME, guestDays: GUEST_DAYS });
     if (p === '/api/guest' && req.method === 'POST') {
       const b = await body(req);
@@ -702,7 +718,7 @@ const server = http.createServer(async (req, res) => {
       me.contact = c; me.pass = hashPass(String(b.password)); saveUsers(); seatSync(me);
       if (!u) startSession(res, me);
       const code = tgCode('confirm', me.id);
-      const recovery = c.kind === 'phone' ? rcMake(me, 'rc') : undefined;
+      const recovery = rcMake(me, 'rc');
       return json(res, 200, { user: publicUser(me), recovery, telegram: `https://t.me/${BOT_NAME}?start=c_${code}` });
     }
     if (p === '/api/confirm-link' && req.method === 'POST') {
@@ -781,11 +797,42 @@ const server = http.createServer(async (req, res) => {
       u.pass = hashPass(pw); saveUsers();
       return json(res, 200, { ok: true });
     }
-    if (p === '/api/rc/new' && req.method === 'POST') { // a new recovery code from Profile, the password is asked again
-      if (!u || !u.pass) return json(res, 400, { error: 'This account has no password' });
+    if ((p === '/api/rc/show' || p === '/api/rc/new') && req.method === 'POST') { // open the code again or make a new one: the password, or 6 digits from his own Telegram or email. rc/new also takes the ticket of rc/show (10 minutes)
+      if (!u || !u.contact) return json(res, 400, { error: 'Register first' });
       if (limited('pwc:' + u.id, 10, 3600e3)) return json(res, 429, { error: 'Too many tries. Wait a little.' });
-      const b = await body(req, 500); if (!checkPass(String(b.password || ''), u.pass)) return json(res, 400, { error: 'Wrong current password' });
-      const recovery = rcMake(u, 'rc'); return json(res, 200, { user: publicUser(u), recovery });
+      const b = await body(req, 500), tk = p === '/api/rc/new' && b.ticket ? rcTickets.get('s' + b.ticket) : null;
+      if (tk && tk.uid === u.id && now() - tk.at < 600000) rcTickets.delete('s' + b.ticket);
+      else if (b.code) {
+        const q = rcSelf.get(u.id); if (!q || now() - q.at > 600000) return json(res, 400, { error: 'The code expired. Send a new one.' });
+        if (++q.tries > 5) { rcSelf.delete(u.id); return json(res, 400, { error: 'Too many wrong tries. Send a new code.' }); }
+        if (String(b.code).trim() !== q.code) return json(res, 400, { error: 'Wrong code' });
+        rcSelf.delete(u.id);
+      } else if (!u.pass || !checkPass(String(b.password || ''), u.pass)) return json(res, 400, { error: 'Wrong current password' });
+      const old = p === '/api/rc/show' && u.rc ? rcDec(u.id, u.rc.e) : '';
+      const recovery = old ? old.match(/.{4}/g).join('-') : rcMake(u, 'rc'), ticket = rid(24);
+      for (const [k, v] of rcTickets) if (now() - v.at > 900000) rcTickets.delete(k);
+      rcTickets.set('s' + ticket, { uid: u.id, at: now(), code: '' });
+      return json(res, 200, { user: publicUser(u), recovery, ticket, fresh: !old });
+    }
+    if (p === '/api/bday' && req.method === 'POST') {
+      if (!u || !u.contact) return json(res, 400, { error: 'Register first' });
+      const b = await body(req, 200), d = Math.floor(+b.d), m = Math.floor(+b.m), mx = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
+      if (!mx || !(d >= 1 && d <= mx)) return json(res, 400, { error: 'Bad date' });
+      if (u.bd && u.bd.d === d && u.bd.m === m) return json(res, 200, { user: publicUser(u) });
+      if (u.bd && now() - u.bd.at < 365 * 864e5) return json(res, 400, { error: 'You can change the date once a year' });
+      u.bd = { d, m, at: now() }; saveUsers(); return json(res, 200, { user: publicUser(u) });
+    }
+    if (p === '/api/bday/seen' && req.method === 'POST') { if (u && u.bdn) { delete u.bdn; saveUsers(); } return json(res, 200, { ok: true }); }
+    if (p === '/api/rc/send' && req.method === 'POST') { // a signed-in player without a password (or who forgot it): 6 digits to his own Telegram or email
+      if (!u || !u.contact) return json(res, 400, { error: 'Register first' });
+      const b = await body(req, 300), tgv = b.via === 'tg';
+      if (tgv ? !(BOT_TOKEN && u.tg && u.tg.id) : !(mailOn() && mailOf(u) && u.verified)) return json(res, 400, { error: tgv ? 'Telegram codes are not available yet' : 'Email codes are not available yet' });
+      if (limited('rcs:' + u.id, 4, 3600e3)) return json(res, 429, { error: 'Too many codes. Try later.' });
+      const code = String(crypto.randomInt(100000, 1000000)), t = 'XOKO: ' + code + '\n\nВведите эти цифры в Профиле, чтобы получить код восстановления. Действуют 10 минут. Никому их не говорите.\nEnter these digits in Profile to get your recovery code. They work for 10 minutes. Do not share them.';
+      rcSelf.set(u.id, { code, at: now(), tries: 0 });
+      try { if (tgv) { const a = await tgOnce('sendMessage', { chat_id: u.tg.id, text: t }, 10000); if (!a.ok) throw new Error(a.description || 'refused'); } else await sendMail(mailOf(u), 'XOKO: ' + code + ' — код / code', t); }
+      catch (e) { console.error('rc send', e.message); rcSelf.delete(u.id); return json(res, 502, { error: tgv ? 'Could not write in Telegram. Try later.' : 'Could not send the email. Try later.' }); }
+      return json(res, 200, { ok: true, to: tgv ? 'Telegram' : maskMail(mailOf(u)) });
     }
     if (p === '/api/pw/code' && req.method === 'POST') { // phone or ID + code. The answer never says which one is wrong
       if (limited('rcchk:' + ip, 40, 3600e3)) return json(res, 429, { error: 'Too many tries. Wait a little.' });
@@ -800,7 +847,7 @@ const server = http.createServer(async (req, res) => {
       if (!x || now() - rec.at > 900000 || !rcOk(x, rec.code)) return json(res, 400, { error: 'Enter the recovery code again' });
       const pw = String(b.password || ''); if (pw.length < 6 || pw.length > 100) return json(res, 400, { error: 'Password: at least 6 characters' });
       rcTickets.delete(String(b.ticket)); x.pass = hashPass(pw); delete x.rh; const recovery = rcMake(x, 'rc');
-      startSession(res, x); return json(res, 200, { user: publicUser(x), recovery });
+      endOthers(x.id); startSession(res, x); pwNotice(x); return json(res, 200, { user: publicUser(x), recovery });
     }
     if (p === '/api/pw/help' && req.method === 'POST') { // ask for a code in a messenger. Same answer for every number
       const b = await body(req, 400); if (!['max', 'tg', 'wa', 'vb', 'sg'].includes(b.via)) return json(res, 400, { error: 'Choose a messenger' });
@@ -850,7 +897,7 @@ const server = http.createServer(async (req, res) => {
       if (String(b.code || '').trim() !== rec.code) return json(res, 400, { error: 'Wrong code' });
       const pw = String(b.password || ''); if (pw.length < 6 || pw.length > 100) return json(res, 400, { error: 'Password: at least 6 characters' });
       pwCodes.delete(x.id); x.pass = hashPass(pw); x.verified = true; saveUsers();
-      startSession(res, x);
+      endOthers(x.id); startSession(res, x); pwNotice(x);
       return json(res, 200, { user: publicUser(x) });
     }
     if (p === '/api/email/check' && req.method === 'POST') {
@@ -871,7 +918,7 @@ const server = http.createServer(async (req, res) => {
       const x = num ? Object.values(db.users).find(v => String(v.num) === num) : c && findByContact(c.value);
       if (!x || !x.pass || !checkPass(String(b.password || ''), x.pass)) return json(res, 401, { error: num ? 'Wrong ID or password' : 'Wrong email/phone or password' });
       startSession(res, x);
-      return json(res, 200, { user: publicUser(x) });
+      return json(res, 200, { user: publicUser(x), ...rcAuto(x) });
     }
     if (p === '/api/login-telegram' && req.method === 'POST') {
       const code = tgCode('login', u && !u.contact && !u.tg ? u.id : undefined);
@@ -884,7 +931,7 @@ const server = http.createServer(async (req, res) => {
       tgCodes.delete(String(b.code));
       const nu = db.users[x.approvedUid];
       startSession(res, nu);
-      return json(res, 200, { user: publicUser(nu) });
+      return json(res, 200, { user: publicUser(nu), ...rcAuto(nu) });
     }
     if (p === '/api/weblink' && req.method === 'POST') {
       const b = await body(req); const uid = webLinks.get(String(b.code || ''));
@@ -900,7 +947,7 @@ const server = http.createServer(async (req, res) => {
       if (!x || now() - x.at > 10 * 60000 || !db.users[x.uid]) return json(res, 401, { error: 'Wrong or expired code' });
       digitCodes.delete(d);
       startSession(res, db.users[x.uid]);
-      return json(res, 200, { user: publicUser(db.users[x.uid]) });
+      return json(res, 200, { user: publicUser(db.users[x.uid]), ...rcAuto(db.users[x.uid]) });
     }
     if (p === '/api/logout' && req.method === 'POST') { endSession(req, res); return json(res, 200, { ok: true }); }
 
