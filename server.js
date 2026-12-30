@@ -134,7 +134,7 @@ function rcHelp(x, via, lang, id) { // a player asks for help in a messenger. Te
   const msg = ru ? 'XOKO Games: восстановление пароля.\nВаш код: ' + code + '\nОткройте xokogames.com → Профиль → Забыли пароль? → Код восстановления. Код действует 3 дня.\nЕсли вы не просили код, ничего не делайте и никому его не говорите.' : 'XOKO Games: password recovery.\nYour code: ' + code + '\nOpen xokogames.com → Profile → Forgot password? → Recovery code. The code works for 3 days.\nIf you did not ask for it, do nothing and do not share it.';
   if (via === 'tg' && x.tg && x.tg.id && BOT_TOKEN) { tgRetry('sendMessage', { chat_id: x.tg.id, text: msg }).catch(e => console.error('help code tg', e.message)); return; }
   const ph = x.contact && x.contact.kind === 'phone' ? x.contact.value : ''; if (!ph) { delete x.rh; saveUsers(); return; }
-  const app = { max: 'MAX', tg: 'Telegram', wa: 'WhatsApp', vb: 'Viber', sg: 'Signal' }[via], d = ph.replace(/\D/g, ''), link = via === 'wa' ? 'https://wa.me/' + d + '?text=' + encodeURIComponent(msg) : via === 'tg' ? 'https://t.me/+' + d : via === 'sg' ? 'https://signal.me/#p/+' + d : '';
+  const app = { wa: 'WhatsApp', tg: 'Telegram', vb: 'Viber', sg: 'Signal', bt: 'Botim', wc: 'WeChat' }[via], d = ph.replace(/\D/g, ''), link = via === 'wa' ? 'https://wa.me/' + d + '?text=' + encodeURIComponent(msg) : via === 'tg' ? 'https://t.me/+' + d : via === 'sg' ? 'https://signal.me/#p/+' + d : '';
   const head = 'Password help ' + id + '\nMessenger: ' + app + '\nPhone: ' + ph + '\nPlayer: ' + x.name + ' · ID ' + x.num + '\n' + fbInfo(x) + (link ? '\n' + link : '') + '\n\nSend this text ONLY to ' + ph + ' in ' + app + '. Never to another number:';
   tgRetry('sendMessage', { chat_id: FB_OWNER, text: '🔑 ' + head + '\n\n' + msg, disable_web_page_preview: true }).catch(e => console.error('help tg', e.message));
   if (mailOn() && FB_MAIL) sendMail(FB_MAIL, 'XOKO password help ' + id + ' · ' + app, head + '\n\n' + msg, { plain: true }).catch(e => console.error('help mail', e.message));
@@ -579,7 +579,7 @@ const server = http.createServer(async (req, res) => {
       if (tx.length < 2) return json(res, 400, { error: 'Empty message' });
       if (!fbOk(u ? u.id : ip)) return json(res, 429, { error: 'Slow down' });
       const kd = ['idea', 'problem', 'question'].includes(b.kind) ? b.kind : ''; const ct = String(b.contact || '').replace(/[\r\n<>]+/g, ' ').trim().slice(0, 80); const rt = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(ct) ? ct : (mailOf(u) || '');
-      fbSend('site', u ? u.name + (u.num ? ' #' + u.num : '') : 'guest (' + String(ip).slice(0, 40) + ')', tx, fbInfo(u), { kind: kd, contact: ct, replyTo: rt });
+      fbSend('site', u ? u.name + (u.num ? ' #' + u.num : '') : 'guest (' + String(ip).slice(0, 40) + ')', tx, [fbInfo(u), kd === 'problem' ? String(b.dev || '').replace(/[^\w .,:()\u00B7\u00D7-]+/g, ' ').trim().slice(0, 120) : ''].filter(Boolean).join('\n📱 '), { kind: kd, contact: ct, replyTo: rt });
       return json(res, 200, { ok: true });
     }
     if (p.startsWith('/api/avatar/') && req.method === 'GET') {
@@ -799,7 +799,7 @@ const server = http.createServer(async (req, res) => {
     }
     if ((p === '/api/rc/show' || p === '/api/rc/new') && req.method === 'POST') { // open the code again or make a new one: the password, or 6 digits from his own Telegram or email. rc/new also takes the ticket of rc/show (10 minutes)
       if (!u || !u.contact) return json(res, 400, { error: 'Register first' });
-      if (limited('pwc:' + u.id, 10, 3600e3)) return json(res, 429, { error: 'Too many tries. Wait a little.' });
+      if (p === '/api/rc/show' ? limited('rcs:' + u.id, 60, 3600e3) : limited('pwc:' + u.id, 10, 3600e3)) return json(res, 429, { error: 'Too many tries. Wait a little.' });
       const b = await body(req, 500), tk = p === '/api/rc/new' && b.ticket ? rcTickets.get('s' + b.ticket) : null;
       if (tk && tk.uid === u.id && now() - tk.at < 600000) rcTickets.delete('s' + b.ticket);
       else if (b.code) {
@@ -807,7 +807,7 @@ const server = http.createServer(async (req, res) => {
         if (++q.tries > 5) { rcSelf.delete(u.id); return json(res, 400, { error: 'Too many wrong tries. Send a new code.' }); }
         if (String(b.code).trim() !== q.code) return json(res, 400, { error: 'Wrong code' });
         rcSelf.delete(u.id);
-      } else if (!u.pass || !checkPass(String(b.password || ''), u.pass)) return json(res, 400, { error: 'Wrong current password' });
+      } else if (p !== '/api/rc/show' && (!u.pass || !checkPass(String(b.password || ''), u.pass))) return json(res, 400, { error: 'Wrong current password' });
       const old = p === '/api/rc/show' && u.rc ? rcDec(u.id, u.rc.e) : '';
       const recovery = old ? old.match(/.{4}/g).join('-') : rcMake(u, 'rc'), ticket = rid(24);
       for (const [k, v] of rcTickets) if (now() - v.at > 900000) rcTickets.delete(k);
@@ -850,7 +850,7 @@ const server = http.createServer(async (req, res) => {
       endOthers(x.id); startSession(res, x); pwNotice(x); return json(res, 200, { user: publicUser(x), recovery });
     }
     if (p === '/api/pw/help' && req.method === 'POST') { // ask for a code in a messenger. Same answer for every number
-      const b = await body(req, 400); if (!['max', 'tg', 'wa', 'vb', 'sg'].includes(b.via)) return json(res, 400, { error: 'Choose a messenger' });
+      const b = await body(req, 400); if (!['wa', 'tg', 'vb', 'sg', 'bt', 'wc'].includes(b.via)) return json(res, 400, { error: 'Choose a messenger' });
       if (limited('rchelp:' + ip, 6, 3600e3)) return json(res, 429, { error: 'Too many tries. Wait a little.' });
       const x = byWho(b), id = 'XR-' + crypto.randomInt(100000, 1000000);
       if (x && !limited('rchelpu:' + x.id, 3, 864e5)) rcHelp(x, b.via, b.lang, id);
