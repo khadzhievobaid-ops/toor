@@ -1582,6 +1582,8 @@ html.plk:not(.nolk) body{position:fixed;left:0;right:0;top:calc(-1*var(--ly,0px)
 #mdl.std .xg-so{color:#64706A;font-style:normal;white-space:nowrap}#mdl.std .xg-so::before{content:"";display:inline-block;width:8px;height:8px;margin:0 5px 0 2px;border-radius:50%;background:currentColor;vertical-align:1px}
 #mdl.std .xg-so.on{color:#157A3A;font-weight:600}#mdl.std .xg-so.ing{color:#1F57D6;font-weight:600}
 #mdl.std #gL>.x-info+.xg-sh{margin-top:12px}#mdl.std .xg-r.xg-fr.lk{padding:4px 0;border-radius:var(--x-rb);background:#EEF0EC}#mdl.std .xg-fr.lk .xg-who{cursor:default}#mdl.std .xg-fr.lk .xg-who b{color:#5C6963;text-decoration:none}#mdl.std .xg-fr.lk .xg-av{opacity:.6}#mdl.std .xg-fr.lk .xg-who{padding:0 8px}#mdl.std .xg-who>svg.xg-lok{flex:none;display:block;width:24px;height:24px;color:#4C5953;stroke:currentColor;fill:none}
+/* registration on a phone sideways: 4 fields fit without the information line */
+@media (orientation:landscape) and (max-height:520px){#mdl.std .xrg .x-info.txt{display:none}#mdl.std .xrg{row-gap:8px}}
 </style></head><body class="pre"><div id="sbar" aria-hidden="true"></div><div id="sbar2" aria-hidden="true"></div>
 <div id="v1">
  <div class="top" id="top"><span class="lft hide" id="lft"><span class="av2" id="av2"></span><span class="who"><b id="wn"></b><small id="wi"></small></span></span><a class="btn" id="signin" href="/index.html"></a><span class="rt"><span class="coin hide" id="coinp"><svg viewBox="0 0 24 24" class="gc"><defs><linearGradient id="xkg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE27A"/><stop offset=".55" stop-color="#F2B72A"/><stop offset="1" stop-color="#C98A0B"/></linearGradient></defs><circle cx="12" cy="12" r="11" fill="#B77A05"/><circle cx="12" cy="12" r="9.8" fill="url(#xkg2)"/><circle cx="12" cy="12" r="7.6" fill="none" stroke="#B77A05" stroke-width="1" opacity=".75"/><path d="M8.4 8.4l7.2 7.2M15.6 8.4l-7.2 7.2" stroke="#00432D" stroke-width="2.7" stroke-linecap="round"/></svg><b id="coinv"></b></span></span></div>
@@ -1854,7 +1856,7 @@ function gBad(i,t){var e=$(i.id+'E');i.classList.toggle('bad',!!t);if(t)i.setAtt
 function gTel(v){var d=String(v||'').replace(/\D/g,'').slice(0,15);if(d.indexOf('89')===0)d='7'+d.slice(1);if(d.charAt(0)==='7')d=[d.slice(0,1),d.slice(1,4),d.slice(4,7),d.slice(7,9),d.slice(9,11)].filter(Boolean).join(' ');return d}
 function gTelOn(i){i.addEventListener('input',function(){var end=i.selectionStart===i.value.length,p=i.selectionStart,n=gTel(i.value);if(n!==i.value){i.value=n;if(!end)try{i.setSelectionRange(p,p)}catch(e){}}})}
 function gMailOk(v){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)}
-function gContact(k,id,w){return k==='phone'?gField({id:id,lab:L('Номер телефона','Phone number'),tel:1,type:'tel',mode:'numeric',max:20,ac:w?'tel':'username',ph:'7 900 000 00 00',help:L('Укажите код страны.','Include your country code.'),w:w}):k==='email'?gField({id:id,lab:L('Адрес почты','Email address'),type:'email',mode:'email',max:80,ac:w?'email':'username',ph:'name@example.com',w:w}):gField({id:id,lab:L('ID игрока','Player ID'),mode:'numeric',max:8,ac:'username',ph:L('например 1708','e.g. 1708')})}
+function gContact(k,id,w,hf){return k==='phone'?gField({id:id,lab:L('Номер телефона','Phone number'),tel:1,type:'tel',mode:'numeric',max:20,ac:w?'tel':'username',ph:'7 900 000 00 00',help:L('Укажите код страны.','Include your country code.'),w:w&&!hf}):k==='email'?gField({id:id,lab:L('Адрес почты','Email address'),type:'email',mode:'email',max:80,ac:w?'email':'username',ph:'name@example.com',w:w&&!hf}):gField({id:id,lab:L('ID игрока','Player ID'),mode:'numeric',max:8,ac:'username',ph:L('например 1708','e.g. 1708')})}
 /* checks the first field; gives the value or null and shows the error */
 function gRead(k,i){var v=i.value.trim();GF[k]=v;
  if(k==='phone'){if(v.replace(/\D/g,'').length<9){gBad(i,L('Введите правильный номер телефона.','Type a valid phone number.'));return null}return '+'+v.replace(/\D/g,'')}
@@ -1877,7 +1879,7 @@ function guestView(tab,foc){GF.t=tab||GF.t;var w=document.createElement('div');w
  tb.forEach(function(x,n){x.onclick=function(){GF.t=x.dataset.t;draw()};x.onkeydown=function(e){if(e.key==='ArrowRight'||e.key==='ArrowLeft'){GF.t=tb[1-n].dataset.t;draw(1);e.preventDefault()}}});draw();
  gShow(L('Профиль','Profile'),w,gRoot());if(foc&&GF.f)[].forEach.call(b.querySelectorAll('[data-g]'),function(x){if(x.dataset.g+(x.dataset.k||'')===GF.f)x.focus({preventScroll:true})})}
 function gGo(at,k){var bk=function(){guestView(at,1)};
- if(at==='reg'){if(k==='tg')tgView(bk);else regView(k,bk);return}
+ if(at==='reg'){if(k==='tg')tgView(bk,1);else regView(k,bk);return}
  var go=function(){if(k==='tg')tgView(bk);else loginView(k,bk)};
  /* a guest who already played: his coins stay on the guest account */
  if(gGuest()&&!GF.ok&&((USER.stats&&USER.stats.games>0)||(USER.coins||0)>150)){askView(L('Войти в другой аккаунт?','Sign in to another account?'),L('Вы играете как гость: ','You play as a guest: ')+'<b>'+esc(USER.name||'')+'</b>, '+(USER.coins||0)+' '+L('монет. Они не перейдут в другой аккаунт. Чтобы сохранить их, зарегистрируйтесь.','coins. They will not move to the other account. To keep them, register free.'),[[L('Регистрация','Register free'),'',function(){guestView('reg')}],[L('Войти','Sign in'),'sec',function(){GF.ok=1;go()}]],bk);return}
@@ -1898,13 +1900,17 @@ function loginView(k,bk){var w=document.createElement('form');w.className='xau';
   gApi('login',k==='id'?{num:v,password:p.value}:{contact:v,password:p.value}).then(function(r){gEnter(r)}).catch(function(x){if(!w.isConnected)return;gBusy(go,0);gBad(p,gErr(x))})}}
 
 /* 1-6-2-1, 1-6-2-2 */
-function regView(k,bk){var w=document.createElement('form');w.className='xau';w.noValidate=true;
- w.innerHTML=gInfo(L('Сохраните монеты, друзей и прогресс на всех устройствах.','Save your coins, friends and progress across devices.'))+gContact(k,'gC',1)+gField({id:'gP',lab:L('Пароль','Password'),pw:1,max:100,ac:'new-password',ph:L('Не меньше 6 символов','At least 6 characters')})+gField({id:'gQ',lab:L('Повторите пароль','Confirm password'),pw:1,max:100,ac:'new-password',ph:L('Ещё раз','Type it again')})+'<button type="submit" class="x-btn w">'+L('Зарегистрироваться','Register free')+'</button>';
+/* 31 Dec: a new player types his name himself (phone, email, Telegram); "Player" is only the default name of a guest */
+function gName0(){var n=GF.nm||'';if(!n)try{n=(USER&&USER.name)||localStorage.getItem('toor-name')||''}catch(_){}return /^(player|игрок)$/i.test(n.trim())?'':n}
+function gNameF(w){return gField({id:'gN',lab:L('Ваше имя','Your name'),max:16,ac:'nickname',ph:L('Введите имя','Type your name'),w:w})}
+function gNameOn(){var n=$('gN');n.setAttribute('autocapitalize','words');n.value=gName0();n.addEventListener('input',function(){GF.nm=n.value});return n}
+function gNameOk(n){var v=n.value.replace(/[<>]/g,'').trim();if(!v){gBad(n,L('Введите имя.','Type your name.'));return ''}return v}
+function regView(k,bk){var w=document.createElement('form');w.className='xau xrg';w.noValidate=true;
+ w.innerHTML=gInfo(L('Сохраните монеты, друзей и прогресс на всех устройствах.','Save your coins, friends and progress across devices.'))+gNameF()+gContact(k,'gC',1,1)+gField({id:'gP',lab:L('Пароль','Password'),pw:1,max:100,ac:'new-password',ph:L('Не меньше 6 символов','At least 6 characters')})+gField({id:'gQ',lab:L('Повторите пароль','Confirm password'),pw:1,max:100,ac:'new-password',ph:L('Ещё раз','Type it again')})+'<button type="submit" class="x-btn w">'+L('Зарегистрироваться','Register free')+'</button>';
  gShow(k==='phone'?L('Регистрация по телефону','Register with phone'):L('Регистрация по почте','Register with email'),w,bk||function(){guestView('reg',1)});gWire(w);
- var c=$('gC'),p=$('gP'),q=$('gQ'),go=w.querySelector('[type=submit]');if(k==='phone')gTelOn(c);c.value=GF[k]||'';c.addEventListener('input',function(){GF[k]=c.value});gFocus(c.value?p:c);
- w.onsubmit=function(e){e.preventDefault();if(go.disabled)return;var v=gRead(k,c);if(!v)return;if(p.value.length<6){gBad(p,L('Пароль: не меньше 6 символов.','Password: at least 6 characters.'));return}if(p.value!==q.value){gBad(q,L('Пароли не совпадают.','Passwords do not match.'));return}gBusy(go,1);
-  var nm='';try{nm=(USER&&USER.name)||localStorage.getItem('toor-name')||''}catch(_){}
-  gApi('register',{name:nm,contact:v,password:p.value}).then(function(r){gUser(r.user);if(!w.isConnected)return;var nx=function(){if(k==='email'&&r.user.canMail)mailView(null,1);else cTgView(r.telegram,null,1)};if(r.recovery)codeView(r.recovery,'reg',nx);else nx()}).catch(function(x){if(!w.isConnected)return;gBusy(go,0);
+ var c=$('gC'),p=$('gP'),q=$('gQ'),go=w.querySelector('[type=submit]');if(k==='phone')gTelOn(c);c.value=GF[k]||'';c.addEventListener('input',function(){GF[k]=c.value});var N=gNameOn();gFocus(!N.value?N:c.value?p:c);
+ w.onsubmit=function(e){e.preventDefault();if(go.disabled)return;var nm=gNameOk(N);if(!nm)return;var v=gRead(k,c);if(!v)return;if(p.value.length<6){gBad(p,L('Пароль: не меньше 6 символов.','Password: at least 6 characters.'));return}if(p.value!==q.value){gBad(q,L('Пароли не совпадают.','Passwords do not match.'));return}gBusy(go,1);
+  gApi('register',{name:nm,contact:v,password:p.value}).then(function(r){gUser(r.user);try{localStorage.setItem('toor-name',r.user.name)}catch(_){}if(!w.isConnected)return;var nx=function(){if(k==='email'&&r.user.canMail)mailView(null,1);else cTgView(r.telegram,null,1)};if(r.recovery)codeView(r.recovery,'reg',nx);else nx()}).catch(function(x){if(!w.isConnected)return;gBusy(go,0);
    if(/already registered/.test(x.e||'')){gBad(c,k==='phone'?L('Этот номер уже зарегистрирован.','This number is already registered.'):L('Эта почта уже зарегистрирована.','This email is already registered.'));$('gCE').insertAdjacentHTML('beforeend',' <button type="button" class="xg-a">'+L('Войти','Sign in')+'</button>');$('gCE').querySelector('button').onclick=function(){loginView(k,function(){guestView('in',1)})}}else gBad(/contact|valid email|phone/.test(x.e||'')?c:q,gErr(x))})}}
 
 /* after registration, or from Profile: confirm the account */
@@ -1935,12 +1941,12 @@ function cTgView(link,bk,reg){var w=document.createElement('div'),c0=USER&&USER.
  var iv=setInterval(function(){if(!w.isConnected){clearInterval(iv);return}look()},2500)}
 
 /* 1-6-1-4 and 1-6-2-3: one Telegram window, it signs in a known player and makes a new account for a new one */
-function tgView(bk){var w=document.createElement('form');w.className='xau xc';w.noValidate=true;
- w.innerHTML=gInfo(L('Откройте бота в Telegram и нажмите «Старт».','Open the Telegram bot and tap Start.'))+gTgBtn()+'<div class="xg-or w"><span>'+L('или','or')+'</span></div>'+gField({id:'gD',lab:L('6-значный код от бота','6-digit code from the bot'),code:1,mode:'numeric',max:6,ac:'one-time-code',ph:'000000'})+'<button type="submit" class="x-btn">'+L('Продолжить','Continue')+'</button>';
- gShow(L('Продолжить с Telegram','Continue with Telegram'),w,bk||function(){guestView(GF.t,1)});gWire(w);var i=$('gD'),go=w.querySelector('[type=submit]'),t0=Date.now();
+function tgView(bk,reg){var w=document.createElement('form');w.className='xau xc';w.noValidate=true;
+ w.innerHTML=gInfo(reg?L('Введите имя, откройте бота и нажмите «Старт».','Type your name, open the bot and tap Start.'):L('Откройте бота в Telegram и нажмите «Старт».','Open the Telegram bot and tap Start.'))+(reg?gNameF(1):'')+gTgBtn()+'<div class="xg-or w"><span>'+L('или','or')+'</span></div>'+gField({id:'gD',lab:L('6-значный код от бота','6-digit code from the bot'),code:1,mode:'numeric',max:6,ac:'one-time-code',ph:'000000'})+'<button type="submit" class="x-btn">'+L('Продолжить','Continue')+'</button>';
+ gShow(reg?L('Регистрация в Telegram','Register with Telegram'):L('Продолжить с Telegram','Continue with Telegram'),w,bk||function(){guestView(GF.t,1)});gWire(w);var i=$('gD'),go=w.querySelector('[type=submit]'),t0=Date.now(),N=reg?gNameOn():null,lc='';if(N){if(!N.value)gFocus(N);$('gT').addEventListener('click',function(e){var v=gNameOk(N);if(!v){e.preventDefault();return}if(lc)gApi('login-telegram/name',{code:lc,name:v}).catch(function(){})})}
  i.addEventListener('input',function(){i.value=i.value.replace(/\D/g,'')});
- gApi('login-telegram').then(function(r){if(!w.isConnected)return;gTgSet(r.telegram);var iv=setInterval(function(){if(!w.isConnected||Date.now()-t0>600000){clearInterval(iv);return}gApi('login-telegram/check',{code:r.code}).then(function(c){if(c.user&&w.isConnected){clearInterval(iv);gEnter(c)}}).catch(function(x){if(x&&x.e!=='net')clearInterval(iv)})},2000)}).catch(function(x){if(w.isConnected)gBad(i,gErr(x))});
- w.onsubmit=function(e){e.preventDefault();if(go.disabled)return;if(i.value.length!==6){gBad(i,L('Введите 6 цифр.','Type the 6 digits.'));return}gBusy(go,1);gApi('login-code',{code:i.value}).then(function(r){gEnter(r)}).catch(function(x){if(!w.isConnected)return;gBusy(go,0);gBad(i,gErr(x))})}}
+ gApi('login-telegram').then(function(r){if(!w.isConnected)return;gTgSet(r.telegram);lc=r.code;var iv=setInterval(function(){if(!w.isConnected||Date.now()-t0>600000){clearInterval(iv);return}gApi('login-telegram/check',{code:r.code}).then(function(c){if(c.user&&w.isConnected){clearInterval(iv);gEnter(c)}}).catch(function(x){if(x&&x.e!=='net')clearInterval(iv)})},2000)}).catch(function(x){if(w.isConnected)gBad(i,gErr(x))});
+ w.onsubmit=function(e){e.preventDefault();if(go.disabled)return;if(i.value.length!==6){gBad(i,L('Введите 6 цифр.','Type the 6 digits.'));return}var nm=N?gNameOk(N):'';if(N&&!nm)return;gBusy(go,1);gApi('login-code',{code:i.value,name:nm}).then(function(r){gEnter(r)}).catch(function(x){if(!w.isConnected)return;gBusy(go,0);gBad(i,gErr(x))})}}
 
 /* 1-6-1-5 Forgot password: recovery code, email or messenger in one window (his design of 29 Dec) */
 var RT=function(){return L('Забыли пароль?','Forgot password?')};
@@ -2017,7 +2023,7 @@ function rec3(who,via,bk){var w=document.createElement('form'),tg=via==='tg';w.c
 function overView(){var c=!!(USER&&USER.contact),w=document.createElement('div');w.className='xau';
  w.innerHTML=gInfo(c?L('Подтвердите аккаунт, чтобы играть дальше. Это бесплатно.','Confirm your account to keep playing. It is free.'):L('Вы играли 30 дней как гость. Зарегистрируйтесь, чтобы играть дальше. Это бесплатно, монеты и друзья сохранятся.','You played 30 days as a guest. Register to keep playing. It is free, and your coins and friends stay.'))+(c?gList(USER.canMail||USER.canAddMail?['email','tg']:['tg'],'c'):gList(['phone','email','tg'],'reg')+'<button type="button" class="x-btn sec w" data-in>'+L('У меня есть аккаунт','I have an account')+'</button>');
  gShow(c?L('Подтвердите аккаунт','Confirm your account'):L('Дни гостя закончились','Your free days are over'),w,null);
- [].forEach.call(w.querySelectorAll('[data-k]'),function(b){b.onclick=function(){var k=b.dataset.k;if(c){if(k==='email'){if(USER.canMail)mailView(overView);else mailAddView(overView)}else cTgView('',overView);return}if(k==='tg')tgView(overView);else regView(k,overView)}});
+ [].forEach.call(w.querySelectorAll('[data-k]'),function(b){b.onclick=function(){var k=b.dataset.k;if(c){if(k==='email'){if(USER.canMail)mailView(overView);else mailAddView(overView)}else cTgView('',overView);return}if(k==='tg')tgView(overView,1);else regView(k,overView)}});
  var i=w.querySelector('[data-in]');if(i)i.onclick=function(){guestView('in')}}
 
 /* 1-7 Named guest */

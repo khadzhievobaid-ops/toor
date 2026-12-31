@@ -203,7 +203,7 @@ const digitCodes = new Map();
 function digitCode(uid) { for (const [k, v] of digitCodes) if (v.uid === uid) digitCodes.delete(k); let d; do { d = String(crypto.randomInt(100000, 1000000)); } while (digitCodes.has(d)); digitCodes.set(d, { uid, at: now() }); return d; }
 setInterval(() => { for (const [k, v] of digitCodes) if (now() - v.at > 10 * 60000) digitCodes.delete(k); }, 60000);
 // Telegram-only account: same TOOR id as the one who started the bot
-function tgAccount(from, guestUid) { const g = guestUid && db.users[guestUid]; const u = g && !g.contact && !g.tg ? g : newUser(from.first_name || from.username || 'Player'); u.tg = { id: from.id, username: from.username || '', lang: T.lang(from.language_code) }; if (!u.contact) u.contact = { kind: 'telegram', value: 'tg:' + from.id }; u.verified = true; saveUsers(); return u; }
+function tgAccount(from, guestUid, name) { const g = guestUid && db.users[guestUid]; const u = g && !g.contact && !g.tg ? g : newUser(name || from.first_name || from.username || 'Player'); if (name) { u.name = cleanName(name) || u.name; seatSync(u); } u.tg = { id: from.id, username: from.username || '', lang: T.lang(from.language_code) }; if (!u.contact) u.contact = { kind: 'telegram', value: 'tg:' + from.id }; u.verified = true; saveUsers(); return u; }
 // one-time web sign-in links sent by the bot: code -> uid
 const webLinks = new Map();
 
@@ -924,6 +924,11 @@ const server = http.createServer(async (req, res) => {
       const code = tgCode('login', u && !u.contact && !u.tg ? u.id : undefined);
       return json(res, 200, { code, telegram: `https://t.me/${BOT_NAME}?start=l_${code}` });
     }
+    if (p === '/api/login-telegram/name' && req.method === 'POST') {
+      const b = await body(req, 500); const x = tgCodes.get(String(b.code || ''));
+      if (!x || x.kind !== 'login' || x.approvedUid) return json(res, 404, { error: 'Link expired. Try again.' });
+      x.name = cleanName(b.name); return json(res, 200, { ok: true });
+    }
     if (p === '/api/login-telegram/check' && req.method === 'POST') {
       const b = await body(req); const x = tgCodes.get(String(b.code || ''));
       if (!x || x.kind !== 'login') return json(res, 404, { error: 'Link expired. Try again.' });
@@ -946,6 +951,7 @@ const server = http.createServer(async (req, res) => {
       const x = digitCodes.get(d);
       if (!x || now() - x.at > 10 * 60000 || !db.users[x.uid]) return json(res, 401, { error: 'Wrong or expired code' });
       digitCodes.delete(d);
+      if (b.name && now() - (db.users[x.uid].createdAt || 0) < 15 * 60000) { db.users[x.uid].name = cleanName(b.name) || db.users[x.uid].name; saveUsers(); }
       startSession(res, db.users[x.uid]);
       return json(res, 200, { user: publicUser(db.users[x.uid]), ...rcAuto(db.users[x.uid]) });
     }
@@ -1039,7 +1045,7 @@ const tgDocIds = {}; async function tgDoc(chat, f) { if (tgDocIds[f]) return tg(
   if (cmd === '/start' && arg && arg.startsWith('l_')) {
     const x = tgCodes.get(arg.slice(2));
     if (!x || x.kind !== 'login') return reply('expired');
-    const u = linked() || tgAccount(from, x.uid);
+    const u = linked() || tgAccount(from, x.uid, x.name);
     x.approvedUid = u.id;
     return reply('loginOkDigits', { name: u.name, code: digitCode(u.id) });
   }
