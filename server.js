@@ -1139,12 +1139,12 @@ function rsMail(x, code, k, ru) {
   return { subject: ru ? 'XOKO: ' + code + ' — код для нового пароля' : 'XOKO: ' + code + ' — your password reset code', text, html };
 }
 // ---------- cards for the owner in Telegram ----------
-const rqApp = { wa: 'WhatsApp', vb: 'Viber', sg: 'Signal', bt: 'Botim', wc: 'WeChat' };
+const rqApp = { wa: 'WhatsApp', vb: 'Viber', sg: 'Signal', bt: 'Botim', wc: 'WeChat', fm: 'Messenger (Facebook)', im: 'imo', lk: 'Link' };
 const owner = (text, kb, quiet) => tgRetry('sendMessage', { chat_id: FB_OWNER, parse_mode: 'HTML', disable_web_page_preview: true, text, ...(kb ? { reply_markup: { inline_keyboard: kb } } : {}), ...(quiet ? { disable_notification: true } : {}) }).catch(e => console.error('owner card', e.message));
 const daysOf = u => Math.max(0, Math.floor((now() - (u.createdAt || now())) / 864e5));
 const stOf = u => u.verified ? '✅ Confirmed' : u.contact ? '⚠️ Not confirmed' + (guestDaysLeft(u) ? ' · ' + guestDaysLeft(u) + ' days left' : '') : '👤 Guest';
 function rqCard(x) { const q = x.rq, st = { 'new': '🆕 <b>New</b>', code: '🔐 <b>Code created</b> · ' + mosS(q.t2), done: '✅ <b>Password changed</b> · ' + mosS(q.t2), x: '✖️ <b>Closed</b> · ' + mosS(q.t2) }[q.st];
-  return '🔑 <b>XOKO GAMES</b>\n<b>Password request</b> · ' + q.id + '\n' + st + '\n\n👤 <b>' + fbEsc(x.name) + '</b> · ID ' + prNum(x) + '\n📩 Write in: <b>' + rqApp[q.via] + '</b>\n📱 ' + fbEsc(phoneOf(x)) + '\n' + stOf(x) + '\n🪙 ' + (x.coins || 0) + ' coins\n🕒 ' + mosc(q.at) + (q.st === 'new' || q.st === 'code' ? '\n\nSend the code only to this number.' : ''); }
+  return '🔑 <b>XOKO GAMES</b>\n<b>Password request</b> · ' + q.id + '\n' + st + '\n\n👤 <b>' + fbEsc(x.name) + '</b> · ID ' + prNum(x) + '\n📩 Write in: <b>' + rqApp[q.via] + '</b>\n📱 ' + fbEsc(phoneOf(x)) + '\n' + stOf(x) + '\n🪙 ' + (x.coins || 0) + ' coins\n🕒 ' + mosc(q.at) + (q.st === 'new' || q.st === 'code' ? '\n\nSend the code only to this number.' + (q.via === 'fm' ? ' Find the player in Messenger by this number. If he is not there, do not send it to another profile: write in WhatsApp or SMS.' : '') : ''); }
 const rqKb = q => q.st === 'new' ? [[{ text: '🔐 Create the code', callback_data: 'rq:c:' + q.id }, { text: '✖️ Close', callback_data: 'rq:x:' + q.id }]] : q.st === 'code' ? [[{ text: '🔐 New code', callback_data: 'rq:c:' + q.id }, { text: '✖️ Close', callback_data: 'rq:x:' + q.id }]] : [];
 const rqEdit = x => x.rq && x.rq.m ? tgRetry('editMessageText', { chat_id: FB_OWNER, message_id: x.rq.m, parse_mode: 'HTML', disable_web_page_preview: true, text: rqCard(x), reply_markup: { inline_keyboard: rqKb(x.rq) } }).catch(e => console.error('card', e.message)) : null; // the card shows the news by itself
 function rqText(x, code, ru) { const id = String(prNum(x)), m = id.slice(0, 2) + '••', n = x.name || ''; // plain text: the owner sends it in WhatsApp, Viber …
