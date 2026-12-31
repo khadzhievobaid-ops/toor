@@ -104,9 +104,11 @@ function cleanContact(s) {
   s = String(s || '').trim().toLowerCase();
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) && s.length <= 80) return { kind: 'email', value: s };
   const d = s.replace(/[\s\-()]/g, '');
-  if (/^\+?\d{9,15}$/.test(d)) { let n = d.replace('+', ''); if (/^89\d{9}$/.test(n)) n = '7' + n.slice(1); return { kind: 'phone', value: '+' + n }; }
+  if (/^\+?\d{9,15}$/.test(d)) { let n = d.replace('+', ''); if (/^89\d{9}$/.test(n)) n = '7' + n.slice(1); if (d[0] !== '+' && /^9\d{9}$/.test(n)) n = '7' + n; if (n[0] === '7' && n.length !== 11) return null; return { kind: 'phone', value: '+' + n }; }
   return null;
 }
+// accounts from before 31 Dec 2026 saved as +968… instead of +7968…
+function oldPhone(v) { if (!/^\+79\d{9}$/.test(v)) return null; const u = findByContact('+' + v.slice(2)); return u && u.contact && u.contact.kind === 'phone' ? u : null; }
 function byNumOrMail(b) { if (b && b.email) { const c = cleanContact(b.email); return c && c.kind === 'email' ? findByContact(c.value) : null; } return byNum(String((b && b.num) || '').replace(/\D/g, '')); }
 /* recovery code: only its fingerprint is saved. u.rc = the player's own code, u.rh = a one-time code sent by the bot or by support, 3 days */
 const RC_ABC = '23456789ABCDEFGHJKMNPQRSTVWXYZ', RC_HELP = 3 * 864e5, rcTickets = new Map();
@@ -120,7 +122,7 @@ const BD_GIFT = 0; // coins, the owner chooses the number
 function bdCheck(u) { const b = u && u.bd; if (!b || !u.contact) return; const t = bdNow(), leap = (t.y % 4 === 0 && t.y % 100 !== 0) || t.y % 400 === 0, bd = b.m === 2 && b.d === 29 && !leap ? 28 : b.d; if (b.m !== t.m || bd !== t.d || u.bdy === t.y || now() - (b.at || 0) < 7 * 864e5) return; u.bdy = t.y; u.bdn = BD_GIFT || 1; if (BD_GIFT) { u.coins = (u.coins || 0) + BD_GIFT; clog(u, BD_GIFT, 'b'); } saveUsers(); }
 function rcAuto(u) { return u && u.contact && !u.rc ? { recovery: rcMake(u, 'rc') } : {}; }
 function rcOk(u, code) { const h = sha(u.id + ':' + rcClean(code)); return !!((u.rc && u.rc.h === h) || (u.rh && u.rh.h === h && now() - u.rh.at < RC_HELP)); }
-function byWho(b) { if (b && b.phone) { const c = cleanContact(b.phone); return c && c.kind === 'phone' ? findByContact(c.value) : null; } return byNumOrMail({ num: b && b.num }); }
+function byWho(b) { if (b && b.phone) { const c = cleanContact(b.phone); return c && c.kind === 'phone' ? findByContact(c.value) || oldPhone(c.value) : null; } return byNumOrMail({ num: b && b.num }); }
 const rcSelf = new Map(); // uid -> 6 digits, to check a signed-in player who has no password
 function endOthers(uid) { let n = 0; for (const [k, s] of Object.entries(db.sessions)) if (s.uid === uid) { delete db.sessions[k]; n++; } if (n) saveSessions(); }
 function pwNotice(x) { // the owner hears about every reset
@@ -979,8 +981,9 @@ const server = http.createServer(async (req, res) => {
       if (limited('login:' + ip, 10, 600000)) return json(res, 429, { error: 'Too many tries. Wait 10 minutes.' });
       const num = b.num != null ? String(b.num).replace(/\D/g, '') : '';
       const c = num ? null : cleanContact(b.contact);
-      const x = num ? Object.values(db.users).find(v => String(v.num) === num) : c && findByContact(c.value);
+      const x = num ? Object.values(db.users).find(v => String(v.num) === num) : c && (findByContact(c.value) || oldPhone(c.value));
       if (!x || !x.pass || !checkPass(String(b.password || ''), x.pass)) return json(res, 401, { error: num ? 'Wrong ID or password' : 'Wrong email/phone or password' });
+      if (c && c.kind === 'phone' && x.contact && x.contact.kind === 'phone' && x.contact.value !== c.value) { x.contact.value = c.value; saveUsers(); } // the wrong old number is corrected
       startSession(res, x);
       return json(res, 200, { user: publicUser(x), ...rcAuto(x) });
     }
