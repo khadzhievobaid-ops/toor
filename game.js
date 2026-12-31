@@ -51,7 +51,7 @@ function setLead(n) {
 
 function startRound(n) {
   n.round += 1; n.hands = deal(); n.trick = []; n.taken = [0, 0, 0, 0]; n.tricks = [0, 0, 0, 0];
-  n.last = null; n.qs = -1; n.reveal = null; n.swap = null; n.phase = 'play'; n.slamUsed = [0, 0, 0, 0]; n.slam = null; n.vd = null;
+  n.last = null; n.qs = -1; n.reveal = null; n.swap = null; n.sw = null; n.phase = 'play'; n.slamUsed = [0, 0, 0, 0]; n.slam = null; n.vd = null;
   const h = [0, 1, 2, 3].find(i => n.hands[i].includes('QS'));
   const sp = i => n.hands[i].filter(c => suit(c) === 'S').length;
   if (sp(h) === 1) {
@@ -65,12 +65,17 @@ function startRound(n) {
   setLead(n);
 }
 
+// The card given back for the Q♠ may not be the player's only card of its suit (rule of 31 Dec 2026).
+// If every suit but spades is a single card, a spade is left: the receiver always has several.
+function canGive(h, c) { return c !== 'QS' && h.includes(c) && h.filter(x => suit(x) === suit(c)).length >= 2; }
+
 function doSwap(n, c) {
   if (n.phase !== 'swap' || !n.swap) return false;
   const { from, to } = n.swap;
-  if (c === 'QS' || !n.hands[to].includes(c)) return false;
+  if (!canGive(n.hands[to], c)) return false;
   n.hands[to] = n.hands[to].filter(x => x !== c);
   n.hands[from] = sortH([...n.hands[from], c]);
+  n.sw = { from, to, c, r: n.round, ts: Date.now() }; // the finished exchange, shown to everybody for some seconds
   n.swap = null; n.phase = 'play'; setLead(n);
   return true;
 }
@@ -405,7 +410,7 @@ function botPick(n, seat) {
 }
 
 function botSwapPick(n) {
-  const h = n.hands[n.swap.to].filter(c => c !== 'QS');
+  const h = n.hands[n.swap.to].filter(c => canGive(n.hands[n.swap.to], c));
   return [...h].sort((a, b) => pts(b) - pts(a) || rv(b) - rv(a))[0];
 }
 
@@ -421,7 +426,10 @@ function viewFor(n, seat) {
   const hands = {};
   for (let i = 0; i < 4; i++) hands[i] = i === seat || n.phase === 'over' ? n.hands[i] : n.hands[i].map(() => 'X');
   const seats = n.seats.map(x => x && { uid: x.uid, name: x.name, bot: !!x.bot, away: !!x.away });
-  return { ...n, hands, seats };
+  // everybody knows who has the Q♠ now; the card given for it only the two players
+  const w = n.sw, sw = w ? { from: w.from, to: w.to, r: w.r } : null;
+  if (w && (seat === w.from || seat === w.to)) sw.c = w.c;
+  return { ...n, hands, seats, sw };
 }
 
-module.exports = { SUITS, RANKS, suit, rank, rv, pts, sortH, deal, newTable, resetGame, startRound, doSwap, legal, play, scoreRound, botPick, botSwapPick, actor, viewFor };
+module.exports = { SUITS, RANKS, suit, rank, rv, pts, sortH, deal, newTable, resetGame, startRound, canGive, doSwap, legal, play, scoreRound, botPick, botSwapPick, actor, viewFor };
