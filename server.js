@@ -192,6 +192,8 @@ function newUser(name) {
 // ---------- Telegram links (confirm account / sign in) ----------
 // code -> { kind:'confirm'|'login', uid?, at, approvedUid? }
 const tgCodes = new Map();
+const mailChg = new Map(), mailTk = new Map(); // change of email: uid -> { code, at, tries } / uid -> { t, at }
+const tgChg = new Map(); // change of Telegram: uid -> { code, at, tries }
 function tgCode(kind, uid) {
   const c = rid(10);
   tgCodes.set(c, { kind, uid, at: now() });
@@ -756,11 +758,69 @@ const server = http.createServer(async (req, res) => {
       u.phone = c.value; saveUsers();
       return json(res, 200, { ok: true, user: publicUser(u) });
     }
+    if (p === '/api/tgchg/start' && req.method === 'POST') {
+      if (!u || !u.tg) return json(res, 400, { error: 'Link Telegram first' });
+      let rec = tgChg.get(u.id);
+      if (!rec || now() - rec.at > 540000) {
+        if (limited('tgchg:' + u.id, 5, 3600e3)) return json(res, 429, { error: 'Too many codes. Try later.' });
+        rec = { code: String(crypto.randomInt(100000, 1000000)), at: now(), tries: 0 }; tgChg.set(u.id, rec);
+        tgRetry('sendMessage', { chat_id: u.tg.id, text: T.t(u.tg.lang || 'ru', 'tgchgCode', { num: u.num, code: rec.code }), parse_mode: 'HTML' }).catch(() => {});
+      }
+      return json(res, 200, { ok: true, telegram: `https://t.me/${BOT_NAME}?start=o_${tgCode('oldtg', u.id)}` });
+    }
+    if (p === '/api/tgchg/ok' && req.method === 'POST') {
+      if (!u || !u.tg) return json(res, 400, { error: 'Link Telegram first' });
+      const b = await body(req, 500);
+      if (b.pw) {
+        if (limited('pwc:' + u.id, 10, 3600e3)) return json(res, 429, { error: 'Too many tries. Wait a little.' });
+        if (!u.pass || !checkPass(String(b.pw), u.pass)) return json(res, 400, { error: 'Wrong current password' });
+      } else {
+        const rec = tgChg.get(u.id);
+        if (!rec || now() - rec.at > 600000) { tgChg.delete(u.id); return json(res, 400, { error: 'The code expired. Send a new one.' }); }
+        if (++rec.tries > 5) { tgChg.delete(u.id); return json(res, 400, { error: 'Too many wrong tries. Send a new code.' }); }
+        if (String(b.code || '').trim() !== rec.code) return json(res, 400, { error: 'Wrong code' });
+      }
+      tgChg.delete(u.id); const code = tgCode('newtg', u.id); tgCodes.get(code).old = u.tg.id;
+      return json(res, 200, { code, telegram: `https://t.me/${BOT_NAME}?start=n_${code}` });
+    }
+    if (p === '/api/tgchg/check' && req.method === 'POST') {
+      const b = await body(req, 300); const x = tgCodes.get(String(b.code || ''));
+      if (!u || !x || x.kind !== 'newtg' || x.uid !== u.id) return json(res, 404, { error: 'Link expired. Try again.' });
+      if (!x.done) { const why = x.why; x.why = ''; return json(res, 200, { waiting: true, why: why || '' }); }
+      tgCodes.delete(String(b.code)); return json(res, 200, { user: publicUser(u) });
+    }
+    if (p === '/api/mailchg/start' && req.method === 'POST') {
+      if (!u || !mailOf(u)) return json(res, 400, { error: 'Add an email first' });
+      if (!mailOn()) return json(res, 503, { error: 'Email codes are not available yet' });
+      const b = await body(req, 200); let rec = mailChg.get(u.id);
+      if (!rec || b.again || now() - rec.at > 540000) {
+        if (limited('mailchg:' + u.id, 4, 3600e3)) return json(res, 429, { error: 'Too many codes. Try later.' });
+        rec = { code: String(crypto.randomInt(100000, 1000000)), at: now(), tries: 0 }; mailChg.set(u.id, rec);
+        try { await sendMail(mailOf(u), 'XOKO: ' + rec.code + ' — change of email / смена почты', mailGreet(u) + 'Player ID / ID игрока: ' + (u.num || '') + '\n\nCode / Код: ' + rec.code + '\n\nSomebody wants to change the email of your XOKO account. If it is you, enter this code in the game. It works for 10 minutes. If it is not you, do not give the code to anybody and change your password.\nКто-то хочет сменить почту вашего аккаунта XOKO. Если это вы, введите код в игре. Он действует 10 минут. Если это не вы, никому не говорите код и смените пароль.\n\nhttps://xokogames.com/'); }
+        catch (e) { console.error('mail failed:', e.message); mailChg.delete(u.id); return json(res, 502, { error: 'Could not send the email. Try later.' }); }
+      }
+      return json(res, 200, { ok: true });
+    }
+    if (p === '/api/mailchg/ok' && req.method === 'POST') {
+      if (!u || !mailOf(u)) return json(res, 400, { error: 'Add an email first' });
+      const b = await body(req, 500);
+      if (b.pw) {
+        if (limited('pwc:' + u.id, 10, 3600e3)) return json(res, 429, { error: 'Too many tries. Wait a little.' });
+        if (!u.pass || !checkPass(String(b.pw), u.pass)) return json(res, 400, { error: 'Wrong current password' });
+      } else {
+        const rec = mailChg.get(u.id);
+        if (!rec || now() - rec.at > 600000) { mailChg.delete(u.id); return json(res, 400, { error: 'The code expired. Send a new one.' }); }
+        if (++rec.tries > 5) { mailChg.delete(u.id); return json(res, 400, { error: 'Too many wrong tries. Send a new code.' }); }
+        if (String(b.code || '').trim() !== rec.code) return json(res, 400, { error: 'Wrong code' });
+      }
+      mailChg.delete(u.id); const t = rid(24); mailTk.set(u.id, { t, at: now() }); return json(res, 200, { ok: true, ticket: t });
+    }
     if (p === '/api/mailadd/send' && req.method === 'POST') {
       if (!u || !u.contact) return json(res, 400, { error: 'Register first' });
       const b = await body(req, 300); const chg = !!b.change;
       if (mailOf(u) && !chg) return json(res, 400, { error: 'This account already has an email' });
       if (chg && !mailOf(u)) return json(res, 400, { error: 'Add an email first' });
+      if (chg) { const k = mailTk.get(u.id); if (!k || !b.ticket || k.t !== b.ticket || now() - k.at > 20 * 60000) return json(res, 400, { error: 'Confirm the old email first' }); }
       if (!mailOn()) return json(res, 503, { error: 'Email codes are not available yet' });
       const c = cleanContact(b.email);
       if (!c || c.kind !== 'email') return json(res, 400, { error: 'Type a valid email' });
@@ -784,7 +844,7 @@ const server = http.createServer(async (req, res) => {
       if (String(b.code || '').trim() !== rec.code) return json(res, 400, { error: 'Wrong code' });
       if (findByContact(rec.email)) { mailAddCodes.delete(u.id); return json(res, 400, { error: 'This email is already used by another account' }); }
       mailAddCodes.delete(u.id);
-      if (rec.change) { if (u.contact.kind === 'email') u.contact.value = rec.email; else u.mail = rec.email; u.verified = true; saveUsers(); return json(res, 200, { user: publicUser(u) }); }
+      if (rec.change) { const oldM = mailOf(u); mailTk.delete(u.id); sendMail(oldM, 'XOKO: your email was changed / ваша почта изменена', mailGreet(u) + 'Player ID / ID игрока: ' + (u.num || '') + '\n\nThe email of your XOKO account was changed. If this was not you, write to us at once.\nПочта вашего аккаунта XOKO изменена. Если это были не вы, сразу напишите нам.\n\nhttps://xokogames.com/').catch(() => {}); if (u.contact.kind === 'email') u.contact.value = rec.email; else u.mail = rec.email; u.verified = true; saveUsers(); return json(res, 200, { user: publicUser(u) }); }
       u.mail = rec.email; u.verified = true; giveBonus(u, 'mail', mailKey(rec.email)); saveUsers();
       return json(res, 200, { user: publicUser(u) });
     }
@@ -799,7 +859,7 @@ const server = http.createServer(async (req, res) => {
     }
     if ((p === '/api/rc/show' || p === '/api/rc/new') && req.method === 'POST') { // open the code again or make a new one: the password, or 6 digits from his own Telegram or email. rc/new also takes the ticket of rc/show (10 minutes)
       if (!u || !u.contact) return json(res, 400, { error: 'Register first' });
-      if (p === '/api/rc/show' ? limited('rcs:' + u.id, 60, 3600e3) : limited('pwc:' + u.id, 10, 3600e3)) return json(res, 429, { error: 'Too many tries. Wait a little.' });
+      if (limited('rcp:' + u.id, 60, 3600e3)) return json(res, 429, { error: 'Too many tries. Wait a little.' });
       const b = await body(req, 500), tk = p === '/api/rc/new' && b.ticket ? rcTickets.get('s' + b.ticket) : null;
       if (tk && tk.uid === u.id && now() - tk.at < 600000) rcTickets.delete('s' + b.ticket);
       else if (b.code) {
@@ -807,7 +867,11 @@ const server = http.createServer(async (req, res) => {
         if (++q.tries > 5) { rcSelf.delete(u.id); return json(res, 400, { error: 'Too many wrong tries. Send a new code.' }); }
         if (String(b.code).trim() !== q.code) return json(res, 400, { error: 'Wrong code' });
         rcSelf.delete(u.id);
-      } else if (p !== '/api/rc/show' && (!u.pass || !checkPass(String(b.password || ''), u.pass))) return json(res, 400, { error: 'Wrong current password' });
+      } else {
+        if (limited('rcw:' + u.id, 5, 600e3)) return json(res, 429, { error: 'Too many tries. Wait a little.' });
+        if (!u.pass || !checkPass(String(b.password || ''), u.pass)) return json(res, 400, { error: 'Wrong current password' });
+        hits.delete('rcw:' + u.id);
+      }
       const old = p === '/api/rc/show' && u.rc ? rcDec(u.id, u.rc.e) : '';
       const recovery = old ? old.match(/.{4}/g).join('-') : rcMake(u, 'rc'), ticket = rid(24);
       for (const [k, v] of rcTickets) if (now() - v.at > 900000) rcTickets.delete(k);
@@ -1041,6 +1105,23 @@ const tgDocIds = {}; async function tgDoc(chat, f) { if (tgDocIds[f]) return tg(
     u.tg = { id: from.id, username: from.username || '' }; u.verified = true; giveBonus(u, 'tg', 'tg' + from.id); saveUsers();
     tgCodes.delete(arg.slice(2));
     return reply('confirmed', { name: u.name });
+  }
+  if (cmd === '/start' && arg && arg.startsWith('o_')) {
+    const x = tgCodes.get(arg.slice(2)), u = x && x.kind === 'oldtg' && db.users[x.uid], rec = u && tgChg.get(u.id);
+    if (!rec || !u.tg) return reply('expired');
+    if (u.tg.id !== from.id) return reply('tgchgNotOld');
+    return reply('tgchgCode', { num: u.num, code: rec.code });
+  }
+  if (cmd === '/start' && arg && arg.startsWith('n_')) {
+    const x = tgCodes.get(arg.slice(2)), u = x && x.kind === 'newtg' && db.users[x.uid];
+    if (!u || x.done) return reply('expired');
+    if (from.id === x.old) { x.why = 'Same Telegram'; return reply('tgchgSame'); }
+    if (linked()) { x.why = 'This Telegram is already used by another account'; return reply('tgchgUsed'); }
+    const old = x.old, ol = u.tg && u.tg.lang;
+    u.tg = { id: from.id, username: from.username || '', lang }; if (u.contact && u.contact.kind === 'telegram') u.contact.value = 'tg:' + from.id;
+    u.verified = true; x.done = true; saveUsers();
+    if (old) tgRetry('sendMessage', { chat_id: old, text: T.t(ol || 'ru', 'tgchgGone', { num: u.num }), parse_mode: 'HTML' }).catch(() => {});
+    return reply('tgchgDone', { name: u.name, num: u.num });
   }
   if (cmd === '/start' && arg && arg.startsWith('l_')) {
     const x = tgCodes.get(arg.slice(2));
