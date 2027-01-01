@@ -544,12 +544,24 @@ function serveStatic(req, res, p) {
   res.writeHead(200, headers); fs.createReadStream(f).pipe(res);
 }
 
+const IDX_KEY = '8f3c1b7e5a9d4c62b0e7d1f4a6c93e58';
+const SEO_FILES = { '/google911b757d8b49a8c4.html': 'google-site-verification: google911b757d8b49a8c4.html', '/yandex_2f7d7a7c35091755.html': '<html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"></head><body>Verification: 2f7d7a7c35091755</body></html>', ['/' + IDX_KEY + '.txt']: IDX_KEY };
+const SEO_PAGES = ['/', '/rules-ru.html', '/rules-en.html'];
+const pageDay = f => { try { return fs.statSync(path.join(PUB, f === '/' ? 'xoko.html' : f)).mtime.toISOString().slice(0, 10); } catch (e) { return ''; } };
+function siteMap() { const alt = '<xhtml:link rel="alternate" hreflang="ru" href="' + SITE + '/rules-ru.html"/><xhtml:link rel="alternate" hreflang="en" href="' + SITE + '/rules-en.html"/>'; return '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' + SEO_PAGES.map(f => '<url><loc>' + SITE + f + '</loc>' + (pageDay(f) ? '<lastmod>' + pageDay(f) + '</lastmod>' : '') + (f === '/' ? '' : alt) + '</url>').join('') + '</urlset>'; }
+async function indexNow() { // tells the search engines only when one of the pages really changed
+  if (SITE !== 'https://xokogames.com') return; const h = {}; for (const f of SEO_PAGES) try { h[f] = crypto.createHash('sha1').update(fs.readFileSync(path.join(PUB, f === '/' ? 'xoko.html' : f))).digest('hex'); } catch (e) { /* no page */ }
+  const old = readJson('indexnow.json', {}), ch = Object.keys(h).filter(f => old[f] !== h[f]); if (!ch.length) return; let ok = 0;
+  for (const e of ['https://yandex.com/indexnow', 'https://api.indexnow.org/indexnow']) try { const r = await fetch(e, { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify({ host: 'xokogames.com', key: IDX_KEY, keyLocation: SITE + '/' + IDX_KEY + '.txt', urlList: ch.map(f => SITE + f) }), signal: AbortSignal.timeout(20000) }); console.log('indexnow', e, r.status); if (r.ok) ok++; } catch (x) { console.error('indexnow', e, x.message); }
+  if (ok) saveJson('indexnow.json', h); }
+setTimeout(indexNow, 60000);
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
   const ip = req.headers['x-forwarded-for'] ? String(req.headers['x-forwarded-for']).split(',')[0].trim() : req.socket.remoteAddress;
   try {
-    if (p === '/version.json') return json(res, 200, { v: version() }); if (p === '/robots.txt') { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end(['User-agent: *', 'Allow: /', 'Disallow: /api/', 'Sitemap: ' + SITE + '/sitemap.xml', ''].join(String.fromCharCode(10))); } if (p === '/sitemap.xml') { res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8' }); return res.end('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' + SITE + '/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url></urlset>'); } if (p === '/tg/' + TG_SECRET && req.method === 'POST') return tgWebhook(req, res);
+    if (p === '/version.json') return json(res, 200, { v: version() }); if (p === '/robots.txt') { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end(['User-agent: *', 'Allow: /', 'Disallow: /api/', 'Sitemap: ' + SITE + '/sitemap.xml', ''].join(String.fromCharCode(10))); } if (p === '/sitemap.xml') { res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8' }); return res.end(siteMap()); } if (SEO_FILES[p]) { res.writeHead(200, { 'Content-Type': (p.endsWith('.txt') ? 'text/plain' : 'text/html') + '; charset=utf-8' }); return res.end(SEO_FILES[p]); } if (p === '/tg/' + TG_SECRET && req.method === 'POST') return tgWebhook(req, res);
     if (!p.startsWith('/api/')) { if (SOON) { const k = url.searchParams.get('k') || ''; if (k && sha(k) === SOON_HASH) { res.writeHead(302, { 'Set-Cookie': 'toor_k=' + encodeURIComponent(k) + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000' + (SITE.startsWith('https') ? '; Secure' : ''), Location: '/' }); return res.end(); } if (sha(cookies(req).toor_k || '') !== SOON_HASH && (p === '/' || p.endsWith('.html') || !path.extname(p))) { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end(SOON_HTML); } } return serveStatic(req, res, p); }
     if (req.method === 'POST' && !String(req.headers['content-type'] || '').includes('application/json')) return json(res, 415, { error: 'JSON only' });
     if (limited('ip:' + ip, 120, 10000)) return json(res, 429, { error: 'Too many requests, wait a moment' });
