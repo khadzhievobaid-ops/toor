@@ -18,6 +18,7 @@ const phFile = (u, n) => path.join(path.join(process.env.DATA_DIR || path.join(_
 const DATA = process.env.DATA_DIR || path.join(__dirname, 'data'); const AVDIR = path.join(DATA, 'avatars'); try { require('fs').mkdirSync(AVDIR, { recursive: true }); } catch (e) { /* ignore */ }
 const PUB = fs.existsSync(path.join(__dirname, 'public', 'index.html')) ? path.join(__dirname, 'public') : __dirname;
 const SOON = false; const SOON_HASH = '219b00d86d57ed98adcd0725171420de420397476f5e7303e02c3490d9dbde99'; const SOON_HTML = `<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TOOR — скоро · coming soon</title><meta name="description" content="TOOR — карточная игра онлайн для 4 игроков. Скоро! Free online card game for 4 players. Coming soon."><link rel="icon" href="/favicon.ico?v=4" sizes="any"><link rel="icon" type="image/png" href="/icon-192.png?v=4"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4"><meta property="og:type" content="website"><meta property="og:url" content="https://xokogames.com/"><meta property="og:title" content="TOOR card game"><meta property="og:description" content="Карточная игра онлайн для 4 игроков · Free online card game for 4 players"><meta property="og:image" content="https://xokogames.com/round-preview.jpg?v=4"><meta name="twitter:card" content="summary_large_image"><style>*{box-sizing:border-box}html,body{height:100%;margin:0}body{display:flex;align-items:center;justify-content:center;background:#3be86c;color:#0b3d22;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;text-align:center;padding:24px}.box{max-width:520px}.logo{width:132px;height:132px;border-radius:30px;box-shadow:0 10px 40px rgba(0,0,0,.45);display:block;margin:0 auto 26px}.word{font:900 76px Arial,sans-serif;letter-spacing:-3px;color:#fff;margin-bottom:10px;text-shadow:0 6px 24px rgba(0,0,0,.4)}.word em{color:#ff4d5e;font-style:normal}.suits{font-size:26px;letter-spacing:10px;margin-bottom:18px;color:#000}.suits .r{color:#fa0202}h1{font-size:44px;margin:0 0 6px;letter-spacing:1px;color:#000}h2{font-size:26px;margin:0 0 22px;font-weight:600;color:#0b3d22}p{margin:6px 0;font-size:17px;line-height:1.45;color:#0b3d22}.sep{width:60px;height:2px;background:rgba(0,0,0,.25);margin:22px auto}small{display:block;margin-top:30px;color:#11502c;font-size:13px}</style></head><body><div class="box"><img src="/splash-logo.webp" alt="TOOR" style="width:min(78vw,380px);display:block;margin:0 auto 16px"><div class="suits">♠ <span class="r">♥</span> ♣ <span class="r">♦</span></div><h1>Скоро</h1><h2>Coming soon</h2><p>Мы готовим TOOR — семейную карточную игру онлайн для 4 игроков.</p><div class="sep"></div><p>We are getting TOOR ready — a family card game online for 4 players.</p><small>xokogames.com</small></div></body></html>`; const FILES = ['index.html', 'bday-card-ru.jpg', 'bday-card-en.jpg', 'bday-top-ru.jpg', 'bday-top-en.jpg', 'bday-end-ru.jpg', 'bday-end-en.jpg', 'tg-bday-ru.png', 'tg-bday-en.png', 'tg-card-acc-ru.png', 'tg-card-acc-en.png', 'tg-card-fb-ru.png', 'tg-card-fb-en.png', 'tg-card-pw-ru.png', 'tg-card-pw-en.png', 'tg-card-bday-ru.png', 'tg-card-bday-en.png', 'tg-card-code-ru.png', 'tg-card-code-en.png', 'tg-card-alert-ru.png', 'tg-card-alert-en.png', 'tg-card-day-ru.png', 'tg-card-day-en.png', 'xoko.html', 'mail-facebook.png', 'mail-logo.png', 'tg-reset-ru.png', 'tg-reset-en.png', 'tg-hello-ru.png', 'tg-hello-en.png', 'tg-code-ru.png', 'tg-code-en.png', 'tg-in-ru.png', 'tg-in-en.png', 'tg-ok-ru.png', 'tg-ok-en.png', 'tg-tgchg-ru.png', 'tg-tgchg-en.png', 'tg-tgok-ru.png', 'tg-tgok-en.png', 'tg-answer-ru.png', 'tg-answer-en.png', 'mail-telegram.png', 'mail-vk.png', 'mail-instagram.png', 'xoko-icon-192.png', 'xoko-apple-touch-icon.png', 'xoko-favicon-64.png', 'xoko-link-preview.png', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.jpg', 'icon-192.jpg', 'icon-512.jpg', 'round-preview.jpg', 'rules-en.html', 'rules-ru.html', 'splash-10d.webp', 'splash-qs.webp', 'splash-jc.webp', 'splash-toor.webp', 'splash-2c.webp', 'favicon.ico', 'splash-logo.webp', 'deck-01.webp', 'deck-02.webp', 'deck-04.webp', 'deck-06.webp', 'deck-07.webp', 'deck-08.webp', 'deck-09.webp', 'deck-10.webp', 'TOOR-Rules-en.pdf', 'TOOR-Rules-ru.pdf', 'xs-1125x2436.png', 'xs-1136x640.png', 'xs-1170x2532.png', 'xs-1179x2556.png', 'xs-1206x2622.png', 'xs-1242x2208.png', 'xs-1242x2688.png', 'xs-1284x2778.png', 'xs-1290x2796.png', 'xs-1320x2868.png', 'xs-1334x750.png', 'xs-1792x828.png', 'xs-2208x1242.png', 'xs-2436x1125.png', 'xs-2532x1170.png', 'xs-2556x1179.png', 'xs-2622x1206.png', 'xs-2688x1242.png', 'xs-2778x1284.png', 'xs-2796x1290.png', 'xs-2868x1320.png', 'xs-640x1136.png', 'xs-750x1334.png', 'xs-828x1792.png'];
+const GUEST_KEEP_DAYS = 30; // a guest (played or not) is deleted after so many days without a visit
 const GUEST_DAYS = 30; const GUEST_FREE_DAYS = 10; // days 1-10 free of any alert; day 11-30 a countdown alert; after 30 days: confirm to keep playing
 const AWAY_MS = 30000;          // offline player: bot plays after this
 const SLOW_MS = 90000;          // online player who does not act: one card is played for them
@@ -136,7 +137,8 @@ function findByContact(value) { return Object.values(db.users).find(u => (u.cont
 function guestDaysLeft(u) { return Math.max(0, GUEST_DAYS - Math.floor((now() - u.createdAt) / 864e5)); }
 function warnLeft(u) { if (u.verified) return 0; const d = Math.floor((now() - u.createdAt) / 864e5); return d >= GUEST_FREE_DAYS ? Math.max(0, GUEST_DAYS - d) : 0; }
 function mustRegister(u) { return !u.verified && now() - u.createdAt > GUEST_DAYS * 864e5; }
-function newNum() { const used = new Set(Object.values(db.users).map(x => x.num)); for (let k = 0; k < 500; k++) { const n = crypto.randomInt(1000, 10000); if (!used.has(n)) return n; } let n = 10000; while (used.has(n)) n++; return n; } function publicUser(u) { if (!u.num) { u.num = newNum(); saveUsers(); }
+const oldNums = readJson('old-ids.json', []); // IDs of deleted guests: never given to another player
+function newNum() { const used = new Set(Object.values(db.users).map(x => x.num).concat(oldNums)); for (let k = 0; k < 500; k++) { const n = crypto.randomInt(1000, 10000); if (!used.has(n)) return n; } let n = 10000; while (used.has(n)) n++; return n; } function publicUser(u) { if (!u.num) { u.num = newNum(); saveUsers(); }
   return { id: u.id, num: u.num, name: u.name, verified: !!u.verified, guest: !u.contact, kind: u.contact ? u.contact.kind : '', tgn: u.tg && u.tg.username ? u.tg.username : '', contact: u.contact ? (u.contact.kind === 'telegram' ? 'Telegram' + (u.tg && u.tg.username ? ' @' + u.tg.username : '') : u.contact.value) : null,
     telegram: !!u.tg, phone: (u.contact && u.contact.kind === 'phone') ? u.contact.value : (u.phone || ''), phoneFixed: !!(u.contact && u.contact.kind === 'phone'), email: mailOf(u), wl: warnLeft(u), bm: !!(u.bx && u.bx.mail), bt: !!(u.bx && u.bx.tg), canAddMail: !!(mailOn() && u.contact && !mailOf(u)), hasPw: !!u.pass, hasRc: !!u.rc, bd: u.bd ? { d: u.bd.d, m: u.bd.m } : null, bdOk: !u.bd || now() - u.bd.at > 365 * 864e5, bdn: u.bdn || 0, canMail: !!(mailOn() && u.contact && u.contact.kind === 'email'), av: u.av || 0, frq: (u.fr && Array.isArray(u.fr.i)) ? u.fr.i.length : 0, coins: u.coins || 0, guestDaysLeft: guestDaysLeft(u), mustRegister: mustRegister(u),
     decks: Array.isArray(u.decks) ? u.decks : [], stats: u.stats || { games: 0, wins: 0 }, ph: Array.isArray(u.ph) ? u.ph.slice(0, 4) : [0, 0, 0, 0] };
@@ -170,6 +172,12 @@ function startSession(res, u) {
   saveSessions();
   const secure = SITE.startsWith('https') ? '; Secure' : '';
   res.setHeader('Set-Cookie', `toor_s=${tok}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000${secure}`);
+}
+// the phone remembers the player for 1 year; each visit (once a week) starts the year again
+function keepSession(req, res) {
+  const tok = cookies(req).toor_s, s = db.sessions[sha(tok)]; if (!s || now() - (s.rn || s.at || 0) < 7 * 864e5) return;
+  s.rn = now(); saveSessions();
+  res.setHeader('Set-Cookie', `toor_s=${tok}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000${SITE.startsWith('https') ? '; Secure' : ''}`);
 }
 function endSession(req, res) {
   const tok = cookies(req).toor_s;
@@ -570,7 +578,8 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && !String(req.headers['content-type'] || '').includes('application/json')) return json(res, 415, { error: 'JSON only' });
     if (limited('ip:' + ip, 120, 10000)) return json(res, 429, { error: 'Too many requests, wait a moment' });
     const u = userOf(req); { const xl = req.headers['x-lang']; if (u && (xl === 'ru' || xl === 'en') && u.lg !== xl) { u.lg = xl; saveUsers(); } }
-    if (u) seenAt.set(u.id, now());
+    if (u) { seenAt.set(u.id, now()); if (now() - (u.sn || 0) > 6 * 3600e3) { u.sn = now(); saveUsers(); } }
+    if (u && p === '/api/me') keepSession(req, res);
 
     // --- accounts ---
     if (p === '/api/me' && u) { if (!u.lg) u.lg = /^\s*(ru|uk|be|kk|uz|ky|tg|az)/i.test(req.headers['accept-language'] || 'ru') ? 'ru' : 'en'; bdCheck(u); }
@@ -1428,6 +1437,27 @@ async function poll() {
 
 async function botName() { if (!BOT_TOKEN) return; try { const a = await tgRetry('getMe'), n = a && a.ok && a.result && a.result.username; if (n && /^\w{4,40}$/.test(n) && n !== BOT_NAME) { console.log('bot name:', n); BOT_NAME = n; } } catch (e) { console.error('bot name', e.message); } }
 setTimeout(botName, 500); setInterval(botName, 3600e3);
+
+// guests who did not come back: the last visit is counted from the first start of this version
+const isGuest = u => !u.contact && !u.tg && !u.verified && !u.phone && !u.pass && !mailOf(u);
+function cleanGuests() {
+  try {
+    const t = now(), seated = new Set(); let mark = 0; for (const x of tables.values()) for (const s of x.t.seats) if (s && s.uid) seated.add(s.uid);
+    for (const u of Object.values(db.users)) if (!u.sn) { u.sn = t; mark++; }
+    const out = Object.values(db.users).filter(u => isGuest(u) && t - u.sn > GUEST_KEEP_DAYS * 864e5 && !seated.has(u.id) && !isOnline(u.id));
+    if (out.length) {
+      backupNow(); const ids = new Set(out.map(u => u.id));
+      for (const u of out) { if (u.num && !oldNums.includes(u.num)) oldNums.push(u.num); delete db.users[u.id]; }
+      for (const u of Object.values(db.users)) if (u.fr) for (const k of ['f', 'i', 'o', 'b']) if (Array.isArray(u.fr[k])) u.fr[k] = u.fr[k].filter(id => !ids.has(id));
+      for (const [k, s] of Object.entries(db.sessions)) if (ids.has(s.uid)) delete db.sessions[k];
+      for (const id of ids) { seenAt.delete(id); invites.delete(id); gifts.delete(id); }
+      for (const f of fs.readdirSync(AVDIR)) if (ids.has(f.split('_')[0])) fs.rmSync(path.join(AVDIR, f), { force: true });
+      saveJson('old-ids.json', oldNums); saveSessions(); console.log('old guests deleted:', out.length);
+    }
+    if (out.length || mark) saveUsers(); return out.length;
+  } catch (e) { console.error('clean guests', e.message); return 0; }
+}
+setTimeout(cleanGuests, 60000); setInterval(cleanGuests, 12 * 3600e3);
 
 // clean old sessions of deleted users, old tables
 setInterval(() => {
