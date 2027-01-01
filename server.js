@@ -522,11 +522,13 @@ function body(req, max) {
 }
 const MIME = { '.pdf': 'application/pdf', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon',
   '.webmanifest': 'application/manifest+json', '.css': 'text/css', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
+let verIs = '', verAt = 0; const pageMem = {};
 function version() {
+  if (verIs && now() - verAt < 5000) return verIs;
   try {
     const h = crypto.createHash('sha1');
-    for (const f of FILES) { try { h.update(f + fs.readFileSync(path.join(PUB, f)).length + fs.statSync(path.join(PUB, f)).mtimeMs); } catch (e) { /* missing */ } }
-    return h.digest('hex').slice(0, 12);
+    for (const f of FILES) { try { const st = fs.statSync(path.join(PUB, f)); h.update(f + st.size + st.mtimeMs); } catch (e) { /* missing */ } }
+    verAt = now(); return verIs = h.digest('hex').slice(0, 12);
   } catch (e) { return '0'; }
 }
 function serveStatic(req, res, p) {
@@ -538,8 +540,9 @@ function serveStatic(req, res, p) {
   const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'X-Content-Type-Options': 'nosniff' };
   headers['Cache-Control'] = (ext === '.png' || ext === '.jpg' || ext === '.webp') ? 'public, max-age=86400' : 'no-cache';
   if (ext === '.html') {
-    const html = fs.readFileSync(f, 'utf8').replace('__APP_VER__', version()).replace('__BOT__', BOT_NAME);
-    res.writeHead(200, headers); return res.end(html);
+    const v = version(); let m = pageMem[name]; if (!m || m.v !== v) { const html = fs.readFileSync(f, 'utf8').replace('__APP_VER__', v).replace('__BOT__', BOT_NAME); m = pageMem[name] = { v, html: Buffer.from(html), tag: crypto.createHash('sha1').update(html).digest('hex').slice(0, 16) }; }
+    headers.ETag = '"' + m.tag + '"'; if (String(req.headers['if-none-match'] || '').includes(m.tag)) { res.writeHead(304, headers); return res.end(); }
+    res.writeHead(200, headers); return res.end(m.html);
   }
   res.writeHead(200, headers); fs.createReadStream(f).pipe(res);
 }
@@ -561,6 +564,7 @@ const server = http.createServer(async (req, res) => {
   const p = url.pathname;
   const ip = req.headers['x-forwarded-for'] ? String(req.headers['x-forwarded-for']).split(',')[0].trim() : req.socket.remoteAddress;
   try {
+    if (p === '/sw.js') { res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end(fs.readFileSync(path.join(PUB, 'sw.js'))); }
     if (p === '/version.json') return json(res, 200, { v: version() }); if (p === '/robots.txt') { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end(['User-agent: *', 'Allow: /', 'Disallow: /api/', 'Sitemap: ' + SITE + '/sitemap.xml', ''].join(String.fromCharCode(10))); } if (p === '/sitemap.xml') { res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8' }); return res.end(siteMap()); } if (SEO_FILES[p]) { res.writeHead(200, { 'Content-Type': (p.endsWith('.txt') ? 'text/plain' : 'text/html') + '; charset=utf-8' }); return res.end(SEO_FILES[p]); } if (p === '/tg/' + TG_SECRET && req.method === 'POST') return tgWebhook(req, res);
     if (!p.startsWith('/api/')) { if (SOON) { const k = url.searchParams.get('k') || ''; if (k && sha(k) === SOON_HASH) { res.writeHead(302, { 'Set-Cookie': 'toor_k=' + encodeURIComponent(k) + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000' + (SITE.startsWith('https') ? '; Secure' : ''), Location: '/' }); return res.end(); } if (sha(cookies(req).toor_k || '') !== SOON_HASH && (p === '/' || p.endsWith('.html') || !path.extname(p))) { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end(SOON_HTML); } } return serveStatic(req, res, p); }
     if (req.method === 'POST' && !String(req.headers['content-type'] || '').includes('application/json')) return json(res, 415, { error: 'JSON only' });
