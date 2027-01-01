@@ -114,6 +114,8 @@ function checkPass(p, h) {
   const a = crypto.scryptSync(p, salt, 32), b = Buffer.from(k, 'hex');
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
+// PLAYER ID STANDARD: exactly 5 digits, 10000-99999. Every place uses only this. (Table codes have 4 digits, security codes 6: not touched.)
+const PID = { min: 10000, max: 99999, err: 'Player ID must contain 5 digits.', ok: v => /^[1-9]\d{4}$/.test(String(v == null ? '' : v).trim()) };
 const cleanName = s => String(s || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 16);
 function cleanContact(s) {
   s = String(s || '').trim().toLowerCase();
@@ -124,7 +126,7 @@ function cleanContact(s) {
 }
 // accounts from before 31 Dec 2026 saved as +968… instead of +7968…
 function oldPhone(v) { if (!/^\+79\d{9}$/.test(v)) return null; const u = findByContact('+' + v.slice(2)); return u && u.contact && u.contact.kind === 'phone' ? u : null; }
-function byNumOrMail(b) { if (b && b.email) { const c = cleanContact(b.email); return c && c.kind === 'email' ? findByContact(c.value) : null; } return byNum(String((b && b.num) || '').replace(/\D/g, '')); }
+function byNumOrMail(b) { if (b && b.email) { const c = cleanContact(b.email); return c && c.kind === 'email' ? findByContact(c.value) : null; } return byNum((b && b.num) || ''); }
 /* recovery code: only its fingerprint is saved. u.rc = the player's own code, u.rh = a one-time code sent by the bot or by support, 3 days */
 const RC_ABC = '23456789ABCDEFGHJKMNPQRSTVWXYZ', RC_HELP = 3 * 864e5, rcTickets = new Map();
 const rcClean = s => String(s || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
@@ -152,7 +154,8 @@ function guestDaysLeft(u) { return Math.max(0, GUEST_DAYS - Math.floor((now() - 
 function warnLeft(u) { if (u.verified) return 0; const d = Math.floor((now() - u.createdAt) / 864e5); return d >= GUEST_FREE_DAYS ? Math.max(0, GUEST_DAYS - d) : 0; }
 function mustRegister(u) { return !u.verified && now() - u.createdAt > GUEST_DAYS * 864e5; }
 const oldNums = readJson('old-ids.json', []); // IDs of deleted guests: never given to another player
-function newNum() { const used = new Set(Object.values(db.users).map(x => x.num).concat(oldNums)); for (const [a, b] of [[10000, 100000], [100000, 1000000]]) for (let k = 0; k < 300; k++) { const n = crypto.randomInt(a, b); if (!used.has(n)) return n; } let n = 1000000; while (used.has(n)) n++; return n; } function publicUser(u) { if (!u.num) { u.num = newNum(); saveUsers(); }
+let pidWarn = 0;
+function newNum() { const used = new Set(Object.values(db.users).map(x => x.num).concat(oldNums)); if (used.size > 80000 && now() - pidWarn > 864e5) { pidWarn = now(); owner('⚠️ <b>XOKO GAMES — Player IDs</b>\n\n' + used.size + ' of 90000 five-digit IDs are used.').catch(() => {}); } for (let k = 0; k < 300; k++) { const n = crypto.randomInt(PID.min, PID.max + 1); if (!used.has(n)) return n; } for (let n = PID.min; n <= PID.max; n++) if (!used.has(n)) return n; throw new Error('no free Player ID'); } function publicUser(u) { if (!u.num) { u.num = newNum(); saveUsers(); }
   return { id: u.id, num: u.num, name: u.name, verified: !!u.verified, guest: !u.contact, kind: u.contact ? u.contact.kind : '', tgn: u.tg && u.tg.username ? u.tg.username : '', contact: u.contact ? (u.contact.kind === 'telegram' ? 'Telegram' + (u.tg && u.tg.username ? ' @' + u.tg.username : '') : u.contact.value) : null,
     telegram: !!u.tg, phone: (u.contact && u.contact.kind === 'phone') ? u.contact.value : (u.phone || ''), phoneFixed: !!(u.contact && u.contact.kind === 'phone'), email: mailOf(u), wl: warnLeft(u), bm: !!(u.bx && u.bx.mail), bt: !!(u.bx && u.bx.tg), canAddMail: !!(mailOn() && u.contact && !mailOf(u)), hasPw: !!u.pass, hasRc: !!u.rc, bd: u.bd ? { d: u.bd.d, m: u.bd.m } : null, bdOk: !u.bd || now() - u.bd.at > 365 * 864e5, bdn: u.bdn || 0, canMail: !!(mailOn() && u.contact && u.contact.kind === 'email'), av: u.av || 0, frq: (u.fr && Array.isArray(u.fr.i)) ? u.fr.i.length : 0, coins: u.coins || 0, guestDaysLeft: guestDaysLeft(u), mustRegister: mustRegister(u),
     decks: Array.isArray(u.decks) ? u.decks : [], stats: u.stats || { games: 0, wins: 0 }, ph: Array.isArray(u.ph) ? u.ph.slice(0, 4) : [0, 0, 0, 0] };
@@ -428,7 +431,7 @@ function isOnline(id) {
   for (const x of tables.values()) for (const sb of x.subs) if (sb.uid === id) return true;
   return false;
 }
-function byNum(n) { n = parseInt(n, 10); return n ? Object.values(db.users).find(y => y.num === n) || (n < 10000 && Object.values(db.users).find(y => y.on === n)) || null : null; }
+function byNum(n) { if (!PID.ok(n)) return null; n = +String(n).trim(); return Object.values(db.users).find(y => y.num === n) || null; }
 function relOf(u, t) {
   if (u.id === t.id) return 'me';
   const a = FR(u);
@@ -535,8 +538,9 @@ function json(res, code, obj) {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(obj));
 }
-function body(req, max) {
-  return new Promise((ok, bad) => {
+function body(req, max) { // read once, the same answer for everybody who asks
+  if (req.bodyP) return req.bodyP;
+  return req.bodyP = new Promise((ok, bad) => {
     let s = '';
     req.on('data', d => { s += d; if (s.length > (max || 20000)) { bad(new Error('too big')); req.destroy(); } });
     req.on('end', () => { try { ok(s ? JSON.parse(s) : {}); } catch (e) { bad(e); } });
@@ -595,6 +599,8 @@ const server = http.createServer(async (req, res) => {
     if (u) { seenAt.set(u.id, now()); if (now() - (u.sn || 0) > 6 * 3600e3) { u.sn = now(); saveUsers(); } }
     if (u && p === '/api/me') keepSession(req, res);
 
+    // --- every address that takes a Player ID: 5 digits or a clear error ---
+    if (req.method === 'POST' && /^\/api\/(login|friend|gift|invite|pw\/|pr\/)/.test(p)) { const b = await body(req, 20000); if (b && b.num != null && b.num !== '' && !b.phone && !b.email && !b.contact && !PID.ok(b.num)) return json(res, 400, { error: PID.err }); }
     // --- accounts ---
     if (p === '/api/me' && u) { if (!u.lg) u.lg = /^\s*(ru|uk|be|kk|uz|ky|tg|az)/i.test(req.headers['accept-language'] || 'ru') ? 'ru' : 'en'; bdCheck(u); }
     if (p === '/api/me') return json(res, 200, { gift: u ? popGifts(u.id) : [], inv: u ? (invites.get(u.id) || []).filter(i => now() - i.at < 600000 && tables.has(i.code) && tables.get(i.code).t.phase === 'lobby').map(i => ({ name: i.name, num: i.num, code: i.code, who: tables.get(i.code).t.seats.filter(z => z && !z.bot).map(z => z.name), bots: tables.get(i.code).t.seats.filter(z => z && z.bot).length })) : [], user: u ? publicUser(u) : null, rt: u ? myTable(u.id) : null, bot: BOT_NAME, guestDays: GUEST_DAYS });
@@ -1007,9 +1013,9 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/login' && req.method === 'POST') {
       const b = await body(req);
       if (limited('login:' + ip, 10, 600000)) return json(res, 429, { error: 'Too many tries. Wait 10 minutes.' });
-      const num = b.num != null ? String(b.num).replace(/\D/g, '') : '';
+      const num = b.num != null ? String(b.num).trim() : '';
       const c = num ? null : cleanContact(b.contact);
-      const x = num ? Object.values(db.users).find(v => String(v.num) === num) : c && (findByContact(c.value) || oldPhone(c.value));
+      const x = num ? byNum(num) : c && (findByContact(c.value) || oldPhone(c.value));
       if (!x || !x.pass || !checkPass(String(b.password || ''), x.pass)) return json(res, 401, { error: num ? 'Wrong ID or password' : 'Wrong email/phone or password' });
       if (c && c.kind === 'phone' && x.contact && x.contact.kind === 'phone' && x.contact.value !== c.value) { x.contact.value = c.value; saveUsers(); } // the wrong old number is corrected
       startSession(res, x);
@@ -1138,7 +1144,7 @@ function prRec(t, why) { const r = prTk.get(String(t || '')); return r && r.why 
 function prFind(b) {
   if (b.email) { const x = byNumOrMail({ email: b.email }); return x && x.contact ? x : null; }
   if (b.phone) { const c = cleanContact(b.phone); if (!c || c.kind !== 'phone') return null; const x = findByContact(c.value) || oldPhone(c.value); if (x) return x; const a = Object.values(db.users).filter(v => v.contact && v.phone === c.value); return a.length === 1 ? a[0] : null; }
-  const x = b.num ? byNum(String(b.num).replace(/\D/g, '')) : null; return x && x.contact ? x : null;
+  const x = b.num ? byNum(b.num) : null; return x && x.contact ? x : null;
 }
 function prWays(x) { const tgOk = !!(BOT_TOKEN && x.tg && x.tg.id), ph = phoneOf(x); return { tg: tgOk, share: !!(BOT_TOKEN && !tgOk && ph), mail: mailOn() ? prMail(mailOf(x)) : '', ph: prPhone(ph), rc: !!x.rc }; }
 // a new code kills the old one. Only its fingerprint is saved, so it survives a restart of the server
