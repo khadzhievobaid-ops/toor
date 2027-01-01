@@ -13,7 +13,7 @@ const T = require('./texts');
 const PORT = +process.env.PORT || 3000;
 const SITE = process.env.SITE_URL || 'https://xokogames.com';
 const BOT_TOKEN = process.env.TELEGRAM_TOKEN || '';
-let BOT_NAME = process.env.TELEGRAM_BOT || 'toor_game_bot'; // the real name comes from Telegram (botName)
+let BOT_NAME = process.env.TELEGRAM_BOT || 'xokogames_bot'; // the real name comes from Telegram (botName)
 const phFile = (u, n) => path.join(path.join(process.env.DATA_DIR || path.join(__dirname, 'data'), 'avatars'), String(u.id).replace(/[^A-Za-z0-9_-]/g, '') + '_' + n + '.jpg');
 const DATA = process.env.DATA_DIR || path.join(__dirname, 'data'); const AVDIR = path.join(DATA, 'avatars'); try { require('fs').mkdirSync(AVDIR, { recursive: true }); } catch (e) { /* ignore */ }
 const PUB = fs.existsSync(path.join(__dirname, 'public', 'index.html')) ? path.join(__dirname, 'public') : __dirname;
@@ -1307,7 +1307,7 @@ async function prApi(p, req, res, ip, u) {
 }
 const playButton = lang => ({ inline_keyboard: [[{ text: T.t(lang, 'playBtn'), url: SITE }]] });
 const tgDocIds = {}; async function tgDoc(chat, f) { if (tgDocIds[f]) return tg('sendDocument', { chat_id: chat, document: tgDocIds[f] }); let buf; try { buf = fs.readFileSync(path.join(PUB, f)); } catch (e) { return null; } for (const base of [TG_RELAY, 'https://api.telegram.org']) { try { const fd = new FormData(); fd.append('chat_id', String(chat)); fd.append('document', new Blob([buf], { type: 'application/pdf' }), f); const r = await fetch(`${base}/bot${BOT_TOKEN}/sendDocument`, { method: 'POST', body: fd, signal: AbortSignal.timeout(30000) }); const j = await r.json(); if (j.ok) { tgDocIds[f] = j.result.document.file_id; return j; } } catch (e) { /* try the next way */ } } return null; } async function onMessage(msg) {
-  const chat = msg.chat.id, from = msg.from || {}, lang = T.lang(from.language_code);
+  const chat = msg.chat.id, from = msg.from || {}, lkU = Object.values(db.users).find(v => v.tg && v.tg.id === from.id), lang = (lkU && lkU.lg) || T.lang(from.language_code);
   const text = String(msg.text || '').trim();
   const [cmd, arg] = text.split(/\s+/);
   const ru = lang === 'ru', reply = (key, extra = {}) => botPic[key] && BOT_TOKEN && lang !== 'fa' ? (tgPic(chat, 'tg-' + botPic[key] + '-' + (ru ? 'ru' : 'en') + '.png', T.t(lang, key, extra), extra.code ? codeKb(extra.code, ru) : playButton(lang)).catch(e => console.error('bot', key, e.message)), null) : tg('sendMessage', { chat_id: chat, text: T.t(lang, key, extra), parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: extra.code ? codeKb(extra.code, ru) : (key === 'welcome' || key === 'help') ? { inline_keyboard: [[{ text: T.t(lang, 'playBtn'), url: SITE }], [{ text: T.t(lang, 'chanBtn'), url: 'https://t.me/xokogame' }]] } : playButton(lang) });
