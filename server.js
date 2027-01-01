@@ -80,6 +80,20 @@ const saveSessions = () => saveJson('sessions.json', db.sessions);
 try { const flag = path.join(DATA, 'rating-reset-1.done'); if (!fs.existsSync(flag)) { try { fs.copyFileSync(path.join(DATA, 'users.json'), path.join(DATA, 'users.before-rating-reset.json')); } catch (e) { } for (const u of Object.values(db.users)) u.stats = { games: 0, wins: 0 }; fs.writeFileSync(path.join(DATA, 'users.json'), JSON.stringify(db.users)); fs.writeFileSync(flag, new Date().toISOString()); } } catch (e) { console.error('rating reset failed', e.message); }
 
 
+// IDs have 5 digits since 1 Jan 2027. One time: 1708 -> 17080 for the players from before. A copy of users.json is kept. u.on = the old ID, it still works for signing in and search
+try {
+  const four = n => Number.isInteger(n) && n >= 1000 && n <= 9999, up = o => { if (o && four(o.num)) { o.num *= 10; return 1; } return 0; };
+  const old = Object.values(db.users).filter(u => four(u.num));
+  if (old.length) {
+    const keep = path.join(DATA, 'users.before-5digits.json'); if (!fs.existsSync(keep)) fs.copyFileSync(path.join(DATA, 'users.json'), keep);
+    const put = (f, t) => { fs.writeFileSync(f + '.tmp', t); fs.renameSync(f + '.tmp', f); };
+    for (const u of Object.values(db.users)) { if (four(u.num)) { u.on = u.num; u.num *= 10; } for (const c of Array.isArray(u.cl) ? u.cl : []) up(c); }
+    const oi = readJson('old-ids.json', []); put(path.join(DATA, 'old-ids.json'), JSON.stringify(oi.map(n => four(n) ? n * 10 : n)));
+    const gd = path.join(DATA, 'games'); if (fs.existsSync(gd)) for (const f of fs.readdirSync(gd)) { try { const p = path.join(gd, f), a = fs.readFileSync(p, 'utf8').split('\n').map(l => { if (!l) return l; try { const g = JSON.parse(l); return (g.players || []).reduce((n, x) => n + up(x), 0) ? JSON.stringify(g) : l; } catch (e) { return l; } }); put(p, a.join('\n')); } catch (e) { console.error('5 digits', f, e.message); } }
+    put(path.join(DATA, 'users.json'), JSON.stringify(db.users)); console.log('5-digit IDs:', old.length);
+  }
+} catch (e) { console.error('5 digits', e.message); }
+
 // tables: code -> { t: game state, chat: [], subs: Set }
 const tables = new Map();
 for (const [code, x] of Object.entries(readJson('tables.json', {}))) tables.set(code, { t: x.t, chat: x.chat || [], subs: new Set() });
@@ -138,7 +152,7 @@ function guestDaysLeft(u) { return Math.max(0, GUEST_DAYS - Math.floor((now() - 
 function warnLeft(u) { if (u.verified) return 0; const d = Math.floor((now() - u.createdAt) / 864e5); return d >= GUEST_FREE_DAYS ? Math.max(0, GUEST_DAYS - d) : 0; }
 function mustRegister(u) { return !u.verified && now() - u.createdAt > GUEST_DAYS * 864e5; }
 const oldNums = readJson('old-ids.json', []); // IDs of deleted guests: never given to another player
-function newNum() { const used = new Set(Object.values(db.users).map(x => x.num).concat(oldNums)); for (let k = 0; k < 500; k++) { const n = crypto.randomInt(1000, 10000); if (!used.has(n)) return n; } let n = 10000; while (used.has(n)) n++; return n; } function publicUser(u) { if (!u.num) { u.num = newNum(); saveUsers(); }
+function newNum() { const used = new Set(Object.values(db.users).map(x => x.num).concat(oldNums)); for (const [a, b] of [[10000, 100000], [100000, 1000000]]) for (let k = 0; k < 300; k++) { const n = crypto.randomInt(a, b); if (!used.has(n)) return n; } let n = 1000000; while (used.has(n)) n++; return n; } function publicUser(u) { if (!u.num) { u.num = newNum(); saveUsers(); }
   return { id: u.id, num: u.num, name: u.name, verified: !!u.verified, guest: !u.contact, kind: u.contact ? u.contact.kind : '', tgn: u.tg && u.tg.username ? u.tg.username : '', contact: u.contact ? (u.contact.kind === 'telegram' ? 'Telegram' + (u.tg && u.tg.username ? ' @' + u.tg.username : '') : u.contact.value) : null,
     telegram: !!u.tg, phone: (u.contact && u.contact.kind === 'phone') ? u.contact.value : (u.phone || ''), phoneFixed: !!(u.contact && u.contact.kind === 'phone'), email: mailOf(u), wl: warnLeft(u), bm: !!(u.bx && u.bx.mail), bt: !!(u.bx && u.bx.tg), canAddMail: !!(mailOn() && u.contact && !mailOf(u)), hasPw: !!u.pass, hasRc: !!u.rc, bd: u.bd ? { d: u.bd.d, m: u.bd.m } : null, bdOk: !u.bd || now() - u.bd.at > 365 * 864e5, bdn: u.bdn || 0, canMail: !!(mailOn() && u.contact && u.contact.kind === 'email'), av: u.av || 0, frq: (u.fr && Array.isArray(u.fr.i)) ? u.fr.i.length : 0, coins: u.coins || 0, guestDaysLeft: guestDaysLeft(u), mustRegister: mustRegister(u),
     decks: Array.isArray(u.decks) ? u.decks : [], stats: u.stats || { games: 0, wins: 0 }, ph: Array.isArray(u.ph) ? u.ph.slice(0, 4) : [0, 0, 0, 0] };
@@ -414,7 +428,7 @@ function isOnline(id) {
   for (const x of tables.values()) for (const sb of x.subs) if (sb.uid === id) return true;
   return false;
 }
-function byNum(n) { n = parseInt(n, 10); return n ? Object.values(db.users).find(y => y.num === n) || null : null; }
+function byNum(n) { n = parseInt(n, 10); return n ? Object.values(db.users).find(y => y.num === n) || (n < 10000 && Object.values(db.users).find(y => y.on === n)) || null : null; }
 function relOf(u, t) {
   if (u.id === t.id) return 'me';
   const a = FR(u);
