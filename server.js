@@ -144,12 +144,13 @@ function newNum() { const used = new Set(Object.values(db.users).map(x => x.num)
 
 // rate limit per key
 const hits = new Map();
-function limited(key, per, ms) {
+function limited(key, per, ms) { // only accepted tries are counted
   const t = now(), a = (hits.get(key) || []).filter(x => t - x < ms);
-  a.push(t); hits.set(key, a);
-  return a.length > per;
+  if (a.length >= per) { hits.set(key, a); return a[a.length - per] + ms; } // the time when it opens again
+  a.push(t); hits.set(key, a); return 0;
 }
-setInterval(() => { for (const [k, a] of hits) if (!a.length || now() - a.at(-1) > 600000) hits.delete(k); }, 600000);
+const waitMsg = at => 'Too many codes. Try again in ' + Math.max(1, Math.ceil((at - now()) / 60000)) + ' min.';
+setInterval(() => { for (const [k, a] of hits) if (!a.length || now() - a.at(-1) > 3600e3) hits.delete(k); }, 600000);
 
 // ---------- sessions (cookie) ----------
 function cookies(req) {
@@ -504,7 +505,7 @@ function saveSent(raw) {
   } catch (e) { console.log('[mail] copy to Sent folder failed: ' + e.message); }
 }
 const emailCodes = new Map(); const pwCodes = new Map(); const mailAddCodes = new Map();
-const maskMail = e => { const [n, d] = String(e).split('@'); return (n.slice(0, 2) + '***@' + d); };
+const maskMail = e => prMail(e);
 
 
 // ---------- HTTP ----------
@@ -726,12 +727,12 @@ const server = http.createServer(async (req, res) => {
       if (!u || !u.contact || u.contact.kind !== 'email') return json(res, 400, { error: 'Register with an email first' });
       if (u.verified) return json(res, 400, { error: 'Already confirmed' });
       if (!mailOn()) return json(res, 503, { error: 'Email codes are not available yet' });
-      if (limited('mail:' + u.id, 3, 3600e3) || limited('mailip:' + ip, 60, 3600e3)) return json(res, 429, { error: 'Too many codes. Try later.' });
+      { const w = limited('mail:' + u.id, 3, 3600e3) || limited('mailip:' + ip, 60, 3600e3); if (w) return json(res, 429, { error: waitMsg(w) }); }
       const code = String(crypto.randomInt(100000, 1000000));
       emailCodes.set(u.id, { code, at: now(), tries: 0 });
       try { await cMail('ok', u, code, u.contact.value, langOf(u) === 'ru') }
       catch (e) { console.error('mail failed:', e.message); emailCodes.delete(u.id); return json(res, 502, { error: 'Could not send the email. Try later.' }); }
-      return json(res, 200, { ok: true, to: maskMail(u.contact.value) });
+      return json(res, 200, { ok: true, to: u.contact.value });
     }
     if (p === '/api/phone/set' && req.method === 'POST') {
       if (!u) return json(res, 401, { error: 'Sign in first' });
@@ -789,7 +790,7 @@ const server = http.createServer(async (req, res) => {
       if (!mailOn()) return json(res, 503, { error: 'Email codes are not available yet' });
       const b = await body(req, 200); let rec = mailChg.get(u.id);
       if (!rec || b.again || now() - rec.at > 540000) {
-        if (limited('mailchg:' + u.id, 4, 3600e3)) return json(res, 429, { error: 'Too many codes. Try later.' });
+        { const w = limited('mailchg:' + u.id, 4, 3600e3); if (w) return json(res, 429, { error: waitMsg(w) }); }
         rec = { code: String(crypto.randomInt(100000, 1000000)), at: now(), tries: 0 }; mailChg.set(u.id, rec);
         try { await cMail('chg', u, rec.code, mailOf(u), langOf(u) === 'ru') }
         catch (e) { console.error('mail failed:', e.message); mailChg.delete(u.id); return json(res, 502, { error: 'Could not send the email. Try later.' }); }
@@ -821,12 +822,12 @@ const server = http.createServer(async (req, res) => {
       if (!c || c.kind !== 'email') return json(res, 400, { error: 'Type a valid email' });
       if (chg && c.value === mailOf(u)) return json(res, 400, { error: 'This is already your email' });
       if (findByContact(c.value)) return json(res, 400, { error: 'This email is already used by another account' });
-      if (limited('mailadd:' + u.id, 3, 3600e3) || limited('mailaddip:' + ip, 30, 3600e3)) return json(res, 429, { error: 'Too many codes. Try later.' });
+      { const w = limited('mailadd:' + u.id + ':' + c.value, 3, 3600e3) || limited('mailadd:' + u.id, 6, 3600e3) || limited('mailaddip:' + ip, 30, 3600e3); if (w) return json(res, 429, { error: waitMsg(w) }); }
       const code = String(crypto.randomInt(100000, 1000000));
       mailAddCodes.set(u.id, { code, email: c.value, at: now(), tries: 0, change: chg });
       try { await cMail('add', u, code, c.value, langOf(u) === 'ru') }
       catch (e) { console.error('mail failed:', e.message); mailAddCodes.delete(u.id); return json(res, 502, { error: 'Could not send the email. Try later.' }); }
-      return json(res, 200, { ok: true, to: maskMail(c.value) });
+      return json(res, 200, { ok: true, to: c.value });
     }
     if (p === '/api/mailadd/check' && req.method === 'POST') {
       if (!u || !u.contact) return json(res, 400, { error: 'Ask for a code first' });
@@ -886,7 +887,7 @@ const server = http.createServer(async (req, res) => {
       if (!u || !u.contact) return json(res, 400, { error: 'Register first' });
       const b = await body(req, 300), tgv = b.via === 'tg';
       if (tgv ? !(BOT_TOKEN && u.tg && u.tg.id) : !(mailOn() && mailOf(u) && u.verified)) return json(res, 400, { error: tgv ? 'Telegram codes are not available yet' : 'Email codes are not available yet' });
-      if (limited('rcs:' + u.id, 4, 3600e3)) return json(res, 429, { error: 'Too many codes. Try later.' });
+      { const w = limited('rcs:' + u.id, 4, 3600e3); if (w) return json(res, 429, { error: waitMsg(w) }); }
       const code = String(crypto.randomInt(100000, 1000000)), rl = langOf(u) === 'ru', t = '🔐 <b>XOKO GAMES — ' + (rl ? 'Код восстановления' : 'Recovery code') + '</b>\n\n' + whoOf(u, rl) + '\n\n🔐 ' + (rl ? 'Ваши 6 цифр:' : 'Your 6 digits:') + '\n<code>' + code + '</code>\n⏱ ' + (rl ? 'Действуют 10 минут, один раз\n\nВведите их в Профиле, и код восстановления откроется.\n\n🛡️ Никому их не говорите.' : 'Valid for 10 minutes · Single use\n\nType them in Profile, and the recovery code opens.\n\n🛡️ Never share them.') + '\n\n<b>XOKO Games</b> ♠️ ♥️ ♣️ ♦️';
       rcSelf.set(u.id, { code, at: now(), tries: 0 });
       try { if (tgv) await tgPic(u.tg.id, langOf(u) === 'ru' ? 'tg-rc-ru.png' : 'tg-rc-en.png', t, codeKb(code, langOf(u) === 'ru')); else await cMail('rc', u, code, mailOf(u), langOf(u) === 'ru'); }
@@ -1083,8 +1084,8 @@ function fbSend(src, who, text, info, extra) { extra = extra || {}; text = Strin
 // ---------- password reset (31 Dec 2026): 6 digits, 1 hour, 5 tries. Ways: Telegram bot, email, a messenger by hand, the saved recovery code ----------
 const RS_MS = 3600e3, RS_TRY = 5, prTk = new Map(), rsLog = new Map(), prAsk = new Map();
 const phoneOf = x => x && ((x.contact && x.contact.kind === 'phone' ? x.contact.value : '') || x.phone || '');
-const prPhone = v => { const d = String(v || '').replace(/\D/g, ''); return d.length < 7 ? '' : '+' + d.slice(0, /^[17]/.test(d) ? 1 : 3) + ' ••• ••• •• ' + d.slice(-2); };
-const prMail = e => { const [n, d] = String(e || '').split('@'); return d ? n.slice(0, 1) + '•••@' + d : ''; };
+const prPhone = v => { const d = String(v || '').replace(/\D/g, ''); return d.length < 7 ? '' : '+' + d.slice(0, /^[17]/.test(d) ? 1 : 3) + ' ' + d.charAt(/^[17]/.test(d) ? 1 : 3) + '•• ••• •• ' + d.slice(-2); };
+const prMail = e => { const [n, d] = String(e || '').split('@'); return d ? n.slice(0, 1) + '•••' + (n.length > 2 ? n.slice(-1) : '') + '@' + d : ''; }; // first and last letter, so the owner sees a typing mistake
 const prNum = x => { if (!x.num) publicUser(x); return x.num; };
 // who is this account: ID and only the contacts it has, masked
 const whoOf = (x, ru) => { const ph = prPhone(phoneOf(x)), m = prMail(mailOf(x)); return '👤 ' + (ru ? 'ID игрока: ' : 'Player ID: ') + prNum(x) + (ph ? '\n📱 ' + ph : '') + (m ? '\n📧 ' + m : ''); };
@@ -1101,7 +1102,7 @@ function prFind(b) {
 function prWays(x) { const tgOk = !!(BOT_TOKEN && x.tg && x.tg.id), ph = phoneOf(x); return { tg: tgOk, share: !!(BOT_TOKEN && !tgOk && ph), mail: mailOn() ? prMail(mailOf(x)) : '', ph: prPhone(ph), rc: !!x.rc }; }
 // a new code kills the old one. Only its fingerprint is saved, so it survives a restart of the server
 function rsMake(x, via) { const code = String(crypto.randomInt(100000, 1000000)), k = rid(18); x.rs = { h: sha(x.id + ':rs:' + code), at: now(), n: 0, via, k: sha(k) }; saveUsers(); return { code, k }; }
-function rsWait(x) { const a = (rsLog.get(x.id) || []).filter(t => now() - t < 864e5); if (a.length && now() - a[a.length - 1] < 55000) return 'Wait a minute'; if (a.filter(t => now() - t < 3600e3).length >= 5 || a.length >= 15) return 'Too many codes. Try later.'; a.push(now()); rsLog.set(x.id, a); return ''; }
+function rsWait(x) { const a = (rsLog.get(x.id) || []).filter(t => now() - t < 864e5); if (a.length && now() - a[a.length - 1] < 55000) return 'Wait a minute'; const h = a.filter(t => now() - t < 3600e3); if (h.length >= 5) return waitMsg(h[h.length - 5] + 3600e3); if (a.length >= 15) return waitMsg(a[a.length - 15] + 864e5); a.push(now()); rsLog.set(x.id, a); return ''; }
 const botPic = { digits: 'code', loginOkDigits: 'in', confirmed: 'ok', tgchgCode: 'tgchg', tgchgDone: 'tgok' }; // the important messages have the logo picture with their title
 const rsUrl = k => SITE + '/#rc-' + k;
 const tgPicIds = {};
@@ -1135,14 +1136,14 @@ const mailH = (t, m) => '<div style="font-size:18px;font-weight:700;color:' + MG
 const mailSafe = (a, b) => '<div style="margin:18px 0;padding:14px 16px;background:#F5F1EA;border-radius:12px;font-size:15px"><b style="color:' + MG + '">' + a + '</b><br><span style="color:#50665C">' + b + '</span></div>';
 const mailRow = (a, b) => '<tr><td width="34" valign="top" style="padding:5px 0;font-weight:700;color:' + MG + '">' + a + '.</td><td style="padding:5px 0">' + b + '</td></tr>';
 const mailBox = (a, b, c) => '<div style="margin:18px 0 14px;padding:16px 12px;background:#E4F3EA;border:1px solid #C9DCD1;border-radius:14px;text-align:center"><div style="font-weight:700;color:' + MG + '">' + a + '</div><div style="font-size:42px;line-height:1.25;font-weight:700;letter-spacing:8px;padding-left:8px;color:' + MG + '">' + b + '</div><div style="color:#50665C;font-size:14px">' + c + '</div></div>';
-const mailHi = (x, ru, to) => { const n = mailEsc(String(x.name || '').replace(/[\r\n]+/g, ' ').slice(0, 40)), ph = prPhone(phoneOf(x)), m = prMail(to || mailOf(x)); return '<div style="font-size:20px;font-weight:700;color:' + MG + '">' + (ru ? 'Здравствуйте' : 'Hello') + (n ? ', ' + n : '') + '!</div><div style="color:#50665C;font-size:15px;margin-top:6px">' + (ru ? 'ID игрока: ' : 'Player ID: ') + prNum(x) + (ph ? '<br>' + (ru ? 'Телефон: ' : 'Phone: ') + ph : '') + (m ? '<br>' + (ru ? 'Почта: ' : 'Email: ') + mailEsc(m) : '') + '</div>'; };
+const mailHi = (x, ru, to) => { const n = mailEsc(String(x.name || '').replace(/[\r\n]+/g, ' ').slice(0, 40)), ph = prPhone(phoneOf(x)), m = to || prMail(mailOf(x)); return '<div style="font-size:20px;font-weight:700;color:' + MG + '">' + (ru ? 'Здравствуйте' : 'Hello') + (n ? ', ' + n : '') + '!</div><div style="color:#50665C;font-size:15px;margin-top:6px">' + (ru ? 'ID игрока: ' : 'Player ID: ') + prNum(x) + (ph ? '<br>' + (ru ? 'Телефон: ' : 'Phone: ') + ph : '') + (m ? '<br>' + (ru ? 'Почта: ' : 'Email: ') + mailEsc(m) : '') + '</div>'; };
 const mailBye = ru => '<div>' + (ru ? 'Спасибо, что вы с XOKO Games!' : 'Thank you for being part of the XOKO Games community!') + '</div><div style="font-weight:700;color:' + MG + ';margin-top:6px">' + (ru ? 'Удачи и приятной игры!' : 'Good luck and enjoy playing!') + '</div>';
 const cMails = { // [title, title EN, subject, subject EN, steps, steps EN, safety, safety EN]
   ok: ['Подтверждение почты', 'Confirm your email', 'код подтверждения', 'your confirmation code', ['Вернитесь на сайт, окно для кода уже открыто.', 'Введите 6 цифр. Аккаунт будет подтверждён.'], ['Go back to the site, the window for the code is open.', 'Type the 6 digits. Your account will be confirmed.'], 'Если это были не вы, ничего не делайте.', 'If this was not you, do nothing.'],
   add: ['Добавить почту', 'Add your email', 'код, чтобы добавить почту', 'code to add your email', ['Вернитесь на сайт, окно для кода уже открыто.', 'Введите 6 цифр. Почта будет в вашем аккаунте.'], ['Go back to the site, the window for the code is open.', 'Type the 6 digits. This email will be in your account.'], 'Если это были не вы, ничего не делайте.', 'If this was not you, do nothing.'],
   chg: ['Смена почты', 'Change of email', 'код для смены почты', 'code to change your email', ['Вернитесь на сайт и введите 6 цифр.', 'Потом укажите новую почту.'], ['Go back to the site and type the 6 digits.', 'Then type your new email.'], 'Почту меняете не вы? Смените пароль в Профиле.', 'It is not you? Change your password in Profile.'],
   rc: ['Код восстановления', 'Recovery code', 'цифры для кода восстановления', 'digits for your recovery code', ['Вернитесь на сайт и введите 6 цифр.', 'Сайт покажет ваш код восстановления. Сохраните его.'], ['Go back to the site and type the 6 digits.', 'The site shows your recovery code. Save it.'], 'Если это были не вы, смените пароль в Профиле.', 'If this was not you, change your password in Profile.'] };
-function cMail(k, x, code, to, ru) { const c = cMails[k], i = ru ? 0 : 1; return sendMail(to, 'XOKO: ' + code + ' — ' + c[2 + i], 'XOKO GAMES: ' + c[i] + '\n\n' + (ru ? 'Ваш код: ' : 'Your code: ') + code + '\n' + (ru ? 'Действует 10 минут, один раз.' : 'Valid for 10 minutes, single use.') + '\n\n' + c[4 + i].join('\n') + '\n\n' + c[6 + i] + '\n\nhttps://xokogames.com/', { html: mailPage(c[i], mailHi(x, ru, to) + mailBox(ru ? 'Ваш код' : 'Your code', code, ru ? 'Действует 10 минут, один раз' : 'Valid for 10 minutes &middot; Single use') + mailBtn(SITE, ru ? 'Открыть сайт' : 'Open the site') + mailH(ru ? 'Что дальше' : 'What next', 22) + '<table role="presentation" cellpadding="0" cellspacing="0" style="font-size:16px;color:#143E2C">' + c[4 + i].map((t, n) => mailRow(n + 1, t)).join('') + '</table>' + mailSafe(ru ? 'Никому не говорите код.' : 'Keep your account safe.', (ru ? 'Мы никогда его не спрашиваем. ' : 'We never ask for it. ') + c[6 + i]) + mailBye(ru), ru) }); }
+function cMail(k, x, code, to, ru) { const c = cMails[k], i = ru ? 0 : 1; return sendMail(to, 'XOKO: ' + code + ' — ' + c[2 + i], 'XOKO GAMES: ' + c[i] + '\n\n' + (ru ? 'Ваш код: ' : 'Your code: ') + code + '\n' + (ru ? 'Действует 10 минут, один раз.' : 'Valid for 10 minutes, single use.') + '\n\n' + c[4 + i].join('\n') + '\n\n' + c[6 + i] + '\n\nhttps://xokogames.com/', { html: mailPage(c[i], mailHi(x, ru, to) + mailBox(ru ? 'Ваш код' : 'Your code', code, ru ? 'Действует 10 минут, один раз' : 'Valid for 10 minutes &middot; Single use') + mailBtn(SITE, ru ? 'Открыть сайт' : 'Open the site') + mailH(ru ? 'Что дальше' : 'What next', 22) + '<table role="presentation" cellpadding="0" cellspacing="0" style="font-size:16px;color:#143E2C">' + c[4 + i].map((t, n) => mailRow(n + 1, t)).join('') + '</table>' + mailSafe(ru ? 'Никому не говорите код.' : 'Never share this code.', (ru ? 'Мы никогда его не спрашиваем. ' : 'We never ask for it. ') + c[6 + i]) + mailBye(ru), ru) }); }
 function mailChanged(x, oldM, newM, ru) { return sendMail(oldM, ru ? 'XOKO: ваша почта изменена' : 'XOKO: your email was changed', ru ? 'Почта вашего аккаунта XOKO Games изменена. Если это были не вы, сразу напишите нам: support@xokogames.com' : 'The email of your XOKO Games account was changed. If this was not you, write to us at once: support@xokogames.com', { html: mailPage(ru ? 'Почта изменена' : 'Email changed', mailHi(x, ru, oldM) + '<p style="margin:16px 0 0">' + (ru ? 'К аккаунту подключена новая почта: ' : 'A new email is connected to the account: ') + '<b>' + mailEsc(prMail(newM)) + '</b></p><p style="margin:8px 0 18px">' + (ru ? 'На этот адрес письма больше не приходят.' : 'This address does not get our emails any more.') + '</p>' + mailBtn('mailto:support@xokogames.com?subject=XOKO%20ID%20' + prNum(x), ru ? 'Это не я, написать нам' : 'This was not me, write to us') + mailSafe(ru ? 'Это были вы? Ничего не делайте.' : 'Was it you? Do nothing.', ru ? 'Монеты, друзья и история остались в аккаунте.' : 'Your coins, friends and history stay in the account.'), ru) }); }
 function rsMail(x, code, k, ru) {
   const n = mailEsc(String(x.name || '').replace(/[\r\n]+/g, ' ').slice(0, 40)), ph = prPhone(phoneOf(x)), h = rsUrl(k), row = (a, b) => '<tr><td width="34" valign="top" style="padding:5px 0;font-weight:700;color:' + MG + '">' + a + '.</td><td style="padding:5px 0">' + b + '</td></tr>';
