@@ -1,16 +1,19 @@
-# TOOR
+# XOKO Games
 
-Online card game for 4 players (toorgame.ru, Telegram @toor_game_bot).
+Free online card games for friends and family: [xokogames.com](https://xokogames.com/)
 
-- `server.js` – game server: web page, accounts, tables, live updates, chat, Telegram bot
-- `game.js` – all game rules (cards are dealt and checked only here)
-- `texts.js` – Telegram bot texts (English, Russian, Dari)
-- `public/` – the game page and icons
+- News: [Telegram channel](https://t.me/xokogame)
+- Help and sign-in codes: [@xokogames_bot](https://t.me/xokogames_bot)
+- Contact: support@xokogames.com
+
+Files:
+
+- `server.js` – server: pages, accounts, tables, chat, emails, Telegram bot
+- `game.js` – rules of the game (cards are dealt and checked only here)
+- `texts.js` – Telegram bot texts
+- `xoko.html` – the site, `index.html` – the game TOOR
 - `install.sh` – installs everything on an Ubuntu server
-- `test/` – rule tests (`node test/rules.test.js`)
 
-Secrets (the Telegram token) live only in `.env` on the server, never in this repository.
-Player data lives in `data/` on the server.
+Secrets and player data are kept only on the server, never in this repository.
 
-Updating: change files here on GitHub. The server takes the new version within 2 minutes;
-players get the new page before their next game.
+© XOKO Games. All rights reserved.
