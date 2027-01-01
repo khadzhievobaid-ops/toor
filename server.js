@@ -237,6 +237,21 @@ function code4() {
   return String(crypto.randomInt(100000, 999999));
 }
 const seatOf = (t, uid) => t.seats.findIndex(x => x && x.uid === uid);
+// ---- watching: everybody with the code may watch an open game, nobody a private one; a watcher never gets the cards of a player (game.js viewFor)
+const WATCH_MAX = 10, playing = t => t.phase !== 'lobby' && t.phase !== 'over';
+const watchers = x => { const m = new Map(); for (const s of x.subs) if (seatOf(x.t, s.uid) < 0 && !m.has(s.uid)) { const w = db.users[s.uid]; if (w) m.set(s.uid, { u: w.id, n: w.name, num: w.num || 0, av: w.av || 0 }); } return [...m.values()]; };
+// '' = may come in, else the reason
+function noEntry(x, u) { if (seatOf(x.t, u.id) >= 0 || x.t.host === u.id) return ''; if (x.t.priv) return 'Table is private'; if (x.t.phase === 'over') return ''; const w = watchers(x); return (x.t.phase !== 'lobby' || x.t.seats.every(Boolean)) && w.length >= WATCH_MAX && !w.some(z => z.u === u.id) ? 'Too many people are watching' : ''; }
+// the open games of my friends
+function friendGames(u) {
+  const a = FR(u), out = [];
+  for (const [code, x] of tables) {
+    const t = x.t; if (!playing(t) || t.priv || seatOf(t, u.id) >= 0) continue;
+    const f = t.seats.filter(s => s && !s.bot && !s.away && online(x, s.uid) && a.f.includes(s.uid) && !a.b.includes(s.uid) && !FR(db.users[s.uid] || {}).b.includes(u.id)); if (!f.length) continue;
+    out.push({ code, round: Math.min(t.round || 1, 13), names: t.seats.map(s => s ? { n: s.name, bot: !!s.bot, f: f.includes(s) ? 1 : 0 } : null).filter(Boolean), w: watchers(x).length, ts: t.ts || 0 });
+  }
+  return out.sort((p, q) => q.ts - p.ts).slice(0, 20).map(({ ts, ...o }) => o);
+}
 function myTable(uid) { let best = null; for (const [c, x] of tables) { const t = x.t; if (t.phase === 'lobby' || t.phase === 'over' || seatOf(t, uid) < 0) continue; if (now() - (t.ts || 0) > 45 * 60000) continue; if (!best || (t.ts || 0) > best.ts) best = { code: c, ts: t.ts || 0 }; } return best ? best.code : null; }
 const online = (x, uid) => [...x.subs].some(s => s.uid === uid);
 
@@ -252,9 +267,10 @@ function seatSync(u) {
   if (any) saveTables();
 }
 function broadcast(x) {
+  const W = watchers(x);
   for (const s of x.subs) {
     const seat = seatOf(x.t, s.uid);
-    const v = G.viewFor(x.t, seat);
+    const v = G.viewFor(x.t, seat); v.watch = W;
     v.online = x.t.seats.map(z => !!(z && !z.bot && online(x, z.uid)));
     v.nums = x.t.seats.map(z => { const w = z && !z.bot ? db.users[z.uid] : null; return w && w.num ? w.num : 0; });
     v.avs = x.t.seats.map(z => { const w = z && !z.bot ? db.users[z.uid] : null; return w && w.av && w.num ? w.num + '.' + w.av : ''; });
@@ -367,6 +383,7 @@ function act(x, u, a) {
       if (t.phase !== 'lobby' || !t.seats.every(Boolean)) return 'Need 4 players';
       if (t.seats.some(z => !z.bot && z.uid !== u.id && !online(x, z.uid))) return 'A player is offline';
       if (t.seats.every(z => z.bot)) return 'One seat is for a player';
+      t.priv = !!a.priv; if (t.priv) tell(x, 'private', z => seatOf(t, z.uid) < 0);
       G.resetGame(t); t.paid = false; G.startRound(t);
       break;
     case 'next':
@@ -1071,11 +1088,17 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { code });
     }
     const m0 = p.match(/^\/api\/table\/(\d{4,6})$/);
-    if (m0) return tables.has(m0[1]) ? json(res, 200, { ok: true }) : json(res, 404, { error: `No table with code ${m0[1]}` });
+    if (m0) {
+      const x = tables.get(m0[1]); if (!x) return json(res, 404, { error: `No table with code ${m0[1]}` });
+      const no = noEntry(x, u); if (no) return json(res, 403, { error: no });
+      const t = x.t; return json(res, 200, { ok: true, phase: t.phase, me: seatOf(t, u.id) >= 0 || t.host === u.id, full: t.seats.every(Boolean), round: Math.min(t.round || 1, 13), names: t.seats.map(s => s ? { n: s.name, bot: !!s.bot } : null), w: watchers(x).length });
+    }
+    if (p === '/api/watch') return json(res, 200, { games: u.contact ? friendGames(u) : [] });
     const m = p.match(/^\/api\/table\/(\d{4,6})\/(stream|act|chat)$/);
     if (m) {
       const x = tables.get(m[1]);
       if (!x) return json(res, 404, { error: `No table with code ${m[1]}` });
+      { const no = m[2] === 'stream' ? noEntry(x, u) : m[2] === 'chat' && seatOf(x.t, u.id) < 0 && !online(x, u.id) ? 'Not allowed' : ''; if (no) return json(res, 403, { error: no }); }
       if (m[2] === 'stream') {
         res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store, no-transform', 'Content-Encoding': 'identity', 'X-Accel-Buffering': 'no', Connection: 'keep-alive' });
         res.write('retry: 2000\n\n');
@@ -1101,7 +1124,7 @@ const server = http.createServer(async (req, res) => {
         if (!text) return json(res, 400, { error: 'Empty message' });
         if (limited('chat:' + u.id, 6, 8000)) return json(res, 429, { error: 'Too many messages, wait a moment' });
         const to = b.to && x.t.seats.some(s => s && s.uid === b.to) ? String(b.to) : null; const sk = /^\[s:([a-z]+)\]$/.exec(text); const unit = CHAT_EMOJI.includes(text) ? EMOJI_COST : sk && CHAT_STICKERS.includes(sk[1]) ? STICKER_COST : 0; const nrec = to ? 1 : Math.max(1, x.t.seats.filter(s => s && s.uid !== u.id).length); const cost = unit * nrec; if (cost) { if ((u.coins || 0) < cost) return json(res, 402, { error: `Not enough coins: this costs ${cost} 🪙. Win games to earn coins.`, coins: u.coins || 0 }); u.coins -= cost; clog(u, -cost, 'c'); saveUsers(); }
-        const c = { u: u.id, n: u.name, t: text, ts: now(), to };
+        const c = { u: u.id, n: u.name, t: text, ts: now(), to }; if (seatOf(x.t, u.id) < 0) c.w = 1; // a watcher writes
         x.chat.push(c); if (x.chat.length > 200) x.chat.splice(0, x.chat.length - 200);
         for (const s of x.subs) if (!to || s.uid === to || s.uid === u.id) send(s.res, 'chat', c);
         saveTables();

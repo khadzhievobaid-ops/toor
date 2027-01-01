@@ -1701,6 +1701,22 @@ html.tab body #v1 .xg-nav #soonh,html.tab body #v1 #dsec .xg-nav :is(#dbk,#hwb).
 /* Friends: the name keeps its distance to the section name */
 #mdl.std #mbd #gL>.xg-sh+.xg-rs{margin-top:8px}
 @media (orientation:portrait) and (max-width:620px){html[lang=ru] #mdl.std #mbd .x-btns.tcb{display:grid;grid-template-columns:1fr;gap:12px}#mdl.std #mbd .xg-add.xg-add{display:grid;grid-template-columns:minmax(0,1fr) auto}#mdl.std #mbd .xg-add.xg-add>.x-btn{width:auto;min-width:96px;padding-inline:16px}}
+</style><style id="watchx">
+#mdl.std .xplay2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 12px;align-items:start}
+#mdl.std .xplay2>.x-btn{width:100%;margin:0;padding-inline:8px;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+#mdl.std .xplay2>.xg-c{display:contents}
+#mdl.std .xplay2 .x-lab{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#mdl.std .xplay2 .xg-f{grid-column:2;min-width:0;margin:0}
+#mdl.std .xplay2 .x-help{margin:0;text-align:left;grid-column:1/-1}
+#mdl.std .xplay2 .x-help.h{grid-column:auto;text-align:center}
+#mdl.std .xplay2 .x-err{grid-column:2;margin:0;text-align:left}
+#mdl.std .xplay2:has(.x-err:not([hidden])) .x-help{display:none}
+#mdl.std .xplay2 .x-in[readonly]{background:var(--x-soft);color:var(--x-tx);cursor:default}
+#mdl.std .xplay2 .x-btn svg{flex:none}
+#mdl.std .xwg{display:block;width:100%}
+@media (orientation:portrait) and (max-width:620px){#mdl.std .xplay2>.x-btn svg{display:none}}
+@media (max-width:380px){#mdl.std .xplay2 .x-in{padding-inline:10px}}
+@media (orientation:landscape) and (max-height:365px){#mdl.std .xplay2{gap:3px 12px}#mdl.std .xplay2 .x-help.h{display:none}}
 </style></head><body class="pre"><noscript><div style="max-width:640px;margin:40px auto;padding:0 20px;font:17px/1.5 XOKO Inter,Inter,Arial,sans-serif;color:#143E2C"><h1>XOKO Games: карточные игры онлайн с друзьями</h1><p>Бесплатные карточные игры для друзей и семьи. Играйте прямо в браузере, без скачивания: с друзьями за одним столом или с ботами. Один аккаунт, много игр.</p><h2>TOOR</h2><p>Карточная игра на 4 игроков, 13 раундов. Побеждает тот, у кого меньше всего очков. <a href="/rules-ru.html">Правила TOOR</a></p><h2 lang="en">XOKO Games: online card games with friends</h2><p lang="en">Free card games for friends and family. Play in your browser with friends or bots, no download. TOOR: 4 players, 13 rounds, fewest points wins. <a href="/rules-en.html">TOOR rules</a></p><p>Чтобы играть, включите JavaScript. / Turn on JavaScript to play. <a href="https://t.me/xokogame">Telegram</a> · <a href="https://vk.com/xoko_games">VK</a> · support@xokogames.com</p></div></noscript><div id="sbar" aria-hidden="true"></div><div id="sbar2" aria-hidden="true"></div>
 <div id="v1">
  <div class="top" id="top"><span class="lft hide" id="lft"><span class="av2" id="av2"></span><span class="who"><b id="wn"></b><small id="wi"></small></span></span><a class="btn" id="signin" href="/index.html"></a><span class="rt"><span class="coin hide" id="coinp"><svg viewBox="0 0 24 24" class="gc"><defs><linearGradient id="xkg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE27A"/><stop offset=".55" stop-color="#F2B72A"/><stop offset="1" stop-color="#C98A0B"/></linearGradient></defs><circle cx="12" cy="12" r="11" fill="#B77A05"/><circle cx="12" cy="12" r="9.8" fill="url(#xkg2)"/><circle cx="12" cy="12" r="7.6" fill="none" stroke="#B77A05" stroke-width="1" opacity=".75"/><path d="M8.4 8.4l7.2 7.2M15.6 8.4l-7.2 7.2" stroke="#00432D" stroke-width="2.7" stroke-linecap="round"/></svg><b id="coinv"></b></span></span></div>
@@ -2965,21 +2981,44 @@ window.addEventListener('message',function(e){if(e.origin!==location.origin||e.s
  else if(d.x==='closed'){if(appMode==='win'){mHide()}}
  else if(d.x==='sub'){subOn=!!d.on}
  else if(d.x==='choose'){playView()}
+ else if(d.x==='watchers'){watchersView(d)}
  else gMsg(d);
 });var subOn=false;
 /* 2-1 choose how to play, 3-1-7 invite a friend, 3-1-8 / 3-1-9 close or leave the table, 3-5 not enough coins (standard V1.1) */
 function playView(msg){
  var nm='';try{nm=(USER&&USER.name)||localStorage.getItem('toor-name')||''}catch(e){}
- var reg=!!(USER&&USER.contact),hc=(location.hash.match(/^#(\d{4,6})$/)||[])[1]||'',w=document.createElement('div');w.className='xau xpy';
- w.innerHTML=(msg?gInfo(esc(msg)):'')+(reg?'':gField({id:'pnm',lab:L('Ваше имя','Your name'),max:16,ac:'nickname',ph:L('Введите имя','Enter name'),w:1}))
- +'<div class="xg-ch w"><button type="button" class="x-btn" id="pcr">'+L('Создать стол','Create table')+'</button><p class="x-help">'+L('Поделитесь кодом с друзьями.','Share the code with friends.')+'</p></div>'
- +'<form class="xg-add w" id="pjf">'+gField({id:'pcd',lab:L('Код стола друга','A friend\u2019s table code'),mode:'numeric',max:6,ph:L('4 цифры','4 digits')})+'<button type="submit" class="x-btn" id="pjn">'+L('Войти','Join')+'</button></form>'
- +'<div class="xg-ch w"><button type="button" class="x-btn sec" id="pbt"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><rect x="3.500" y="8" width="17" height="12" rx="5"/><circle cx="9" cy="14" r="2" fill="#fff"/><circle cx="15" cy="14" r="2" fill="#fff"/><path d="M12 8V5" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="4.200" r="1.700"/></svg>'+L('Играть с ботами','Play with bots')+'</button><p class="x-help">'+L('Начать сразу, против 3 ботов.','Start right now, against 3 bots.')+'</p></div><p class="x-err mid w" id="pmsg" role="alert" hidden></p>';
+ var reg=!!(USER&&USER.contact),hc=(location.hash.match(/^#(\d{4})$/)||[])[1]||'',w=document.createElement('div');w.className='xau xpy';
+ w.innerHTML=(msg?gInfo(esc(msg)):'')
+ +'<div class="xplay2 w"><button type="button" class="x-btn" id="pcr">'+L('Создать стол','Create table')+'</button>'+gField({id:'pnm',lab:L('Ваше имя','Your name'),max:16,ac:'nickname',ph:L('Ваше имя','Your name')})+'<p class="x-help">'+L('Поделитесь кодом с друзьями.','Share the code with friends.')+'</p></div>'
+ +'<form class="xplay2 w" id="pjf"><button type="submit" class="x-btn" id="pjn">'+L('Войти за стол','Join table')+'</button>'+gField({id:'pcd',lab:L('Код стола друга','A friend\u2019s table code'),mode:'numeric',max:4,ph:L('4 цифры','4-digit code')})+'<p class="x-help">'+L('Введите код стола друга.','Enter a friend\u2019s table code.')+'</p></form>'
+ +'<div class="xplay2 w"><button type="button" class="x-btn" id="pbt"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><rect x="3.500" y="8" width="17" height="12" rx="5"/><circle cx="9" cy="14" r="2" fill="#004526"/><circle cx="15" cy="14" r="2" fill="#004526"/><path d="M12 8V5" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="4.200" r="1.700"/></svg>'+L('Играть с ботами','Play with bots')+'</button><button type="button" class="x-btn" id="pwt"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/></svg>'+L('Смотреть','Watch')+'</button><p class="x-help h">'+L('Против 3 ботов','Against 3 bots')+'</p><p class="x-help h">'+L('Игры друзей','Friends\u2019 games')+'</p></div><p class="x-err mid w" id="pmsg" role="alert" hidden></p>';
  mShow(L('Выберите, как играть','Choose how to play'),w,null);
- var c=$('pcd'),n=$('pnm'),P=$('pmsg'),B=[$('pcr'),$('pjn'),$('pbt')],bz=0;if(n)n.value=nm;c.value=hc;gWire(w);
- function snd(mode,b){if(bz)return;P.hidden=true;if(n&&!n.value.trim()){gBad(n,L('Введите имя.','Type your name.'));return}bz=1;gBusy(b,1);B.forEach(function(x){if(x!==b)x.disabled=true});playView.off=function(){bz=0;gBusy(b,0);B.forEach(function(x){x.disabled=false})};clearTimeout(playView.t);playView.t=setTimeout(function(){if(bz&&w.isConnected){playView.off();playMsg(L('Не получилось. Проверьте интернет и попробуйте ещё раз.','That did not work. Check the internet and try again.'))}},12000);appSend({x:'play',mode:mode,name:n?n.value.trim():nm,code:c.value.trim()})}
- B[0].onclick=function(){snd('create',this)};B[2].onclick=function(){snd('bots',this)};c.addEventListener('input',function(){c.value=c.value.replace(/\D/g,'');P.hidden=true});
- $('pjf').onsubmit=function(e){e.preventDefault();if(!/^\d{4,6}$/.test(c.value)){gBad(c,L('Введите 4 цифры кода.','Type the 4 digits of the code.'));return}snd('join',B[1])}}
+ var c=$('pcd'),n=$('pnm'),P=$('pmsg'),B=[$('pcr'),$('pjn'),$('pbt'),$('pwt')],bz=0;n.value=nm;if(reg){n.readOnly=true;n.tabIndex=-1;n.setAttribute('aria-readonly','true')}c.value=hc;gWire(w);
+ /* a code is typed: only "Join table" stays on */
+ function lock(){var on=!!c.value&&!bz;if(!bz)[B[0],B[2],B[3]].forEach(function(x){x.disabled=on});if(!bz)B[1].disabled=c.value.length!==4}
+ function off(){bz=0;B.forEach(function(x){gBusy(x,0)});lock()}
+ function busy(b){bz=1;gBusy(b,1);B.forEach(function(x){if(x!==b)x.disabled=true});playView.off=off}
+ function snd(mode,b){if(bz)return;P.hidden=true;if(!n.value.trim()){gBad(n,L('Введите имя.','Type your name.'));return}busy(b);clearTimeout(playView.t);playView.t=setTimeout(function(){if(bz&&w.isConnected){off();playMsg(L('Не получилось. Проверьте интернет и попробуйте ещё раз.','That did not work. Check the internet and try again.'))}},12000);appSend({x:'play',mode:mode,name:reg?nm:n.value.trim(),code:c.value.trim()})}
+ B[0].onclick=function(){snd('create',this)};B[2].onclick=function(){snd('bots',this)};B[3].onclick=function(){watchView()};c.addEventListener('input',function(){c.value=c.value.replace(/\D/g,'').slice(0,4);gBad(c,'');c.focus();P.hidden=true;lock()});lock();
+ $('pjf').onsubmit=function(e){e.preventDefault();if(bz)return;if(!/^\d{4}$/.test(c.value)){gBad(c,L('Введите 4 цифры кода.','Type the 4 digits of the code.'));return}if(!n.value.trim()){gBad(n,L('Введите имя.','Type your name.'));return}var k=c.value;
+  if(!USER){snd('join',B[1]);return}busy(B[1]);
+  gApi('table/'+k,0,1).then(function(r){if(!w.isConnected)return;off();if(r.me||r.phase==='lobby'&&!r.full||r.phase==='over'){snd('join',B[1]);return}startedView(k,r,playView)}).catch(function(x){if(!w.isConnected)return;off();gBad(c,tblErr(x))})}}
+function tblErr(x){var e=x&&x.e||'';return /^No table/.test(e)?L('Такого стола нет.','No such table.'):{'Table is private':L('Это закрытый стол.','Table is private.'),'Too many people are watching':L('Уже 10 зрителей.','10 watchers already.')}[e]||gErr(x)}
+/* the code of a table where the game is on, or all 4 seats are taken */
+function startedView(k,r,bk){var who=r.names.filter(Boolean).map(function(x){return esc(x.n)}).join(', '),on=r.phase!=='lobby';askView(on?L('Игра уже идёт','The game is on'):L('Все 4 места заняты','All 4 seats are taken'),(on?L('Раунд ','Round ')+r.round+L(' из 13. ',' of 13. '):'')+L('Играют: ','Players: ')+'<b>'+who+'</b>',[[L('Смотреть','Watch'),'',function(){watchGo(k,this)}],[L('Назад','Back'),'sec',function(){bk()}]],function(){bk()});mt.textContent=L('Стол ','Table ')+k}
+function watchGo(k,b){gBusy(b,1);playView.off=function(){gBusy(b,0)};appSend({x:'play',mode:'join',name:USER&&USER.name||'',code:k})}
+/* open games of my friends */
+function watchView(){var w=document.createElement('div');w.className='xau xwt';
+ if(!USER||!USER.contact){w.innerHTML=regNeed(L('После регистрации здесь будут игры ваших друзей. Игру можно смотреть и по коду стола.','After registration you will see your friends\u2019 games here. You can also watch a game by its table code.'));gShow(L('Смотреть игру','Watch a game'),w,function(){playView()});regWire(w);return}
+ w.innerHTML='<div class="w" id="gL"><p class="xg-n">'+L('Загрузка\u2026','Loading\u2026')+'</p></div><p class="xg-n w">'+L('Другую игру можно открыть по коду стола.','Open any other game by its table code.')+'</p>';gShow(L('Смотреть игру','Watch a game'),w,function(){playView()});
+ function go(now){gApi('watch',0,1).then(function(r){var b=$('gL');if(!b||!w.isConnected)return;var s=JSON.stringify(r);if(!now&&b.dataset.s===s)return;b.dataset.s=s;
+  b.innerHTML=sec(L('Игры друзей','Friends\u2019 games')+' \u00b7 '+r.games.length)+(r.games.length?'<div class="xg-rs">'+r.games.map(function(g){var f=g.names.filter(function(x){return x.f}).map(function(x){return esc(x.n)}).join(', ');return '<div class="xg-r fix"><span><b>'+f+'</b><small>'+L('Раунд ','Round ')+g.round+L(' из 13',' of 13')+(g.w?' \u00b7 '+L('смотрят ','watching ')+g.w:'')+'</small></span><button type="button" class="xg-mb" data-wg="'+g.code+'">'+L('Смотреть','Watch')+'</button></div>'}).join('')+'</div>':'<p class="xg-emp">'+L('Сейчас никто из друзей не играет.','None of your friends is playing now.')+'</p>');
+  [].forEach.call(b.querySelectorAll('[data-wg]'),function(x){x.onclick=function(){watchGo(x.dataset.wg,x)}})}).catch(function(x){var b=$('gL');if(b&&w.isConnected&&!b.dataset.s)b.innerHTML='<p class="xg-emp">'+gErr(x)+'</p>'})}
+ go(1);clearInterval(FTI);FTI=setInterval(function(){if(!w.isConnected||mdl.classList.contains('hide')){clearInterval(FTI);return}if(!document.hidden)go()},6000)}
+/* the eye on the table: who is watching */
+function watchersView(d){var w=document.createElement('div'),l=d.list||[];w.className='xau xwt';
+ w.innerHTML=d.priv?gInfo(L('Это закрытая игра. Никто не может её смотреть.','This is a private game. Nobody can watch it.')):'<div class="w">'+sec(L('Сейчас смотрят','Watching now')+' \u00b7 '+l.length)+(l.length?'<div class="xg-rs">'+l.map(function(c){return '<div class="xg-r fix xg-fr"><span class="xg-who">'+pAva({name:c.n,num:c.num,av:c.av})+'<span><b>'+esc(c.n)+(c.u===d.me?' '+L('(вы)','(you)'):'')+'</b><small>'+(c.num?'ID '+c.num:'')+'</small></span></span></div>'}).join('')+'</div>':'<p class="xg-emp">'+L('Пока никто не смотрит.','Nobody is watching yet.')+'</p>')+'</div><p class="xg-n w">'+L('Зрители не видят карты игроков.','Watchers do not see the players\u2019 cards.')+'</p>';
+ gShow(L('Зрители','Watchers'),w,mHide)}
 /* a message from the game while this window is open */
 function playMsg(t){var P=$('pmsg');if(!P)return;if(!t){P.hidden=true;return}if(/\u2026$|\.\.\.$/.test(t))return;var pn=playView.off;if(pn){pn();playView.off=null}else{var w=mbd.querySelector('.xpy'),o=w.querySelector('.x-info');if(o)o.remove();w.insertAdjacentHTML('afterbegin',gInfo(esc(t)));return}var c=$('pcd');if(c&&c.value&&mbd.contains(c)){gBad(c,t);return}P.textContent=t;P.hidden=false}
 function gameDo(k){try{var f=app.contentWindow['__gt'+k];if(f)f()}catch(e){}}
@@ -3070,7 +3109,7 @@ addEventListener('resize',function(){pcPaint();syncDbk()});[300,1200].forEach(fu
 $('play1').addEventListener('click',function(e){e.preventDefault();if(isPC()){if(pcSel)playView();else pcShow(true);return}pageOpen()});
 var bk0='';try{bk0=sessionStorage.getItem('xoko-back')||'';sessionStorage.removeItem('xoko-back')}catch(e){}
 if(bk0){if(bk0.charAt(0)==='1')pcShow(true,true);if(bk0.charAt(1)==='1')settingsNative()}
-else if(/^#\d{4,6}$/.test(location.hash))setTimeout(function(){if(isPC()){pcShow(true);playView()}else pageOpen()},0);
+else if(/^#\d{4}$/.test(location.hash))setTimeout(function(){if(isPC()){pcShow(true);playView()}else pageOpen()},0);
 
 $('signin').onclick=function(e){e.preventDefault();profileView()};
 var hx=document.querySelector('#v1 .toor'),hH=hx.querySelector('h2'),hF=hx.querySelector('.fan'),hP=$('play1'),fan0=hF.innerHTML,cur=-1;
