@@ -241,7 +241,41 @@ const seatOf = (t, uid) => t.seats.findIndex(x => x && x.uid === uid);
 const WATCH_MAX = 10, playing = t => t.phase !== 'lobby' && t.phase !== 'over';
 const watchers = x => { const m = new Map(); for (const s of x.subs) if (seatOf(x.t, s.uid) < 0 && !m.has(s.uid)) { const w = db.users[s.uid]; if (w) m.set(s.uid, { u: w.id, n: w.name, num: w.num || 0, av: w.av || 0 }); } return [...m.values()]; };
 // '' = may come in, else the reason
-function noEntry(x, u) { if (seatOf(x.t, u.id) >= 0 || x.t.host === u.id) return ''; if (x.t.priv) return 'Table is private'; if (x.t.phase === 'over') return ''; const w = watchers(x); return (x.t.phase !== 'lobby' || x.t.seats.every(Boolean)) && w.length >= WATCH_MAX && !w.some(z => z.u === u.id) ? 'Too many people are watching' : ''; }
+function noEntry(x, u) { if (seatOf(x.t, u.id) >= 0 || x.t.host === u.id) return ''; if (x.t.priv) return 'Table is private'; const w = watchers(x); return (x.t.phase !== 'lobby' || x.t.seats.every(Boolean)) && w.length >= WATCH_MAX && !w.some(z => z.u === u.id) ? 'Too many people are watching' : ''; }
+// ---- the waiting line (t.wait): who wants to play here. A bot's seat is taken between rounds, with its points; the seat of the last player after the game ----
+const LATE = 7; // who sits down after round 7 plays, but gets no coins and no cups for this game
+const lineOf = x => (x.t.wait || []).filter(w => online(x, w.uid) && seatOf(x.t, w.uid) < 0);
+const botSeats = t => [0, 1, 2, 3].filter(i => t.seats[i] && t.seats[i].bot);
+const unline = (t, uid) => { t.wait = (t.wait || []).filter(w => w.uid !== uid); };
+// what he gets: { bot, pts, next, late } = a bot's seat, { line: n } = his place in the line
+function joinInfo(x, u) {
+  const t = x.t, L = lineOf(x), k = L.findIndex(w => w.uid === u.id), n = k < 0 ? L.length : k, b = botSeats(t), end = t.phase === 'over' || (t.phase !== 'lobby' && t.round >= 13);
+  if (n < b.length) return { bot: t.seats[b[n]].name, pts: t.totals[b[n]] || 0, next: end ? 1 : 0, late: !end && t.phase !== 'lobby' && t.round + 1 > LATE ? 1 : 0 };
+  return { line: n - b.length + 1 };
+}
+function seatIn(x, i, w, from) { x.t.seats[i] = { uid: w.uid, name: (db.users[w.uid] || w).name || w.name, from }; unline(x.t, w.uid); }
+function nextRound(x) { const t = x.t, b = botSeats(t); for (const w of lineOf(x)) { if (!b.length) break; seatIn(x, b.shift(), w, t.round + 1); } G.startRound(t); }
+// who changes before the next game: bots first, then players who are not here, then the last one of this game
+function planNext(x) {
+  const t = x.t, L = lineOf(x); if (t.phase !== 'over' || t.priv || !L.length) return [];
+  const gone = [0, 1, 2, 3].filter(i => t.seats[i] && !t.seats[i].bot && (t.seats[i].away || !online(x, t.seats[i].uid))), vac = [...botSeats(t), ...gone], T = t.totals, last = ((t.history || [])[(t.history || []).length - 1] || { p: [0, 0, 0, 0] }).p;
+  const out = L.slice(0, vac.length).map((w, k) => ({ i: vac[k], w }));
+  if (L.length > vac.length) { const lo = [0, 1, 2, 3].filter(i => !vac.includes(i)).sort((a, b) => T[b] - T[a] || last[b] - last[a])[0]; if (lo !== undefined) out.push({ i: lo, w: L[vac.length], lost: 1 }); }
+  return out;
+}
+function newGame(x) {
+  const t = x.t; for (const p of planNext(x)) { const o = t.seats[p.i]; seatIn(x, p.i, p.w, 1); if (p.lost) t.wait.push({ uid: o.uid, name: o.name }); }
+  for (const s of t.seats) if (s) delete s.from;
+  G.resetGame(t); t.paid = false; passHost(x); G.startRound(t);
+}
+// the host is not here: the next real player is the host
+function passHost(x) { const t = x.t, h = seatOf(t, t.host); if (h >= 0 && online(x, t.host)) return false; for (let k = 1; k <= 4; k++) { const s = t.seats[(Math.max(h, 0) + k) % 4]; if (s && !s.bot && s.uid !== t.host && online(x, s.uid)) { t.host = s.uid; return true; } } return false; }
+function watchLine(x) { // every 250 ms: 60 s without the host, 2 minutes without a waiting player
+  const t = x.t, n = now(); let ch = false;
+  if (online(x, t.host)) x.hOff = 0; else if (!x.hOff) x.hOff = n; else if (n - x.hOff > 60000) { x.hOff = n; ch = passHost(x); }
+  for (const w of t.wait || []) if (online(x, w.uid)) w.off = 0; else if (!w.off) w.off = n; else if (n - w.off > 120000) { unline(t, w.uid); ch = true; }
+  if (ch) { t.v++; broadcast(x); saveTables(); }
+}
 // the open games of my friends
 function friendGames(u) {
   const a = FR(u), out = [];
@@ -267,10 +301,10 @@ function seatSync(u) {
   if (any) saveTables();
 }
 function broadcast(x) {
-  const W = watchers(x);
+  const W = watchers(x), L = lineOf(x), NX = planNext(x).map(p => ({ i: p.i, out: x.t.seats[p.i].name, n: p.w.name, u: p.w.uid, lost: p.lost || 0 }));
   for (const s of x.subs) {
     const seat = seatOf(x.t, s.uid);
-    const v = G.viewFor(x.t, seat); v.watch = W;
+    const v = G.viewFor(x.t, seat); v.watch = W.map(w => { const k = L.findIndex(z => z.uid === w.u); return k < 0 ? w : { ...w, q: k + 1 }; }); delete v.wait; v.nx = NX; v.jn = seat < 0 && L.some(z => z.uid === s.uid) ? joinInfo(x, { id: s.uid }) : null;
     v.online = x.t.seats.map(z => !!(z && !z.bot && online(x, z.uid)));
     v.nums = x.t.seats.map(z => { const w = z && !z.bot ? db.users[z.uid] : null; return w && w.num ? w.num : 0; });
     v.avs = x.t.seats.map(z => { const w = z && !z.bot ? db.users[z.uid] : null; return w && w.av && w.num ? w.num + '.' + w.av : ''; });
@@ -320,6 +354,7 @@ function payOut(t) {
   const today = dayKey();
   for (const i of [0, 1, 2, 3]) {
     const s = t.seats[i]; if (!s || s.bot || s.away) continue; // left and did not come back: no coins, no cups, no history
+    if (s.from > LATE) continue; // sat down late on a bot's points
     const u = db.users[s.uid]; if (!u) continue;
     u.stats = u.stats || { games: 0, wins: 0 };
     u.stats.games++; if (WIN[i]) u.stats.wins++; else if (LOSE[i]) u.stats.cp = (u.stats.cp || 0) + 1; else if (pl[i] === 2) u.stats.s2 = (u.stats.s2 || 0) + 1; else if (pl[i] === 3) u.stats.s3 = (u.stats.s3 || 0) + 1;
@@ -384,15 +419,24 @@ function act(x, u, a) {
       if (t.seats.some(z => !z.bot && z.uid !== u.id && !online(x, z.uid))) return 'A player is offline';
       if (t.seats.every(z => z.bot)) return 'One seat is for a player';
       t.priv = !!a.priv; if (t.priv) tell(x, 'private', z => seatOf(t, z.uid) < 0);
+      if (t.priv) t.wait = []; for (const s of t.seats) delete s.from;
       G.resetGame(t); t.paid = false; G.startRound(t);
       break;
+    case 'join': // watch -> play
+      if (me >= 0 || t.priv) return t.priv ? 'Table is private' : 'Not allowed';
+      { const no = noEntry(x, u); if (no) return no; }
+      if (t.phase === 'lobby') { const i = [0, 1, 2, 3].find(k => !t.seats[k] || t.seats[k].bot); if (i !== undefined) { t.seats[i] = { uid: u.id, name: u.name }; unline(t, u.id); me = i; break; } }
+      if (!(t.wait || []).some(w => w.uid === u.id)) (t.wait = t.wait || []).push({ uid: u.id, name: u.name });
+      t.v++; broadcast(x); saveTables(); return null; // the clock of the game does not change
+    case 'unjoin':
+      unline(t, u.id); t.v++; broadcast(x); saveTables(); return null;
     case 'next':
-      if (t.phase !== 'roundEnd' || (me < 0 && !isHost)) return 'Not allowed';
-      G.startRound(t);
+      if (t.phase !== 'roundEnd' || me < 0) return 'Not allowed';
+      nextRound(x); me = seatOf(t, u.id);
       break;
     case 'again':
-      if (t.phase !== 'over' || (me < 0 && !isHost)) return 'Not allowed';
-      G.resetGame(t); t.paid = false; G.startRound(t);
+      if (t.phase !== 'over' || me < 0) return 'Not allowed';
+      newGame(x); me = seatOf(t, u.id);
       break;
     case 'play': {
       if (me < 0 || !G.play(t, me, String(a.card))) return 'Not your turn or card not allowed';
@@ -416,8 +460,8 @@ function act(x, u, a) {
 // Bots, away players, slow players, next round: checked often.
 setInterval(() => {
   for (const x of tables.values()) {
-    const t = x.t;
-    if (t.phase === 'roundEnd' && now() - t.turnAt > NEXT_ROUND_MS) { const b = G.actor(t); G.startRound(t); changed(x, b); continue; }
+    const t = x.t; watchLine(x);
+    if (t.phase === 'roundEnd' && now() - t.turnAt > NEXT_ROUND_MS) { const b = G.actor(t); nextRound(x); changed(x, b); continue; }
     const a = G.actor(t); if (a < 0) continue;
     const s = t.seats[a]; if (!s) continue;
     const wait = now() - t.turnAt;
@@ -1091,14 +1135,14 @@ const server = http.createServer(async (req, res) => {
     if (m0) {
       const x = tables.get(m0[1]); if (!x) return json(res, 404, { error: `No table with code ${m0[1]}` });
       const no = noEntry(x, u); if (no) return json(res, 403, { error: no });
-      const t = x.t; return json(res, 200, { ok: true, phase: t.phase, me: seatOf(t, u.id) >= 0 || t.host === u.id, full: t.seats.every(Boolean), round: Math.min(t.round || 1, 13), names: t.seats.map(s => s ? { n: s.name, bot: !!s.bot } : null), w: watchers(x).length });
+      const t = x.t; return json(res, 200, { ok: true, phase: t.phase, me: seatOf(t, u.id) >= 0 || t.host === u.id, full: t.seats.every(Boolean), round: Math.min(t.round || 1, 13), names: t.seats.map(s => s ? { n: s.name, bot: !!s.bot } : null), w: watchers(x).length, join: joinInfo(x, u) });
     }
     if (p === '/api/watch') return json(res, 200, { games: u.contact ? friendGames(u) : [] });
     const m = p.match(/^\/api\/table\/(\d{4,6})\/(stream|act|chat)$/);
     if (m) {
       const x = tables.get(m[1]);
       if (!x) return json(res, 404, { error: `No table with code ${m[1]}` });
-      { const no = m[2] === 'stream' ? noEntry(x, u) : m[2] === 'chat' && seatOf(x.t, u.id) < 0 && !online(x, u.id) ? 'Not allowed' : ''; if (no) return json(res, 403, { error: no }); }
+      { const no = m[2] === 'stream' ? noEntry(x, u) : m[2] === 'chat' && seatOf(x.t, u.id) < 0 && !(online(x, u.id) && !playing(x.t)) ? (playing(x.t) ? 'Spectators write after the game' : 'Not allowed') : ''; if (no) return json(res, 403, { error: no }); }
       if (m[2] === 'stream') {
         res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store, no-transform', 'Content-Encoding': 'identity', 'X-Accel-Buffering': 'no', Connection: 'keep-alive' });
         res.write('retry: 2000\n\n');
