@@ -1152,7 +1152,7 @@ const server = http.createServer(async (req, res) => {
         if (seat >= 0 && x.t.seats[seat].away) { x.t.seats[seat].away = false; }
         for (const c of x.chat.slice(-50)) if (!c.to || c.to === u.id || c.u === u.id) send(res, 'chat', c);
         broadcast(x);
-        const ping = setInterval(() => res.write(': ping\n\n'), 25000);
+        const ping = setInterval(() => res.write('event: ping\ndata: 1\n\n'), 10000);
         req.on('close', () => { clearInterval(ping); x.subs.delete(sub); broadcast(x); });
         return;
       }

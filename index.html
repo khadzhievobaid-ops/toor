@@ -613,7 +613,7 @@ async function api(p,b){
 async function act(a){
   if(!S)return;
   try{await api('/api/table/'+S.code+'/act',a)}
-  catch(e){if(e.message==='register'){openRegister(true)}else flash(e.message)}
+  catch(e){if(e.message==='register'){openRegister(true)}else if(!e.status){netBad(true)}else flash(e.message)}
 }
 function flash(t){const m=$('tmsg');if(m)m.textContent=t;else $('status').textContent=t}
 const mySeat=()=>S?S.seats.findIndex(x=>x&&x.uid===me):-1;
@@ -753,7 +753,7 @@ function render(){
    let w=$('wtag');const J=S.jn;if(my<0&&S.phase!=='over'&&S.phase!=='lobby'){if(!w){w=document.createElement('div');w.id='wtag';$('table').appendChild(w)}
     const q=J?J.line?RU('You are '+nth(J.line)+' in line','Вы '+J.line+'-й в очереди'):J.next?RU('You play next game','Вы в след. игре'):RU('You play next round','Вы со след. раунда'):RU('Watching live','Вы смотрите игру'),k=q+(J?1:0);
     if(w.dataset.k!==k){w.dataset.k=k;w.innerHTML='<span></span><button type="button" id="'+(J?'wtOff':'wtJoin')+'"></button>';w.firstChild.textContent=q;w.lastChild.textContent=J?RU('Cancel','Отмена'):RU('Join table','Сесть за стол')}}else if(w)w.remove();
-   seatNews(my);gameNext(my);{const ro=my<0&&S.phase!=='lobby'&&S.phase!=='over';document.body.classList.toggle('chatro',ro);let c=$('cro');if(!c){c=document.createElement('p');c.id='cro';$('chat').appendChild(c)}const q=RU('You can write after the game.','Писать можно после игры.');if(c.textContent!==q)c.textContent=q;const h=$('cbal').querySelector('b');if(h)h.dataset.t=RU('Chat','Чат')}}
+   fitPts();seatNews(my);gameNext(my);{const ro=my<0&&S.phase!=='lobby'&&S.phase!=='over';document.body.classList.toggle('chatro',ro);let c=$('cro');if(!c){c=document.createElement('p');c.id='cro';$('chat').appendChild(c)}const q=RU('You can write after the game.','Писать можно после игры.');if(c.textContent!==q)c.textContent=q;const h=$('cbal').querySelector('b');if(h)h.dataset.t=RU('Chat','Чат')}}
   // status + bar
   let st='',bar='',offW=false;
   if(S.phase==='lobby'){
@@ -769,7 +769,7 @@ function render(){
   }else if(S.phase==='roundEnd'){
     {const r=S.history[S.history.length-1];st=`Round ${S.round} finished. `+(r.m>=0?`BIG WIN! ${nameOf(r.m)} took all 30: −30 for them, +30 for everyone else. `:'')+r.p.map((t,i)=>`${nameOf(i)} ${t}${r.b[i]?' (zero bonus!)':''}`).join(' · ');}
     st+=` · Round ${S.round+1} starts in a few seconds…`;
-    if(my>=0||S.host===me)bar=`<button class="sm" id="next">Next round</button>`;
+    if(my>=0||S.host===me)bar='';bar=`<span class="chip tmsg" id="tmsg">${RU('Round result','Итоги раунда')}</span>`;
   }else{
     const mn=Math.min(...S.totals);const w=[0,1,2,3].filter(i=>S.totals[i]===mn).map(nameOf).join(' & ');
     st=`Game over! ${w} wins with ${mn} points.`;
@@ -777,7 +777,7 @@ function render(){
   }
   
 
-  const inPlay=S.phase==='play'||S.phase==='swap';$('tl').innerHTML=S.phase==='lobby'?'':`<span class="chip">Round <b>${Math.min(S.round||1,13)}</b> of 13</span>`+(inPlay?`<span class="chip tmsg" id="tmsg">${esc(st)}</span>`:'')+bar;$('tr').innerHTML=`<span class="chip">Table code <b>${esc(S.code)}</b></span><button class="sm ghost" id="leaveT">Leave table</button>`;{const bc=(r,i)=>{const v=r.p[i];if(r.m>=0)return v<0?'cg':'cb';if(v<=0||r.b[i])return 'cg';return v<=9?'cy':v<=19?'co':'cr'};const live=S.phase==='play'||S.phase==='swap';{const el=$('rsum'),rk=S.phase==='roundEnd'&&S.history.length?'r'+S.history.length:'';if(el.dataset.k!==rk){el.dataset.k=rk;const r=S.history[S.history.length-1];const P={0:[0,1],1:[1,0],2:[0,-1],3:[-1,0]};el.innerHTML=rk?[0,1,2,3].filter(i=>S.seats[i]).map(i=>{const q=(i-base+4)%4,d=window.innerWidth<600?52:80;return `<b class="${bc(r,i)}" style="--x:${P[q][0]*d}px;--y:${P[q][1]*d*.8}px">${r.p[i]>0&&r.m>=0?'+':''}${r.p[i]}</b>`}).join(''):''}}$('rails').innerHTML=S.phase==='lobby'?'':[0,1,2,3].filter(i=>S.seats[i]).map(i=>{const q=(i-base+4)%4;return `<div class="rail q${q}">${Array.from({length:13},(_,k)=>{const r=S.history[k];const cl=r?bc(r,i):(live&&k===S.round-1?'now':'');const sv=r&&(S.phase==='over'||r.m>=0||r.p[i]<0||r.b[i]);return `<i class="${cl}${sv?' v':''}">${r?(sv?(r.p[i]>0&&r.m>=0?'+':'')+r.p[i]:''):k+1}</i>`}).join('')}${S.phase==='over'?`<i class="v tot">${S.totals[i]}</i>`:''}</div>`}).join('');}$('status').textContent='';renderLob(my,filled,offW);$('bar').innerHTML='';
+  const inPlay=S.phase==='play'||S.phase==='swap';$('tl').innerHTML=S.phase==='lobby'?'':`<span class="chip">Round <b>${Math.min(S.round||1,13)}</b> of 13</span>`+(inPlay?`<span class="chip tmsg" id="tmsg">${esc(st)}</span>`:'')+bar;$('tr').innerHTML=`<span class="chip">Table code <b>${esc(S.code)}</b></span><button class="sm ghost" id="leaveT">Leave table</button>`;{const bc=(r,i)=>{const v=r.p[i];if(r.m>=0)return v<0?'cg':'cb';if(v<=0||r.b[i])return 'cg';return v<=9?'cy':v<=19?'co':'cr'};const live=S.phase==='play'||S.phase==='swap';$('rsum').innerHTML='';roundBox(my,base,bc);$('rails').innerHTML=S.phase==='lobby'?'':[0,1,2,3].filter(i=>S.seats[i]).map(i=>{const q=(i-base+4)%4;return `<div class="rail q${q}">${Array.from({length:13},(_,k)=>{const r=S.history[k];const cl=r?bc(r,i):(live&&k===S.round-1?'now':'');const sv=r&&(S.phase==='over'||r.m>=0||r.p[i]<0||r.b[i]);return `<i class="${cl}${sv?' v':''}">${r?(sv?(r.p[i]>0&&r.m>=0?'+':'')+r.p[i]:''):k+1}</i>`}).join('')}${S.phase==='over'?`<i class="v tot">${S.totals[i]}</i>`:''}</div>`}).join('');}$('status').textContent='';renderLob(my,filled,offW);$('bar').innerHTML='';
   // scoreboard
   $('sh').innerHTML=`<tr><th>Round</th>${[0,1,2,3].map(i=>`<th>${esc(nameOf(i))}</th>`).join('')}</tr>`;
   const lastK=S.history.length-1,over=S.phase==='over';
@@ -826,7 +826,7 @@ function giftFly(from,to,html,hold,delay){const ctr=el=>{const r=(el.querySelect
   try{const r=await api('/api/table/'+S.code+'/chat',toUid?{text:t,to:toUid}:{text:t});if(USER&&r&&typeof r.coins==='number'&&r.coins!==USER.coins){USER.coins=r.coins;renderAcct()}}catch(e){if(/Not enough coins/i.test(e.message||''))noCoins(e.message);else flash(e.message)}}
 $('cf').addEventListener('submit',e=>{e.preventDefault();sendChat($('ct').value);$('ct').value=''});
 let es=null;
-function closeTable(){if(es){es.close();es=null}S=null}
+function closeTable(){netCode='';netEnd();if(es){es.close();es=null}S=null}
 const nth=n=>n+(n===1?'st':n===2?'nd':n===3?'rd':'th');
 /* somebody sat down instead of a bot or of another player: a short note for everybody; the player who gave his seat gets a window */
 let seatK=null;
@@ -860,15 +860,49 @@ function renderLob(my,filled,off){let w=$('wait');w.hidden=true;w.innerHTML='';{
   else if(my<0)h+='<p class="lsm">'+RU('Choose a free seat.','Выберите свободное место.')+'</p>';
   else h+='<div class="lgr">'+bt('invFr','red',RU('Invite friend','Позвать друга'))+bt('cpCode','wh','<span>'+RU('Copy code','Копировать код')+'</span>')+'</div>'+(host?bt('fillB','gr',RU('Fill with bots: ','Заполнить ботами: ')+(4-filled)):'<p class="lsm">'+RU('The host starts the game.','Игру начинает хозяин.')+'</p>');
   h+='</div>';if(l._h!==h){const a=document.activeElement,id=a&&l.contains(a)&&a.id;l._h=h;l.innerHTML=h;if(id&&$(id))$(id).focus({preventScroll:true})}}
+/* ---- the end of a round: names, points of this round, seconds to the next one. Totals stay hidden until the end of the game ---- */
+let rbT=null,rbK='',rbAt=0;
+function roundBox(my,base,bc){let b=$('rbx');const on=S.phase==='roundEnd'&&S.history.length;if(!on){clearInterval(rbT);rbT=null;if(b)b.remove();return}
+  const r=S.history[S.history.length-1],k=S.code+'|'+S.history.length+'|'+my+'|'+window.TOOR_LANG+'|'+r.p.join();if(b&&b.dataset.k===k)return;
+  const kk=S.code+'|'+S.history.length;if(rbK!==kk){rbK=kk;rbAt=Date.now()}
+  if(!b){b=document.createElement('div');b.id='rbx';b.className='wbx';b.dataset.noT='1';b.setAttribute('role','status');$('table').appendChild(b)}b.dataset.k=k;
+  const f=v=>v<0?'\u2212'+(-v):(r.m>=0&&v>0?'+':'')+v,nm=i=>i===my?RU('You','Вы'):S.seats[i]?S.seats[i].name:'',bn=[0,1,2,3].filter(i=>r.b[i]&&r.m<0);
+  b.innerHTML='<h4'+(r.m>=0?' class="bw"':'')+'>'+(r.m>=0?RU('Big win!','Большая победа!'):RU('Round '+S.round+' finished','Раунд '+S.round+' окончен'))+'</h4>'
+   +(r.m>=0?'<p>'+(r.m===my?RU('You took all 30 points.','Вы взяли все 30 очков.'):esc(nm(r.m))+RU(' took all 30 points.',': все 30 очков.'))+'</p>':bn.length?'<p>'+RU('Bonus for zeros in a row: ','Бонус за нули подряд: ')+esc(bn.map(nm).join(', '))+'</p>':'')
+   +'<div class="rbg">'+[0,1,2,3].map(q=>(base+q)%4).map(i=>'<div><i class="'+bc(r,i)+'">'+f(r.p[i])+'</i><span title="'+esc(nm(i))+'">'+esc(nm(i))+'</span></div>').join('')+'</div>'
+   +(my>=0?'<button type="button" id="nextB"></button>':'<p id="nextB"></p>');
+  const tick=()=>{const e=$('nextB');if(!e){clearInterval(rbT);return}const n=Math.max(1,5-Math.floor((Date.now()-rbAt)/1000));const q=RU('Next round','Следующий раунд')+' \u00b7 '+n;if(e.textContent!==q)e.textContent=q};tick();clearInterval(rbT);rbT=setInterval(tick,250)}
+/* numbers of 3 signs (−30) in the small circle by the name */
+function fitPts(){document.querySelectorAll('#table .ptb').forEach(e=>{const t=e.textContent;if(t[0]==='-')e.textContent='\u2212'+t.slice(1);const l=e.textContent.length>2;if(e.classList.contains('lg')!==l)e.classList.toggle('lg',l)})}
+/* ---- connection: the page watches the line itself and connects again itself ---- */
+let netT=null,netB=null,netLast=0,netPing=false,netCode='',netShown=false,netTrying=false;
+function netEnd(){clearTimeout(netT);clearTimeout(netB);netT=netB=null;netTrying=false;netShown=false;const b=$('netb');if(b)b.remove()}
+function netOk(){netLast=Date.now();const was=netShown;if(netT||netB||netShown)netEnd();if(was){let e=$('snw');if(e)e.remove();e=document.createElement('div');e.id='snw';e.setAttribute('role','status');e.textContent=RU('Connected again','Связь восстановлена');$('table').appendChild(e);setTimeout(()=>e.remove(),2000)}}
+function netShow(){netB=null;if(netShown||!S||document.body.classList.contains('ingame')===false)return;netShown=true;const b=document.createElement('div');b.id='netb';b.dataset.noT='1';
+  b.innerHTML='<div class="wbx" role="alertdialog" aria-labelledby="netH"><div class="ld" aria-hidden="true"></div><h4 id="netH">'+RU('No connection','Нет связи')+'</h4><p>'+(mySeat()>=0?RU('We are connecting again. Your seat is kept.','Подключаемся снова. Ваше место сохранено.'):RU('We are connecting again.','Подключаемся снова.'))+'</p><button type="button" id="netGo">'+RU('Try now','Попробовать сейчас')+'</button></div>';$('table').appendChild(b)}
+function netBad(now){if(!netCode)return;if(es){es.close();es=null}if(now){clearTimeout(netB);netShow()}else if(!netB&&!netShown)netB=setTimeout(netShow,2500);if(!netT&&!netTrying)netT=setTimeout(netTry,now?1500:800)}
+async function netTry(){clearTimeout(netT);netT=null;const c=netCode;if(!c||netTrying)return;netTrying=true;let st=0,er='';
+  try{const q=window.AbortController?new AbortController():null,z=q&&setTimeout(()=>q.abort(),6000);const a=await fetch('/api/table/'+c,{credentials:'same-origin',cache:'no-store',signal:q?q.signal:undefined});clearTimeout(z);st=a.status;if(st===404||st===403)er=((await a.json().catch(()=>({}))).error)||''}catch(e){}
+  netTrying=false;if(netCode!==c)return;
+  if(st===200){stream(c);return}if((st===404&&/^No table/.test(er))||(st===403&&er)){goHome(st===404?RU('This table is closed.','Этот стол закрыт.'):er);return}
+  netT=setTimeout(netTry,3000)}
+setInterval(()=>{if(es&&netPing&&!document.hidden&&Date.now()-netLast>26000)netBad()},4000);
+addEventListener('offline',()=>{if(es||netT)netBad(true)});addEventListener('online',()=>{if(netCode&&!es)netTry()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!netCode)return;if(!es)netTry();else if(netPing&&Date.now()-netLast>26000){netLast=Date.now()-20000}});
 async function fillBots(b){if(b.disabled)return;b.disabled=true;const c=S&&S.code;for(let i=0;i<4;i++)if(S&&S.code===c&&S.phase==='lobby'&&!S.seats[i])await act({type:'bot',seat:i});b.disabled=false}
 function copyIn(b){const n=b.querySelector('span'),o=RU('Copy code','Копировать код');copyCode();if(n){n.textContent=RU('Copied','Скопировано');clearTimeout(b._t);b._t=setTimeout(()=>{n.textContent=o},1600)}}
 async function openTable(code){
   closeTable();
   try{await api('/api/table/'+code)}catch(e){$('lmsg').textContent=e.message;showLobby();return}
+  netCode=code;stream(code);
+}
+function stream(code){
   $('msgs').innerHTML='';openedAt=Date.now();
-  es=new EventSource('/api/table/'+code+'/stream');
-  const t=setTimeout(()=>{if(!S)$('lmsg').textContent='Still loading… check your connection.'},10000);
-  es.addEventListener('state',ev=>{clearTimeout(t);S=JSON.parse(ev.data);try{location.hash=code}catch(e){}render()});
+  if(es)es.close();const me_=es=new EventSource('/api/table/'+code+'/stream');
+  const t=setTimeout(()=>{if(!S&&es===me_)$('lmsg').textContent='Still loading… check your connection.'},10000);
+  es.onerror=()=>{if(es===me_)netBad()};
+  es.addEventListener('ping',()=>{netPing=true;netLast=Date.now()});
+  es.addEventListener('state',ev=>{if(es!==me_)return;clearTimeout(t);netOk();S=JSON.parse(ev.data);try{location.hash=code}catch(e){}render()});
   es.addEventListener('chat',ev=>addMsg(JSON.parse(ev.data)));
   es.addEventListener('private',()=>goHome(RU('This game is private now.','Теперь это закрытая игра.')));
   es.addEventListener('kicked',()=>goHome(RU('The host removed you from the table.','Хозяин убрал вас из-за стола.')));
@@ -920,7 +954,8 @@ document.addEventListener('click',async e=>{
   else if(t.id==='wtJoin'||t.id==='gxJ'){if(S&&window.__gp)window.__gp({x:'joinask',code:S.code})}
   else if(t.id==='goP')act({type:'start',priv:true})
   else if(t.id==='eyeBtn'){if(S&&window.__gp)window.__gp({x:'watchers',priv:!!S.priv,list:S.watch||[],me:mySeat()<0?me:''})}
-  else if(t.id==='next')act({type:'next'})
+  else if(t.id==='nextB'){if(t.tagName==='BUTTON'){t.disabled=true;setTimeout(()=>{t.disabled=false},1500);act({type:'next'})}}
+  else if(t.id==='netGo'){netTry()}
   else if(t.id==='again')act({type:'again'})
   else if(t.dataset.e){sendChat(t.dataset.e)}
   else if(t.dataset.to!==undefined){toUid=t.dataset.to;renderTo()}
@@ -2443,6 +2478,15 @@ addEventListener('resize',fitM);if(document.fonts&&document.fonts.ready)document
 @media(max-width:600px) and (orientation:portrait){html body.t2.ingame.ingame.inlob :is(#eyeBtn,#chatBtn){top:12px}#lob{--la:60px;padding:14px 16px;gap:6px 8px}#lob .lbx{padding:14px 12px}#lob .lst{gap:4px}#lob .ltx b{font-size:15px}#lob .ltx{max-width:150px}#lob .lbx button{font-size:14px}}
 @media(max-width:600px) and (max-height:700px) and (orientation:portrait){#lob{--la:46px;padding:8px 12px;gap:4px 8px}#lob .lbx{gap:8px;padding:10px}#lob .lti{font-size:16px}#lob .lco i{width:36px;height:36px;font-size:21px}#lob .lbx button{min-height:42px}#lob .lsb{min-height:30px;margin-top:2px}#lob .lsm{font-size:13px}#lob .lrm{width:26px;height:26px;top:-7px;right:-11px;font-size:16px}}
 @media(max-height:520px) and (orientation:landscape){#lob{--la:40px;grid-template-columns:1fr minmax(0,400px) 1fr;padding:10px 14px;gap:4px 14px}#lob .lp0,#lob .lp2{flex-direction:row;gap:16px}#lob .lp0 .ltx,#lob .lp2 .ltx{flex-direction:row;gap:8px;max-width:none}#lob .lp2 .ltx b span,#lob .lp0 .ltx b span{max-width:140px}#lob :is(.lp1,.lp3){gap:3px}#lob .ltx{max-width:130px}#lob .ltx b{font-size:14px}#lob .ltx small{font-size:12px}#lob .lsb{min-height:30px;padding:0 11px;margin-top:0;font-size:12px}#lob .lrm{width:24px;height:24px;top:-6px;right:-11px;font-size:15px}#lob .lbx{padding:10px 12px;gap:7px;border-radius:16px}#lob .lti{font-size:15px}#lob .lco i{width:30px;height:30px;font-size:18px;border-radius:8px}#lob .lbx button{min-height:36px;font-size:13px}#lob .lsm{font-size:12px}#lob .lsm br{display:none}}
+</style><style id="rbxs">.wbx{box-sizing:border-box;background:#FFFEFA;color:#00432D;border-radius:20px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.4);text-align:center;font-family:"XOKO Inter",Inter,Arial,sans-serif;display:flex;flex-direction:column;gap:12px}.wbx h4{margin:0;font-size:18px;font-weight:700;line-height:1.3;color:#00432D}.wbx h4.bw{color:#D90024}.wbx p{margin:0;max-width:none;font-size:14px;line-height:1.4;color:#4F6B5E}.wbx button,#table .wbx button{position:static;width:100%;min-height:46px;margin:0;padding:0 10px;border:0;border-radius:12px;background:#004526;color:#fff;font:700 15px/1.2 "XOKO Inter",Inter,Arial,sans-serif;cursor:pointer;box-shadow:none}.wbx button:disabled{opacity:.6}
+#rbx{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;width:min(400px,calc(100% - 84px))}#rbx .rbg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#rbx .rbg div{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}#rbx .rbg i{font-style:normal;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-size:19px;font-weight:700;color:#fff;background:#00432D;line-height:1}#rbx .rbg i.cg{background:#3CCF6E;color:#00331F}#rbx .rbg i.cy{background:#FFE14D;color:#00331F}#rbx .rbg i.co{background:#F58A42;color:#00331F}#rbx .rbg i.cr{background:#E63946}#rbx .rbg i.cb{background:#111}#rbx .rbg span{max-width:100%;font-size:14px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#rbx p#nextB{font-weight:600}
+#netb{position:absolute;inset:0;z-index:40;display:grid;place-items:center;padding:14px;background:rgba(0,30,18,.55);border-radius:inherit}#netb .wbx{width:min(380px,100%)}#netb .ld{width:38px;height:38px;box-sizing:border-box;border-radius:50%;border:4px solid #CFE5D9;border-top-color:#D9071E;margin:0 auto;animation:nld 1s linear infinite}@keyframes nld{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){#netb .ld{animation-duration:4s}}
+html body.t2.ingame #table .ptb.lg{width:auto!important;padding:0 7px!important;border-radius:99px!important;font-size:13px!important}
+@media(max-width:600px) and (orientation:portrait){#rbx{top:67%;padding:14px}#rbx .rbg i{width:46px;height:46px;font-size:17px}#rbx .rbg span{font-size:13px}}
+@media(max-width:600px) and (max-height:700px) and (orientation:portrait){#rbx{padding:10px;gap:8px}#rbx h4{font-size:16px}#rbx p{font-size:13px}#rbx .rbg i{width:40px;height:40px;font-size:15px}#rbx button,#table #rbx button{min-height:42px}}
+@media(max-height:520px) and (orientation:landscape){#rbx{width:min(360px,46%);padding:10px 12px;gap:7px;border-radius:16px}#rbx h4,#netb h4{font-size:15px}#rbx p,#netb p{font-size:12px}#rbx .rbg i{width:36px;height:36px;font-size:14px}#rbx .rbg div{gap:3px}#rbx .rbg span{font-size:12px}#table .wbx button{min-height:36px;font-size:13px}#netb .wbx{padding:12px;gap:8px}#netb .ld{width:28px;height:28px}}
+@media(min-width:601px) and (orientation:portrait){#rbx{top:61%}}
+@media(max-height:365px) and (orientation:landscape){#rbx{top:49.5%;padding:7px 12px;gap:4px}#rbx h4{font-size:14px;line-height:1.2}#rbx p{line-height:1.2}#rbx .rbg i{width:30px;height:30px;font-size:12px}#rbx .rbg div{gap:1px}#rbx .rbg span{line-height:1.15}#rbx button,#table #rbx button{min-height:30px}}
 </style></html>
 <script>(function(){if(location.search.indexOf('embed=app')<0)return;var key='',nat=0;function f(){var de=document.documentElement,b=document.body;if(!b)return;if(!de.classList.contains('pg')||innerWidth>760&&innerHeight>520){if(b.style.zoom){b.style.zoom='';key=''}return}var k=innerWidth+'x'+innerHeight;if(k!==key){b.style.zoom='';key=k;nat=document.scrollingElement.scrollHeight}if(!nat)return;var z=Math.max(innerWidth>innerHeight?.4:.7,Math.min(1,(innerHeight-4)/nat));b.style.zoom=z<.999?String(Math.floor(z*1000)/1000):''}setInterval(f,500);window.addEventListener('resize',function(){key=''})})();</script><script>(function(){
 const GG=[['all','All games','Все игры',null,1],['toor','TOOR','TOOR',[[9,1],[11,3]],1],['durak','Durak','Дурак',[[12,3],[5,2]]],['hearts','Hearts','Червы',[[0,2],[12,2]]],['tys','Tysyacha','Тысяча',[[9,0],[0,1]]],['pref','Preferans','Преферанс',[[11,1],[10,3]]],['spades','Spades','Пики',[[0,3],[12,3]]],['king','King','Кинг',[[12,1],[12,0]]],['bridge','Bridge','Бридж',[[0,0],[11,1]]],['rummy','Rummy','Рамми',[[8,2],[9,2]]],['kozel','Kozyol','Козёл',[[8,0],[10,1]]],['whist','Whist','Вист',[[11,0],[0,0]]],['solit','Solitaire','Косынка',[[12,1],[6,3]]],['spider','Spider','Паук',[[0,3],[9,3]]],['poker','Poker','Покер',[[0,3],[0,2]]],['bj','Blackjack','Блэкджек',[[0,1],[10,0]]],['belote','Belote','Белот',[[10,3],[8,3]]],['canasta','Canasta','Канаста',[[1,0],[2,2]]],['crib','Cribbage','Криббедж',[[4,3],[10,2]]],['gin','Gin Rummy','Джин рамми',[[6,0],[7,0]]]];
